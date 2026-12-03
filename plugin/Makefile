@@ -1,4 +1,4 @@
-# Сборка VSH-плагина. Запускается внутри образа gwm-cellsdk, где win32-бинарники
+# Сборка VSH-плагина. Запускается внутри образа ps3-playtime-cellsdk, где win32-бинарники
 # Cell SDK обёрнуты в wine (см. docker/cellsdk-entrypoint.sh).
 #
 # Схема сборки повторяет webMAN MOD: там она проверена годами, а любые отличия
@@ -18,7 +18,7 @@ PEXPORTPICKUP = ppu-lv2-prx-exportpickup
 
 PPU_SRCS            = main.c
 PPU_PRX_LDLIBS      = -lfs_stub -lrtc_stub -lnet_stub
-PPU_PRX_TARGET      = gwm.prx
+PPU_PRX_TARGET      = gowithme_club.prx
 PPU_PRX_STRIP_FLAGS = -s
 
 # По умолчанию спеки gcc уводят линковку на ps3ppuld — линкер SN Systems из

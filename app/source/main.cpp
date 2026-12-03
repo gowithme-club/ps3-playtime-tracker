@@ -1,4 +1,4 @@
-/* gwm-stats: экран состояния плагина.
+/* gowithme.club: экран состояния плагина.
  *
  * Плагин живёт в vsh.self и снаружи невидим: ни логов, ни окна, ни способа
  * спросить «ты работаешь?». Пока он слал в заглушку на ноутбуке, это сходило
@@ -6,7 +6,7 @@
  * вопроса — дошёл ли трофей — превращается в раскопки по FTP.
  *
  * Приложение и плагин — разные процессы, влезть в чужую память нельзя.
- * Канал — файл: плагин каждый цикл переписывает /dev_hdd0/tmp/gwm/status.txt
+ * Канал — файл: плагин каждый цикл переписывает /dev_hdd0/tmp/gowithme.club/status.txt
  * парами «ключ = значение», мы его читаем и рисуем.
  *
  * Признак жизни берём не из поля updated, а из mtime файла. Разница
@@ -47,8 +47,8 @@
 #include <NoRSX.h>
 #endif
 
-#define STATUS_PATH "/dev_hdd0/tmp/gwm/status.txt"
-#define LOG_PATH    "/dev_hdd0/tmp/gwm/app.log"
+#define STATUS_PATH "/dev_hdd0/tmp/gowithme.club/status.txt"
+#define LOG_PATH    "/dev_hdd0/tmp/gowithme.club/app.log"
 
 /* Обязан совпадать с APPID из app/Makefile: по нему установщик заводит
  * каталог приложения. Он же стоит в GWM_OWN_TITLE_ID плагина, чтобы тот
@@ -56,7 +56,7 @@
 #define APP_ID      "GWMSTATS0"
 
 #define TRACE_SELF  "/dev_hdd0/game/" APP_ID "/USRDIR/trace.log"
-#define TRACE_TMP   "/dev_hdd0/tmp/gwm/trace.log"
+#define TRACE_TMP   "/dev_hdd0/tmp/gowithme.club/trace.log"
 #define STDIO_SELF  "/dev_hdd0/game/" APP_ID "/USRDIR/stdio.log"
 
 /* Плагин пишет статус каждый цикл опроса (10 секунд). Три пропущенных цикла —
@@ -87,7 +87,7 @@ struct Field
  *
  * Пишем в два места сразу, и это тоже проверка. USRDIR приложение
  * получило от установщика и права на него имеет заведомо; а пускают ли
- * обычный процесс в /dev_hdd0/tmp/gwm, куда пишет плагин из vsh, —
+ * обычный процесс в /dev_hdd0/tmp/gowithme.club, куда пишет плагин из vsh, —
  * как раз и предстоит выяснить. Файл открывается и закрывается на каждой
  * строке: упавший процесс ничего не дописывает, и последняя строка
  * показывает, докуда дошли. */
@@ -146,7 +146,7 @@ static void copy_trim(char *dst, size_t size, const char *src, size_t len)
 	dst[len] = 0;
 }
 
-/* Разбор того же формата, что у gwm.cfg: одна пара на строку, разделитель `=`.
+/* Разбор того же формата, что у gowithme.club.cfg: одна пара на строку, разделитель `=`.
  * Строки без `=` пропускаются молча — файл может оказаться недописанным,
  * плагин переписывает его целиком и мы вполне можем попасть в этот момент. */
 static void parse(const char *buf)
@@ -298,7 +298,7 @@ int main(void)
 {
 	static const char *dirs[] = {
 		"/dev_hdd0/game/" APP_ID "/USRDIR/",
-		"/dev_hdd0/tmp/gwm/",
+		"/dev_hdd0/tmp/gowithme.club/",
 		"/dev_hdd0/tmp/",
 		"/dev_hdd0/",
 		"/dev_hdd0/packages/",
@@ -371,7 +371,11 @@ int main(void)
  *
  * Шлём с повтором: одиночный пакет мог бы потеряться, а потеря выглядела
  * бы как отрицательный ответ — самая дорогая из возможных ошибок. */
-#define UDP_HOST_IP  0xC0A8010DU    /* 192.168.1.13 — стенд разработки */
+/* Адрес компьютера, который слушает пакеты, задаётся при сборке:
+ * make -C app udp UDP_HOST_IP=0xC0A80002 (192.168.0.2). */
+#ifndef UDP_HOST_IP
+#error "UDP_HOST_IP: адрес компьютера, см. цель udp в app/Makefile"
+#endif
 #define UDP_PORT     18194
 #define UDP_ROUNDS   120
 
@@ -410,7 +414,7 @@ int main(void)
 	 * который не подделать; один-два — тоже ответ, противоположный. */
 	for(unsigned i = 0; i < UDP_ROUNDS; i++)
 	{
-		snprintf(line, sizeof(line), "gwm udp probe: круг %u, сокет %d\n",
+		snprintf(line, sizeof(line), "udp probe: круг %u, сокет %d\n",
 		         i, (int)udp_fd);
 		udp_send(line);
 
@@ -420,7 +424,7 @@ int main(void)
 		if(i % 10 == 0)
 		{
 			snprintf(line, sizeof(line),
-			         "/dev_hdd0/game/GWMPROBE2/USRDIR/late_%u.log", i);
+			         "/dev_hdd0/game/" APP_ID "/USRDIR/late_%u.log", i);
 
 			s32 fd = -1;
 			if(sysLv2FsOpen(line, SYS_O_WRONLY | SYS_O_CREAT | SYS_O_TRUNC,

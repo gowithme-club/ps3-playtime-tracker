@@ -43,7 +43,7 @@ int main(void)
 
 	check("пишем полный блок с ожиданием XMB",
 	      build(buf, sizeof(buf), ""),
-	      "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx\r\n");
+	      "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
 
 	printf("файл с чужими плагинами:\n");
 
@@ -51,26 +51,26 @@ int main(void)
 	      build(buf, sizeof(buf),
 	            "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"),
 	      "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"
-	      "wait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx\r\n");
+	      "wait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
 
 	check("нет последнего перевода строки — добавляем свой",
 	      build(buf, sizeof(buf),
 	            "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx"),
 	      "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"
-	      "wait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx\r\n");
+	      "wait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
 
 	/* Без ожидания XMB команда может выполниться раньше, чем система готова,
 	 * а ранняя загрузка плагина роняет консоль. */
 	check("в чужом файле нет wait xmb — добавляем своё ожидание",
 	      build(buf, sizeof(buf), "/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"),
 	      "/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"
-	      "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx\r\n");
+	      "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
 
 	printf("строка уже есть:\n");
 
 	{
 		const char *same =
-			"wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx\r\n";
+			"wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n";
 
 		if(gwm_autostart_build(buf, sizeof(buf), same, strlen(same)) == 0)
 			printf("  ok   второй раз не дописываемся\n");
@@ -80,12 +80,35 @@ int main(void)
 	{
 		/* Закомментированная строка тоже считается: человек её выключил
 		 * намеренно, и возвращать её без спроса нельзя. */
-		const char *off = "# /loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx\r\n";
+		const char *off = "# /loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n";
 
 		if(gwm_autostart_build(buf, sizeof(buf), off, strlen(off)) == 0)
 			printf("  ok   выключенную строку не воскрешаем\n");
 		else { printf("  FAIL переписали выключенную строку\n"); failures++; }
 	}
+
+	printf("переезд с gwm.sprx:\n");
+
+	check("старая строка получает новое имя на своём месте",
+	      build(buf, sizeof(buf),
+	            "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx\r\n"
+	            "wait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"),
+	      "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n"
+	      "wait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n");
+
+	check("выключенная старая строка остаётся выключенной",
+	      build(buf, sizeof(buf), "# /loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx\r\n"),
+	      "# /loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
+
+	check("новая строка уже есть — старая выпадает",
+	      build(buf, sizeof(buf),
+	            "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx\r\n"
+	            "wait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n"),
+	      "wait xmb\r\nwait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
+
+	check("последняя строка без перевода строки",
+	      build(buf, sizeof(buf), "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx"),
+	      "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx");
 
 	printf("границы:\n");
 

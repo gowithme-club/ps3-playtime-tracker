@@ -20,7 +20,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-#define GWM_QUEUE_DIR  "/dev_hdd0/tmp/gwm"
+#define GWM_QUEUE_DIR  "/dev_hdd0/tmp/gowithme.club"
 #define GWM_QUEUE_FILE GWM_QUEUE_DIR "/queue.jsonl"
 #define GWM_QUEUE_TMP  GWM_QUEUE_DIR "/queue.tmp"
 
