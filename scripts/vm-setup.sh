@@ -13,7 +13,9 @@
 set -eu
 
 PROFILE=x86
-SDK_HOST="${CELL_SDK_HOST:-$HOME/ps3sdk/cell}"
+SDK_HOST="${CELL_SDK_HOST:-$(cd "$(dirname "$0")/.." && pwd)/sdk/cell}"
+# Тот же путь глазами wine: диск Z: — корень файловой системы.
+SDK_WIN="Z:$(printf '%s' "$SDK_HOST" | tr '/' '\\')"
 
 [ -d "$SDK_HOST/host-win32" ] || {
 	echo "не вижу Cell SDK в $SDK_HOST (см. docs/DEVELOPMENT.ru.md, раздел «Cell SDK»)" >&2
@@ -53,7 +55,7 @@ colima ssh --profile "$PROFILE" -- sudo sh -c "
 
 	# WINEPATH нужен, чтобы gcc находил ppu-lv2-prx-libgen и прочие свои утилиты:
 	# он ищет их по виндовому PATH внутри wine, а не по PATH хоста.
-	WP='Z:\\users\\$USER\\ps3sdk\\cell\\host-win32\\ppu\\bin;Z:\\users\\$USER\\ps3sdk\\cell\\host-win32\\bin'
+	WP='$SDK_WIN\\host-win32\\ppu\\bin;$SDK_WIN\\host-win32\\bin'
 
 	wrap() {
 		for e in \"\$1\"/*.exe; do

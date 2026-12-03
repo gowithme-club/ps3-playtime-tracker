@@ -14,7 +14,7 @@ OUT="${CELL_SDK:-/opt/cell}"
 
 [ -d "$SDK_WIN/host-win32" ] || {
 	echo "Cell SDK не смонтирован: нет $SDK_WIN/host-win32" >&2
-	echo "запускай с -v \$HOME/ps3sdk/cell:$SDK_WIN:ro" >&2
+	echo "запускай с -v \$PWD/sdk/cell:$SDK_WIN:ro" >&2
 	exit 1
 }
 

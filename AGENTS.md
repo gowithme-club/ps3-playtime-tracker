@@ -27,7 +27,7 @@ This plugin is one client of a server that owns all the domain logic — dedup, 
 Two toolchains, because one is not enough:
 
 - **PSL1GHT / ps3dev** (open, native on macOS arm64) — the installer PKG and the `app/` status screen. `make toolchain` installs it into `~/ps3dev` from ps3dev nightlies; `make tools-check` prints what landed and what is missing. `make -C app pkg` builds the app.
-- **Cell SDK** (proprietary, not in the repo, expected at `~/ps3sdk/cell`) — the plugin itself. PSL1GHT cannot produce a PRX at all: no `-mprx`, no `ecrti.o`/`ecrtn.o`, no vsh export stubs. The table in `docs/DEVELOPMENT.ru.md` settles this; do not re-open it.
+- **Cell SDK** (proprietary, expected at `sdk/cell`, which git ignores) — the plugin itself. PSL1GHT cannot produce a PRX at all: no `-mprx`, no `ecrti.o`/`ecrtn.o`, no vsh export stubs. The table in `docs/DEVELOPMENT.ru.md` settles this; do not re-open it.
 
 The SDK's host binaries exist only as win32 PE32 executables with relocations stripped, so they must load at `ImageBase=0x400000`. Under user-mode emulation (Rosetta, qemu-user) that address is taken and wine dies with `c0000018`. A real x86_64 VM is the fix:
 
