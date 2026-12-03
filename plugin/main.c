@@ -211,6 +211,9 @@ static void gowithme_thread(uint64_t arg)
 	/* Конфиг и очередь со старыми именами — до первого чтения (migrate.h). */
 	gowithme_migrate_legacy();
 
+	/* Прошивка и пейлоад — для скобок у консоли на сайте (system.h). */
+	gowithme_system_read();
+
 	int net_ready = gowithme_config_load(&cfg);
 	gowithme_popups = cfg.popups;
 

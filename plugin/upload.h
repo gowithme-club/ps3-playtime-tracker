@@ -19,6 +19,7 @@
 #include "http.h"
 #include "queue.h"
 #include "session.h"
+#include "system.h"
 
 #define GOWITHME_PATH_SESSIONS  "/ingest/v1/sessions"
 #define GOWITHME_PATH_HEARTBEAT "/ingest/v1/heartbeat"
@@ -126,7 +127,7 @@ static int gowithme_send_heartbeat(const gowithme_config_t *cfg, const gowithme_
 
 	len = gowithme_build_heartbeat(gowithme_hb_body, sizeof(gowithme_hb_body), sent_at,
 	                          s->active, s->account, s->title_id, s->title,
-	                          started_at);
+	                          started_at, gowithme_sys_firmware, gowithme_sys_cfw);
 
 	int code = gowithme_http_post(cfg, GOWITHME_PATH_HEARTBEAT, gowithme_hb_body, len);
 

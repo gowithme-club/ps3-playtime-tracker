@@ -76,15 +76,20 @@ int main(void)
 
 	printf("heartbeat:\n");
 
-	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 1, "Eplring",
-	                    "BLES01138", "Demon's Souls", "2026-07-05T17:58:11Z");
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 1, "SamplePlayer",
+	                    "BLES01138", "Demon's Souls", "2026-07-05T17:58:11Z", "4.92", "PS3HEN 3.5");
 	check("в игре", buf,
-	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[{\"account\":\"Eplring\","
+	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[{\"account\":\"SamplePlayer\","
 	      "\"titleId\":\"BLES01138\",\"titleName\":\"Demon's Souls\",\"platform\":\"ps3\","
-	      "\"startedAt\":\"2026-07-05T17:58:11Z\"}]}");
+	      "\"startedAt\":\"2026-07-05T17:58:11Z\"}],"
+	      "\"system\":{\"firmware\":\"4.92\",\"cfw\":\"PS3HEN 3.5\"}}");
 
-	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "");
-	check("никто не играет", buf,
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "", "4.92", "");
+	check("никто не играет, пейлоад не прочитан", buf,
+	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[],\"system\":{\"firmware\":\"4.92\"}}");
+
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "", "", "");
+	check("ничего не прочитано — без system", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[]}");
 
 	printf("трофеи:\n");

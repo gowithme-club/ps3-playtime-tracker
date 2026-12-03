@@ -54,13 +54,15 @@ static size_t gowithme_build_session(char *out, size_t out_size,
 }
 
 /* Тело heartbeat. current пустой, если никто не играет, — так и задумано
- * документом: это признак «консоль включена, но игры нет». */
+ * документом: это признак «консоль включена, но игры нет». system — что
+ * стоит на консоли (system.h); пустые поля не шлются, пустой объект тоже. */
 static size_t gowithme_build_heartbeat(char *out, size_t out_size,
                                   const char *sent_at,
                                   int playing,
                                   const char *account,
                                   const char *title_id, const char *title,
-                                  const char *started_at)
+                                  const char *started_at,
+                                  const char *firmware, const char *cfw)
 {
 	char *p = out;
 	const char *end = out + out_size;
@@ -84,7 +86,18 @@ static size_t gowithme_build_heartbeat(char *out, size_t out_size,
 		p = gowithme_lit(p, end, "}");
 	}
 
-	p = gowithme_lit(p, end, "]}");
+	p = gowithme_lit(p, end, "]");
+
+	if(firmware[0] || cfw[0])
+	{
+		p = gowithme_lit(p, end, ",\"system\":{");
+		if(firmware[0]) p = gowithme_json_kv(p, end, "firmware", firmware);
+		if(firmware[0] && cfw[0]) p = gowithme_lit(p, end, ",");
+		if(cfw[0]) p = gowithme_json_kv(p, end, "cfw", cfw);
+		p = gowithme_lit(p, end, "}");
+	}
+
+	p = gowithme_lit(p, end, "}");
 
 	return (size_t)(p - out);
 }

@@ -43,6 +43,8 @@ test-host:
 	@/tmp/gowithme_autostart_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_checkpoint_test tests/checkpoint_test.c
 	@/tmp/gowithme_checkpoint_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_system_test tests/system_test.c
+	@/tmp/gowithme_system_test
 
 # Стенд для сборки плагина: x86_64-виртуалка с wine и Cell SDK.
 vm:
@@ -61,11 +63,15 @@ SCETOOL_FLAGS := -0 SELF -1 TRUE -s FALSE -2 0A -3 1070000052000001 -4 01000002 
 # Компиляция идёт в виртуалке (нужен win32-компилятор SDK), подпись — на хосте
 # нативным scetool. Каталог проекта примонтирован в виртуалку, так что
 # артефакты появляются здесь же.
+# Прошлый .prx стирается заранее: вывод компилятора идёт через фильтр, который
+# глотает код возврата, и без этого упавшая сборка подписала бы старый файл.
 sprx:
+	@rm -f plugin/gowithme_club.prx plugin/gowithme_club.sprx
 	colima ssh --profile x86 -- sh -c '\
 		cd $(VM_PROJECT_DIR)/plugin && \
 		export CELL_SDK=/opt/cell PATH=/opt/cell/host-linux/bin:/opt/cell/host-linux/ppu/bin:$$PATH && \
 		make' 2>&1 | grep -viE 'fixme:|winediag|wine: created|has been updated'
+	@test -f plugin/gowithme_club.prx || { echo "сборка не удалась — подписывать нечего"; exit 1; }
 	@test -x $(SCETOOL) || { echo "нет scetool — сделай: make signing-tools"; exit 1; }
 	@cd plugin && ln -sfn ../vendor/data data && \
 		../$(SCETOOL) $(SCETOOL_FLAGS) -e gowithme_club.prx gowithme_club.sprx | tail -2
