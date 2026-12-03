@@ -6,7 +6,7 @@
  *   make test-host
  */
 
-#define GWM_HOST_TEST 1
+#define GOWITHME_HOST_TEST 1
 
 #include <stdint.h>
 #include <stddef.h>
@@ -15,7 +15,7 @@
 
 #include "msg.h"
 
-/* GWM_TITLE_LEN из game.h. Сам game.h сюда не включить — он тянет vsh,
+/* GOWITHME_TITLE_LEN из game.h. Сам game.h сюда не включить — он тянет vsh,
  * а ради одной константы городить заглушки незачем. */
 #define TITLE_MAX 64
 
@@ -32,13 +32,13 @@ static void check(const char *what, const char *got, const char *want)
 static const char *session(char *buf, size_t size, const char *title,
                            uint32_t seconds, int net_ready, int code)
 {
-	gwm_msg_session(buf, size, title, seconds, net_ready, code);
+	gowithme_msg_session(buf, size, title, seconds, net_ready, code);
 	return buf;
 }
 
 int main(void)
 {
-	char buf[GWM_MSG_MAX];
+	char buf[GOWITHME_MSG_MAX];
 
 	printf("закрытая сессия:\n");
 
@@ -52,7 +52,7 @@ int main(void)
 
 	check("сеть не дала отправить",
 	      session(buf, sizeof(buf), "Demon's Souls", 2820, 1,
-	              GWM_HTTP_ERR_CONNECT),
+	              GOWITHME_HTTP_ERR_CONNECT),
 	      "gowithme.club: Demon's Souls\nSession 47 min, queued: no connect (-3)");
 
 	check("токен не принят",
@@ -103,24 +103,24 @@ int main(void)
 
 	printf("трофеи:\n");
 
-	gwm_msg_trophies(buf, sizeof(buf), 200);
+	gowithme_msg_trophies(buf, sizeof(buf), 200);
 	check("набор уехал", buf, "gowithme.club: trophies\nSent to server");
 
-	gwm_msg_trophies(buf, sizeof(buf), GWM_HTTP_ERR_RECV);
+	gowithme_msg_trophies(buf, sizeof(buf), GOWITHME_HTTP_ERR_RECV);
 	check("сервер не ответил", buf,
 	      "gowithme.club: trophies\nNot sent: no reply (-5)");
 
-	gwm_msg_trophies(buf, sizeof(buf), 503);
+	gowithme_msg_trophies(buf, sizeof(buf), 503);
 	check("любой 5xx — одним словом", buf,
 	      "gowithme.club: trophies\nNot sent: server error (503)");
 
 	printf("коды без названия:\n");
 
-	gwm_msg_trophies(buf, sizeof(buf), 418);
+	gowithme_msg_trophies(buf, sizeof(buf), 418);
 	check("неизвестный код печатается числом", buf,
 	      "gowithme.club: trophies\nNot sent: code 418");
 
-	gwm_msg_trophies(buf, sizeof(buf), -99);
+	gowithme_msg_trophies(buf, sizeof(buf), -99);
 	check("неизвестный отрицательный — со знаком", buf,
 	      "gowithme.club: trophies\nNot sent: code -99");
 
@@ -137,8 +137,8 @@ int main(void)
 		memset(title, 'W', sizeof(title) - 1);
 		title[sizeof(title) - 1] = 0;
 
-		size_t n = gwm_msg_session(small, LIMIT, title, 359999, 1,
-		                           GWM_HTTP_ERR_RESOLVE);
+		size_t n = gowithme_msg_session(small, LIMIT, title, 359999, 1,
+		                           GOWITHME_HTTP_ERR_RESOLVE);
 
 		int guard_ok = 1;
 		for(int i = LIMIT; i < LIMIT + GUARD; i++) if(small[i] != 0x7F) guard_ok = 0;
@@ -149,20 +149,20 @@ int main(void)
 	}
 
 	{
-		/* Самое длинное реальное сообщение обязано влезать в GWM_MSG_MAX
+		/* Самое длинное реальное сообщение обязано влезать в GOWITHME_MSG_MAX
 		 * целиком: обрезанный хвост — это потерянный код ошибки. */
 		char title[TITLE_MAX];
 
 		memset(title, 'W', sizeof(title) - 1);
 		title[sizeof(title) - 1] = 0;
 
-		size_t n = gwm_msg_session(buf, sizeof(buf), title, 359999, 1,
-		                           GWM_HTTP_ERR_RESOLVE);
+		size_t n = gowithme_msg_session(buf, sizeof(buf), title, 359999, 1,
+		                           GOWITHME_HTTP_ERR_RESOLVE);
 
 		if(n < sizeof(buf) - 1 &&
 		   strstr(buf, "queued: host not found (-2)"))
 			printf("  ok   длинное название не съедает код ошибки (%zu из %d)\n",
-			       n, GWM_MSG_MAX);
+			       n, GOWITHME_MSG_MAX);
 		else { printf("  FAIL хвост обрезан: %s\n", buf); failures++; }
 	}
 

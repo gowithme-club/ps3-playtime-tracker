@@ -6,9 +6,9 @@
  * каждая рабочая сборка сохраняется.
  */
 
-#ifndef GWM_VERSION_H
-#define GWM_VERSION_H
+#ifndef GOWITHME_VERSION_H
+#define GOWITHME_VERSION_H
 
-#define GWM_VERSION "1.1.0"
+#define GOWITHME_VERSION "1.1.0"
 
-#endif /* GWM_VERSION_H */
+#endif /* GOWITHME_VERSION_H */

@@ -48,7 +48,7 @@ INCLUDES	:=	include
 # вслепую, и после них надо уметь сказать, что именно сейчас стоит.
 # Путь берётся от самого Makefile, а не от $(CURDIR): на втором проходе make
 # уходит в build/, и относительный путь из него уже не ведёт к version.h.
-VERSION		:=	$(shell sed -n 's/.*GWM_VERSION "\(.*\)".*/\1/p' \
+VERSION		:=	$(shell sed -n 's/.*GOWITHME_VERSION "\(.*\)".*/\1/p' \
 			$(dir $(firstword $(MAKEFILE_LIST)))../plugin/version.h)
 
 TITLE		:=	gowithme.club $(VERSION)
@@ -80,7 +80,7 @@ PKGFILE		:=	$(TARGET)-$(VERSION).pkg
 SFOXML		:=	$(CURDIR)/sfo.xml
 
 # EXTRA прокидывает флаги из командной строки, не затирая всё остальное:
-# `make -C app probe` собирает через него -DGWM_PROBE. Отдельной цели-сборки
+# `make -C app probe` собирает через него -DGOWITHME_PROBE. Отдельной цели-сборки
 # у пробника нет намеренно — он должен пройти ровно тот же путь упаковки
 # и подписи, что и приложение, иначе проверял бы не то.
 EXTRA		?=
@@ -132,7 +132,7 @@ export LIBPATHS	:=	$(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 # не работает.
 probe:
 	@$(MAKE) --no-print-directory -C $(CURDIR) pkg \
-		EXTRA=-DGWM_PROBE BUILD=build-probe TARGET=gowithme_club_probe \
+		EXTRA=-DGOWITHME_PROBE BUILD=build-probe TARGET=gowithme_club_probe \
 		TITLE="Probe $(VERSION)"
 
 # Сетевой пробник: ни графики, ни файлов — только UDP на компьютер с адресом
@@ -140,13 +140,13 @@ probe:
 udp:
 	@test -n "$(UDP_HOST_IP)" || { echo "make udp UDP_HOST_IP=0x…"; exit 1; }
 	@$(MAKE) --no-print-directory -C $(CURDIR) pkg \
-		EXTRA="-DGWM_UDP -DUDP_HOST_IP=$(UDP_HOST_IP)U" BUILD=build-udp TARGET=gowithme_club_udp \
+		EXTRA="-DGOWITHME_UDP -DUDP_HOST_IP=$(UDP_HOST_IP)U" BUILD=build-udp TARGET=gowithme_club_udp \
 		TITLE="Udp $(VERSION)"
 
 # Тот же приём для hello world: NoRSX и строка на экране, файлов не трогает.
 hello:
 	@$(MAKE) --no-print-directory -C $(CURDIR) pkg \
-		EXTRA=-DGWM_HELLO BUILD=build-hello TARGET=gowithme_club_hello \
+		EXTRA=-DGOWITHME_HELLO BUILD=build-hello TARGET=gowithme_club_hello \
 		TITLE="Hello $(VERSION)"
 
 $(BUILD):

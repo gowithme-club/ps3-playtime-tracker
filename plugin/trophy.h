@@ -21,63 +21,63 @@
  * дообогащает сам через PSN по setId.
  */
 
-#ifndef GWM_TROPHY_H
-#define GWM_TROPHY_H
+#ifndef GOWITHME_TROPHY_H
+#define GOWITHME_TROPHY_H
 
 #include <stdint.h>
 #include <stddef.h>
 
 #include "isotime.h"
 
-#define GWM_TROP_HEADER_SIZE   48
-#define GWM_TROP_RECORD_SIZE   32
-#define GWM_TROP_TIME_BLOCK_ID 6
-#define GWM_TROP_ENTRY_PAYLOAD 96
-#define GWM_TROP_ENTRY_SIZE    (GWM_TROP_ENTRY_PAYLOAD + 16)
+#define GOWITHME_TROP_HEADER_SIZE   48
+#define GOWITHME_TROP_RECORD_SIZE   32
+#define GOWITHME_TROP_TIME_BLOCK_ID 6
+#define GOWITHME_TROP_ENTRY_PAYLOAD 96
+#define GOWITHME_TROP_ENTRY_SIZE    (GOWITHME_TROP_ENTRY_PAYLOAD + 16)
 
 /* Верхняя граница на число записей в таблице — защита от битого файла. */
-#define GWM_TROP_MAX_RECORDS 64
+#define GOWITHME_TROP_MAX_RECORDS 64
 
 typedef struct
 {
 	uint64_t offset; /* где начинаются блоки трофеев */
 	uint32_t count;  /* сколько их */
-} gwm_trophy_block_t;
+} gowithme_trophy_block_t;
 
-static uint32_t gwm_be32(const uint8_t *p)
+static uint32_t gowithme_be32(const uint8_t *p)
 {
 	return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) |
 	       ((uint32_t)p[2] << 8) | (uint32_t)p[3];
 }
 
-static uint64_t gwm_be64(const uint8_t *p)
+static uint64_t gowithme_be64(const uint8_t *p)
 {
-	return ((uint64_t)gwm_be32(p) << 32) | (uint64_t)gwm_be32(p + 4);
+	return ((uint64_t)gowithme_be32(p) << 32) | (uint64_t)gowithme_be32(p + 4);
 }
 
 /* Ищет в таблице запись с блоками трофеев.
  * buf — начало файла, len — сколько прочитано (заголовок с таблицей).
  * Возвращает 1, если запись нашлась. */
-static int gwm_trophy_find_block(const uint8_t *buf, size_t len,
-                                 gwm_trophy_block_t *out)
+static int gowithme_trophy_find_block(const uint8_t *buf, size_t len,
+                                 gowithme_trophy_block_t *out)
 {
-	if(len < GWM_TROP_HEADER_SIZE) return 0;
+	if(len < GOWITHME_TROP_HEADER_SIZE) return 0;
 
-	uint32_t records = gwm_be32(buf + 8);
-	if(!records || records > GWM_TROP_MAX_RECORDS) return 0;
+	uint32_t records = gowithme_be32(buf + 8);
+	if(!records || records > GOWITHME_TROP_MAX_RECORDS) return 0;
 
 	for(uint32_t i = 0; i < records; i++)
 	{
-		size_t off = GWM_TROP_HEADER_SIZE + (size_t)i * GWM_TROP_RECORD_SIZE;
-		if(off + GWM_TROP_RECORD_SIZE > len) return 0;
+		size_t off = GOWITHME_TROP_HEADER_SIZE + (size_t)i * GOWITHME_TROP_RECORD_SIZE;
+		if(off + GOWITHME_TROP_RECORD_SIZE > len) return 0;
 
-		uint32_t id    = gwm_be32(buf + off);
-		uint32_t size  = gwm_be32(buf + off + 4);
-		uint32_t used  = gwm_be32(buf + off + 12);
-		uint64_t start = gwm_be64(buf + off + 16);
+		uint32_t id    = gowithme_be32(buf + off);
+		uint32_t size  = gowithme_be32(buf + off + 4);
+		uint32_t used  = gowithme_be32(buf + off + 12);
+		uint64_t start = gowithme_be64(buf + off + 16);
 
-		if(id != GWM_TROP_TIME_BLOCK_ID) continue;
-		if(size != GWM_TROP_ENTRY_PAYLOAD || !used) return 0;
+		if(id != GOWITHME_TROP_TIME_BLOCK_ID) continue;
+		if(size != GOWITHME_TROP_ENTRY_PAYLOAD || !used) return 0;
 
 		out->offset = start;
 		out->count = used;
@@ -89,19 +89,19 @@ static int gwm_trophy_find_block(const uint8_t *buf, size_t len,
 
 /* Разбирает один блок трофея. Возвращает 1, если трофей выбит,
  * и тогда заполняет id и тик времени получения. */
-static int gwm_trophy_decode(const uint8_t *e, uint32_t *id, uint64_t *tick)
+static int gowithme_trophy_decode(const uint8_t *e, uint32_t *id, uint64_t *tick)
 {
-	if(gwm_be32(e) != GWM_TROP_TIME_BLOCK_ID) return 0;
-	if(gwm_be32(e + 4) != GWM_TROP_ENTRY_PAYLOAD) return 0;
+	if(gowithme_be32(e) != GOWITHME_TROP_TIME_BLOCK_ID) return 0;
+	if(gowithme_be32(e + 4) != GOWITHME_TROP_ENTRY_PAYLOAD) return 0;
 
-	uint32_t unlocked = gwm_be32(e + 20);
-	uint64_t when = gwm_be64(e + 32);
+	uint32_t unlocked = gowithme_be32(e + 20);
+	uint64_t when = gowithme_be64(e + 32);
 
 	if(!unlocked || !when) return 0;
 
-	*id = gwm_be32(e + 16);
+	*id = gowithme_be32(e + 16);
 	*tick = when;
 	return 1;
 }
 
-#endif /* GWM_TROPHY_H */
+#endif /* GOWITHME_TROPHY_H */

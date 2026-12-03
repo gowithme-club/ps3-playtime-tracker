@@ -6,7 +6,7 @@
  *   make test-host
  */
 
-#define GWM_HOST_TEST 1
+#define GOWITHME_HOST_TEST 1
 
 #include <stdint.h>
 #include <stddef.h>
@@ -27,23 +27,23 @@ static void check(const char *what, const char *got, const char *want)
 
 int main(void)
 {
-	char buf[GWM_RECORD_MAX];
-	char iso[GWM_ISO_LEN];
+	char buf[GOWITHME_RECORD_MAX];
+	char iso[GOWITHME_ISO_LEN];
 
 	printf("ISO 8601:\n");
 
-	gwm_iso_format(iso, 2026, 7, 5, 18, 30, 0);
+	gowithme_iso_format(iso, 2026, 7, 5, 18, 30, 0);
 	check("пример из документа", iso, "2026-07-05T18:30:00Z");
 
-	gwm_iso_format(iso, 2026, 12, 31, 23, 59, 59);
+	gowithme_iso_format(iso, 2026, 12, 31, 23, 59, 59);
 	check("конец года", iso, "2026-12-31T23:59:59Z");
 
-	gwm_iso_format(iso, 2026, 1, 2, 3, 4, 5);
+	gowithme_iso_format(iso, 2026, 1, 2, 3, 4, 5);
 	check("однозначные значения", iso, "2026-01-02T03:04:05Z");
 
 	printf("сессия:\n");
 
-	gwm_build_session(buf, sizeof(buf), "Eplring", "BLES01138", "Demon's Souls",
+	gowithme_build_session(buf, sizeof(buf), "Eplring", "BLES01138", "Demon's Souls",
 	                  "2026-07-04T21:00:00Z", "2026-07-04T23:12:30Z", 7950);
 	check("пример из документа", buf,
 	      "{\"account\":\"Eplring\",\"titleId\":\"BLES01138\",\"title\":\"Demon's Souls\","
@@ -51,7 +51,7 @@ int main(void)
 	      "\"endedAt\":\"2026-07-04T23:12:30Z\",\"seconds\":7950}");
 
 	/* Реальный случай с нашей консоли: кириллица и кавычка в названии. */
-	gwm_build_session(buf, sizeof(buf), "Player", "BLES00951",
+	gowithme_build_session(buf, sizeof(buf), "Player", "BLES00951",
 	                  "DRIVER \"Сан-Франциско\"",
 	                  "2026-08-16T21:20:03Z", "2026-08-16T21:25:03Z", 300);
 	check("кириллица и кавычки", buf,
@@ -65,7 +65,7 @@ int main(void)
 	 * настоящий 0x0A. Сырой перенос внутри строки — невалидный JSON, сервер
 	 * ответил бы 400, а 400 у нас выбрасывает батч: сессии исчезли бы молча.
 	 * Имя приводится как есть, нормализацией занимается сервер. */
-	gwm_build_session(buf, sizeof(buf), "SamplePlayer", "BCES01670",
+	gowithme_build_session(buf, sizeof(buf), "SamplePlayer", "BCES01670",
 	                  "Uncharted 3: Drake's Deception™\nGame of the Year",
 	                  "2026-08-17T11:48:57Z", "2026-08-17T11:53:57Z", 300);
 	check("перенос строки в названии игры", buf,
@@ -76,24 +76,24 @@ int main(void)
 
 	printf("heartbeat:\n");
 
-	gwm_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 1, "Eplring",
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 1, "Eplring",
 	                    "BLES01138", "Demon's Souls", "2026-07-05T17:58:11Z");
 	check("в игре", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[{\"account\":\"Eplring\","
 	      "\"titleId\":\"BLES01138\",\"titleName\":\"Demon's Souls\",\"platform\":\"ps3\","
 	      "\"startedAt\":\"2026-07-05T17:58:11Z\"}]}");
 
-	gwm_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "");
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "");
 	check("никто не играет", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[]}");
 
 	printf("трофеи:\n");
 	{
-		size_t n = gwm_trophies_begin(buf, sizeof(buf), "SamplePlayer",
+		size_t n = gowithme_trophies_begin(buf, sizeof(buf), "SamplePlayer",
 		                              "NPWR00331_00", "DRIVER Сан-Франциско");
-		n = gwm_trophies_add(buf, sizeof(buf), n, 1, 44, "2026-08-16T21:20:32Z");
-		n = gwm_trophies_add(buf, sizeof(buf), n, 0, 1,  "2026-08-16T21:32:22Z");
-		gwm_trophies_end(buf, sizeof(buf), n);
+		n = gowithme_trophies_add(buf, sizeof(buf), n, 1, 44, "2026-08-16T21:20:32Z");
+		n = gowithme_trophies_add(buf, sizeof(buf), n, 0, 1,  "2026-08-16T21:32:22Z");
+		gowithme_trophies_end(buf, sizeof(buf), n);
 
 		check("состояние сета", buf,
 		      "{\"account\":\"SamplePlayer\",\"platform\":\"ps3\","
@@ -103,9 +103,9 @@ int main(void)
 	}
 	{
 		/* Название неизвестно — поле просто не включается. */
-		size_t n = gwm_trophies_begin(buf, sizeof(buf), "Kate", "NPWR00132_00", NULL);
-		n = gwm_trophies_add(buf, sizeof(buf), n, 1, 0, "2026-01-01T00:00:00Z");
-		gwm_trophies_end(buf, sizeof(buf), n);
+		size_t n = gowithme_trophies_begin(buf, sizeof(buf), "Kate", "NPWR00132_00", NULL);
+		n = gowithme_trophies_add(buf, sizeof(buf), n, 1, 0, "2026-01-01T00:00:00Z");
+		gowithme_trophies_end(buf, sizeof(buf), n);
 
 		check("без названия игры", buf,
 		      "{\"account\":\"Kate\",\"platform\":\"ps3\",\"setId\":\"NPWR00132_00\","
@@ -118,7 +118,7 @@ int main(void)
 		char small[LIMIT + GUARD];
 		memset(small, 0x7F, sizeof(small));
 
-		size_t n = gwm_build_session(small, LIMIT, "Player", "BLES00951",
+		size_t n = gowithme_build_session(small, LIMIT, "Player", "BLES00951",
 		                             "очень длинное название игры на кириллице",
 		                             "2026-08-16T21:20:03Z", "2026-08-16T21:25:03Z", 300);
 

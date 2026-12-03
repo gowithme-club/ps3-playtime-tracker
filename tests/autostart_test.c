@@ -8,7 +8,7 @@
  *   make test-host
  */
 
-#define GWM_HOST_TEST 1
+#define GOWITHME_HOST_TEST 1
 
 #include <stdint.h>
 #include <stddef.h>
@@ -29,7 +29,7 @@ static void check(const char *what, const char *got, const char *want)
 
 static const char *build(char *out, size_t size, const char *existing)
 {
-	size_t n = gwm_autostart_build(out, size, existing, strlen(existing));
+	size_t n = gowithme_autostart_build(out, size, existing, strlen(existing));
 
 	out[n] = 0;
 	return out;
@@ -37,7 +37,7 @@ static const char *build(char *out, size_t size, const char *existing)
 
 int main(void)
 {
-	char buf[GWM_AUTOEXEC_MAX];
+	char buf[GOWITHME_AUTOEXEC_MAX];
 
 	printf("файла нет:\n");
 
@@ -72,7 +72,7 @@ int main(void)
 		const char *same =
 			"wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n";
 
-		if(gwm_autostart_build(buf, sizeof(buf), same, strlen(same)) == 0)
+		if(gowithme_autostart_build(buf, sizeof(buf), same, strlen(same)) == 0)
 			printf("  ok   второй раз не дописываемся\n");
 		else { printf("  FAIL продублировали строку\n"); failures++; }
 	}
@@ -82,7 +82,7 @@ int main(void)
 		 * намеренно, и возвращать её без спроса нельзя. */
 		const char *off = "# /loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n";
 
-		if(gwm_autostart_build(buf, sizeof(buf), off, strlen(off)) == 0)
+		if(gowithme_autostart_build(buf, sizeof(buf), off, strlen(off)) == 0)
 			printf("  ok   выключенную строку не воскрешаем\n");
 		else { printf("  FAIL переписали выключенную строку\n"); failures++; }
 	}
@@ -115,13 +115,13 @@ int main(void)
 	{
 		/* Не влезаем — не трогаем вовсе: обрезанный autoexec.bat означает
 		 * потерю чужой автозагрузки. */
-		char big[GWM_AUTOEXEC_MAX];
+		char big[GOWITHME_AUTOEXEC_MAX];
 		size_t fill = sizeof(big) - 40;
 
 		memset(big, 'x', fill);
 		big[fill] = 0;
 
-		if(gwm_autostart_build(buf, sizeof(buf), big, fill) == 0)
+		if(gowithme_autostart_build(buf, sizeof(buf), big, fill) == 0)
 			printf("  ok   слишком большой файл не переписываем\n");
 		else { printf("  FAIL обрезали чужой файл\n"); failures++; }
 	}

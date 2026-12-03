@@ -7,15 +7,15 @@
  * libc в плагине нет, поэтому snprintf взять неоткуда — всё вручную.
  */
 
-#ifndef GWM_JSON_H
-#define GWM_JSON_H
+#ifndef GOWITHME_JSON_H
+#define GOWITHME_JSON_H
 
 #include <stdint.h>
 #include <stddef.h>
 
 #include "str.h"
 
-static char *gwm_u64(char *dst, const char *end, uint64_t v)
+static char *gowithme_u64(char *dst, const char *end, uint64_t v)
 {
 	char tmp[21];
 	int n = 0;
@@ -29,7 +29,7 @@ static char *gwm_u64(char *dst, const char *end, uint64_t v)
 
 /* Экранирование по JSON. Названия игр приходят из PARAM.SFO и вполне могут
  * содержать кавычки — без этого сервер получит битую строку. */
-static char *gwm_json_str(char *dst, const char *end, const char *src)
+static char *gowithme_json_str(char *dst, const char *end, const char *src)
 {
 	while(*src && dst < end - 7)
 	{
@@ -51,7 +51,7 @@ static char *gwm_json_str(char *dst, const char *end, const char *src)
 	return dst;
 }
 
-static char *gwm_lit(char *dst, const char *end, const char *src)
+static char *gowithme_lit(char *dst, const char *end, const char *src)
 {
 	while(*src && dst < end - 1) *dst++ = *src++;
 	*dst = 0;
@@ -59,13 +59,13 @@ static char *gwm_lit(char *dst, const char *end, const char *src)
 }
 
 /* Пара «"ключ":"значение"» с экранированием значения. */
-static char *gwm_json_kv(char *dst, const char *end, const char *key, const char *val)
+static char *gowithme_json_kv(char *dst, const char *end, const char *key, const char *val)
 {
-	dst = gwm_lit(dst, end, "\"");
-	dst = gwm_lit(dst, end, key);
-	dst = gwm_lit(dst, end, "\":\"");
-	dst = gwm_json_str(dst, end, val);
-	return gwm_lit(dst, end, "\"");
+	dst = gowithme_lit(dst, end, "\"");
+	dst = gowithme_lit(dst, end, key);
+	dst = gowithme_lit(dst, end, "\":\"");
+	dst = gowithme_json_str(dst, end, val);
+	return gowithme_lit(dst, end, "\"");
 }
 
-#endif /* GWM_JSON_H */
+#endif /* GOWITHME_JSON_H */

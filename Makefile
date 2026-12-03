@@ -5,7 +5,7 @@ IMAGE         := ps3-playtime-toolchain
 SDK_IMAGE     := ps3-playtime-cellsdk
 
 # Версия живёт в plugin/version.h и оттуда же попадает в имя артефакта.
-VERSION       := $(shell sed -n 's/.*GWM_VERSION "\(.*\)".*/\1/p' plugin/version.h)
+VERSION       := $(shell sed -n 's/.*GOWITHME_VERSION "\(.*\)".*/\1/p' plugin/version.h)
 
 # Запускать только на настоящем x86_64 — под user-mode эмуляцией wine не поднимет
 # win32-компилятор (см. docs/DEVELOPMENT.ru.md, «Билд-хост»). На Apple Silicon:
@@ -19,30 +19,30 @@ DOCKER_SDK := docker run --rm \
 
 # Тесты, которые не требуют ни PS3, ни Cell SDK — гоняются нативно на хосте.
 test-host:
-	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gwm_game_detect_test tests/game_detect_test.c
-	@/tmp/gwm_game_detect_test && echo "детект игры: OK"
-	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gwm_record_test tests/record_test.c
-	@/tmp/gwm_record_test
-	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gwm_http_test tests/http_test.c
-	@/tmp/gwm_http_test
-	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gwm_clock_test tests/clock_test.c
-	@/tmp/gwm_clock_test
-	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gwm_trophy_test tests/trophy_test.c
-	@/tmp/gwm_trophy_test
-	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gwm_trophy_cache_test tests/trophy_cache_test.c
-	@/tmp/gwm_trophy_cache_test
-	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gwm_offline_time_test tests/offline_time_test.c
-	@/tmp/gwm_offline_time_test
-	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gwm_sha1_test tests/sha1_test.c
-	@/tmp/gwm_sha1_test
-	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gwm_msg_test tests/msg_test.c
-	@/tmp/gwm_msg_test
-	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gwm_config_test tests/config_test.c
-	@/tmp/gwm_config_test
-	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gwm_autostart_test tests/autostart_test.c
-	@/tmp/gwm_autostart_test
-	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gwm_checkpoint_test tests/checkpoint_test.c
-	@/tmp/gwm_checkpoint_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_game_detect_test tests/game_detect_test.c
+	@/tmp/gowithme_game_detect_test && echo "детект игры: OK"
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_record_test tests/record_test.c
+	@/tmp/gowithme_record_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_http_test tests/http_test.c
+	@/tmp/gowithme_http_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_clock_test tests/clock_test.c
+	@/tmp/gowithme_clock_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_trophy_test tests/trophy_test.c
+	@/tmp/gowithme_trophy_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_trophy_cache_test tests/trophy_cache_test.c
+	@/tmp/gowithme_trophy_cache_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_offline_time_test tests/offline_time_test.c
+	@/tmp/gowithme_offline_time_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_sha1_test tests/sha1_test.c
+	@/tmp/gowithme_sha1_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_msg_test tests/msg_test.c
+	@/tmp/gowithme_msg_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_config_test tests/config_test.c
+	@/tmp/gowithme_config_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_autostart_test tests/autostart_test.c
+	@/tmp/gowithme_autostart_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_checkpoint_test tests/checkpoint_test.c
+	@/tmp/gowithme_checkpoint_test
 
 # Стенд для сборки плагина: x86_64-виртуалка с wine и Cell SDK.
 vm:
@@ -97,10 +97,10 @@ tools-check:
 	for t in ppu-gcc ppu-ld sprxlinker fself make_self_npdrm pkg sfo; do \
 	  printf '%-16s %s\n' $$t "$$(command -v $$t || echo MISSING)"; done; \
 	printf '%-16s ' '-mprx'; \
-	echo 'int f(){return 0;}' > /tmp/gwm_prx_probe.c; \
-	if ppu-gcc -mprx -c /tmp/gwm_prx_probe.c -o /tmp/gwm_prx_probe.o 2>/dev/null; \
+	echo 'int f(){return 0;}' > /tmp/gowithme_prx_probe.c; \
+	if ppu-gcc -mprx -c /tmp/gowithme_prx_probe.c -o /tmp/gowithme_prx_probe.o 2>/dev/null; \
 	  then echo "есть"; else echo "НЕТ (ожидаемо: нужен Cell SDK)"; fi; \
-	rm -f /tmp/gwm_prx_probe.c /tmp/gwm_prx_probe.o
+	rm -f /tmp/gowithme_prx_probe.c /tmp/gowithme_prx_probe.o
 
 # Альтернатива для тех, кто не хочет ставить тулчейн в систему.
 # На Apple Silicon работает через эмуляцию, то есть заметно медленнее нативного.

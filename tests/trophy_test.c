@@ -4,13 +4,13 @@
  * Дополнительно можно скормить реальный файл с консоли:
  *
  *   make test-host
- *   /tmp/gwm_trophy_test путь/к/TROPUSR.DAT
+ *   /tmp/gowithme_trophy_test путь/к/TROPUSR.DAT
  *
  * Эталон, на котором раскладка проверялась: NPWR00331_00 профиля SamplePlayer —
  * 51 трофей в сете, 6 выбитых.
  */
 
-#define GWM_HOST_TEST 1
+#define GOWITHME_HOST_TEST 1
 
 #include <stdint.h>
 #include <stddef.h>
@@ -44,30 +44,30 @@ static size_t build_file(uint8_t *buf, size_t size, uint32_t trophies,
 {
 	memset(buf, 0, size);
 
-	uint64_t block_off = GWM_TROP_HEADER_SIZE + 3 * GWM_TROP_RECORD_SIZE;
+	uint64_t block_off = GOWITHME_TROP_HEADER_SIZE + 3 * GOWITHME_TROP_RECORD_SIZE;
 
 	put64(buf, 0x818F54AD00010000ULL);
 	put32(buf + 8, 3);
 
 	/* Две посторонние записи и одна нужная — чтобы проверить поиск. */
-	uint8_t *r = buf + GWM_TROP_HEADER_SIZE;
+	uint8_t *r = buf + GOWITHME_TROP_HEADER_SIZE;
 	put32(r, 1); put32(r + 4, 48); put32(r + 12, 1); put64(r + 16, 0x170);
 
-	r += GWM_TROP_RECORD_SIZE;
+	r += GOWITHME_TROP_RECORD_SIZE;
 	put32(r, 4); put32(r + 4, 80); put32(r + 12, trophies); put64(r + 16, 0x430);
 
-	r += GWM_TROP_RECORD_SIZE;
-	put32(r, GWM_TROP_TIME_BLOCK_ID);
-	put32(r + 4, GWM_TROP_ENTRY_PAYLOAD);
+	r += GOWITHME_TROP_RECORD_SIZE;
+	put32(r, GOWITHME_TROP_TIME_BLOCK_ID);
+	put32(r + 4, GOWITHME_TROP_ENTRY_PAYLOAD);
 	put32(r + 12, trophies);
 	put64(r + 16, block_off);
 
 	for(uint32_t i = 0; i < trophies; i++)
 	{
-		uint8_t *e = buf + block_off + (size_t)i * GWM_TROP_ENTRY_SIZE;
+		uint8_t *e = buf + block_off + (size_t)i * GOWITHME_TROP_ENTRY_SIZE;
 
-		put32(e, GWM_TROP_TIME_BLOCK_ID);
-		put32(e + 4, GWM_TROP_ENTRY_PAYLOAD);
+		put32(e, GOWITHME_TROP_TIME_BLOCK_ID);
+		put32(e + 4, GOWITHME_TROP_ENTRY_PAYLOAD);
 		put32(e + 8, i);
 		put32(e + 16, i);       /* номер трофея */
 
@@ -80,20 +80,20 @@ static size_t build_file(uint8_t *buf, size_t size, uint32_t trophies,
 			}
 	}
 
-	return (size_t)block_off + (size_t)trophies * GWM_TROP_ENTRY_SIZE;
+	return (size_t)block_off + (size_t)trophies * GOWITHME_TROP_ENTRY_SIZE;
 }
 
 static void scan_real_file(const char *path)
 {
-	uint8_t head[GWM_TROP_HEADER_SIZE + GWM_TROP_MAX_RECORDS * GWM_TROP_RECORD_SIZE];
-	gwm_trophy_block_t blk;
+	uint8_t head[GOWITHME_TROP_HEADER_SIZE + GOWITHME_TROP_MAX_RECORDS * GOWITHME_TROP_RECORD_SIZE];
+	gowithme_trophy_block_t blk;
 
 	FILE *f = fopen(path, "rb");
 	if(!f) { printf("не открылся: %s\n", path); return; }
 
 	size_t got = fread(head, 1, sizeof(head), f);
 
-	if(!gwm_trophy_find_block(head, got, &blk))
+	if(!gowithme_trophy_find_block(head, got, &blk))
 	{
 		printf("блок трофеев не найден\n");
 		fclose(f);
@@ -106,14 +106,14 @@ static void scan_real_file(const char *path)
 	int unlocked = 0;
 	for(uint32_t i = 0; i < blk.count; i++)
 	{
-		uint8_t e[GWM_TROP_ENTRY_SIZE];
+		uint8_t e[GOWITHME_TROP_ENTRY_SIZE];
 		uint32_t id;
 		uint64_t tick;
 
-		if(fseek(f, (long)(blk.offset + (uint64_t)i * GWM_TROP_ENTRY_SIZE), SEEK_SET)) break;
+		if(fseek(f, (long)(blk.offset + (uint64_t)i * GOWITHME_TROP_ENTRY_SIZE), SEEK_SET)) break;
 		if(fread(e, 1, sizeof(e), f) != sizeof(e)) break;
 
-		if(!gwm_trophy_decode(e, &id, &tick)) continue;
+		if(!gowithme_trophy_decode(e, &id, &tick)) continue;
 
 		unlocked++;
 		printf("  id=%-3u earnedAt=%llu\n", id, (unsigned long long)(tick / 1000000ULL - EPOCH_SEC));
@@ -129,13 +129,13 @@ int main(int argc, char **argv)
 
 	static uint8_t buf[64 * 1024];
 	const uint32_t unlocked_ids[] = {1, 26, 31, 34, 37, 44};
-	gwm_trophy_block_t blk;
+	gowithme_trophy_block_t blk;
 
 	printf("разбор TROPUSR.DAT:\n");
 
 	size_t len = build_file(buf, sizeof(buf), 51, unlocked_ids, 6);
 
-	if(gwm_trophy_find_block(buf, len, &blk) && blk.count == 51)
+	if(gowithme_trophy_find_block(buf, len, &blk) && blk.count == 51)
 		printf("  ok   блок трофеев найден, записей 51\n");
 	else { printf("  FAIL блок не найден\n"); failures++; return 1; }
 
@@ -145,7 +145,7 @@ int main(int argc, char **argv)
 		uint32_t id;
 		uint64_t tick;
 
-		if(!gwm_trophy_decode(buf + blk.offset + (size_t)i * GWM_TROP_ENTRY_SIZE, &id, &tick))
+		if(!gowithme_trophy_decode(buf + blk.offset + (size_t)i * GOWITHME_TROP_ENTRY_SIZE, &id, &tick))
 			continue;
 
 		int expected = 0;
@@ -163,19 +163,19 @@ int main(int argc, char **argv)
 	{
 		uint32_t id; uint64_t tick;
 		const uint8_t *locked = buf + blk.offset; /* id=0, он не в списке */
-		if(!gwm_trophy_decode(locked, &id, &tick))
+		if(!gowithme_trophy_decode(locked, &id, &tick))
 			printf("  ok   заблокированный трофей пропускается\n");
 		else { printf("  FAIL заблокированный трофей принят за выбитый\n"); failures++; }
 	}
 
 	/* Битые данные не должны приниматься. */
 	{
-		uint8_t junk[GWM_TROP_HEADER_SIZE + 32];
-		gwm_trophy_block_t b;
+		uint8_t junk[GOWITHME_TROP_HEADER_SIZE + 32];
+		gowithme_trophy_block_t b;
 		memset(junk, 0xAA, sizeof(junk));
 
-		if(!gwm_trophy_find_block(junk, sizeof(junk), &b) &&
-		   !gwm_trophy_find_block(buf, 8, &b))
+		if(!gowithme_trophy_find_block(junk, sizeof(junk), &b) &&
+		   !gowithme_trophy_find_block(buf, 8, &b))
 			printf("  ok   мусор и обрезанный файл отвергаются\n");
 		else { printf("  FAIL мусор принят\n"); failures++; }
 	}

@@ -25,25 +25,25 @@ static void check(const char *what, const char *got, const char *want)
 
 static void sha1_hex(const void *msg, size_t len, char *out)
 {
-	gwm_sha1_t c;
-	uint8_t d[GWM_SHA1_SIZE];
+	gowithme_sha1_t c;
+	uint8_t d[GOWITHME_SHA1_SIZE];
 
-	gwm_sha1_init(&c);
-	gwm_sha1_update(&c, msg, len);
-	gwm_sha1_final(&c, d);
-	gwm_hex(d, sizeof(d), out);
+	gowithme_sha1_init(&c);
+	gowithme_sha1_update(&c, msg, len);
+	gowithme_sha1_final(&c, d);
+	gowithme_hex(d, sizeof(d), out);
 }
 
 static void hmac_hex(const void *key, size_t klen, const void *msg, size_t mlen, char *out)
 {
-	uint8_t d[GWM_SHA1_SIZE];
-	gwm_hmac_sha1(key, klen, msg, mlen, d);
-	gwm_hex(d, sizeof(d), out);
+	uint8_t d[GOWITHME_SHA1_SIZE];
+	gowithme_hmac_sha1(key, klen, msg, mlen, d);
+	gowithme_hex(d, sizeof(d), out);
 }
 
 int main(void)
 {
-	char hex[GWM_SHA1_SIZE * 2 + 1];
+	char hex[GOWITHME_SHA1_SIZE * 2 + 1];
 
 	printf("SHA-1 (RFC 3174):\n");
 
@@ -58,15 +58,15 @@ int main(void)
 
 	/* Миллион 'a' — ловит ошибки в счётчике длины и в переносе через блоки. */
 	{
-		gwm_sha1_t c;
-		uint8_t d[GWM_SHA1_SIZE];
+		gowithme_sha1_t c;
+		uint8_t d[GOWITHME_SHA1_SIZE];
 		char chunk[1000];
 
 		memset(chunk, 'a', sizeof(chunk));
-		gwm_sha1_init(&c);
-		for(int i = 0; i < 1000; i++) gwm_sha1_update(&c, chunk, sizeof(chunk));
-		gwm_sha1_final(&c, d);
-		gwm_hex(d, sizeof(d), hex);
+		gowithme_sha1_init(&c);
+		for(int i = 0; i < 1000; i++) gowithme_sha1_update(&c, chunk, sizeof(chunk));
+		gowithme_sha1_final(&c, d);
+		gowithme_hex(d, sizeof(d), hex);
 		check("миллион 'a'", hex, "34aa973cd4c4daa4f61eeb2bdbad27316534016f");
 	}
 

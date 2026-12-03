@@ -7,7 +7,7 @@
  *   make test-host
  */
 
-#define GWM_HOST_TEST 1
+#define GOWITHME_HOST_TEST 1
 
 #include <stdint.h>
 #include <stddef.h>
@@ -34,13 +34,13 @@ static void check_int(const char *what, int got, int want)
 	failures++;
 }
 
-/* Гоняет строки конфига через разбор, как это делает gwm_config_load. */
-static void parse(gwm_config_t *c, const char *text)
+/* Гоняет строки конфига через разбор, как это делает gowithme_config_load. */
+static void parse(gowithme_config_t *c, const char *text)
 {
 	char buf[512];
 	char *line = buf;
 
-	gwm_cfg_defaults(c);
+	gowithme_cfg_defaults(c);
 	snprintf(buf, sizeof(buf), "%s", text);
 
 	while(*line)
@@ -50,7 +50,7 @@ static void parse(gwm_config_t *c, const char *text)
 
 		int last = (*nl == 0);
 		*nl = 0;
-		gwm_cfg_line(c, line);
+		gowithme_cfg_line(c, line);
 
 		if(last) break;
 		line = nl + 1;
@@ -59,11 +59,11 @@ static void parse(gwm_config_t *c, const char *text)
 
 int main(void)
 {
-	gwm_config_t c;
+	gowithme_config_t c;
 
 	printf("умолчания:\n");
 
-	gwm_cfg_defaults(&c);
+	gowithme_cfg_defaults(&c);
 	check_str("хост", c.host, "gowithme.club");
 	check_int("порт", c.port, 80);
 	check_int("уведомления включены", c.popups, 1);

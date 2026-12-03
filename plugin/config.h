@@ -14,28 +14,28 @@
  * сам не вписал токен, наружу не уходит вообще ничего.
  *
  * Разбор строк отделён от файловых операций и проверяется хостовым тестом;
- * чтение самого файла под GWM_HOST_TEST не собирается.
+ * чтение самого файла под GOWITHME_HOST_TEST не собирается.
  */
 
-#ifndef GWM_CONFIG_H
-#define GWM_CONFIG_H
+#ifndef GOWITHME_CONFIG_H
+#define GOWITHME_CONFIG_H
 
 #include <stdint.h>
 #include <stddef.h>
 
 #include "str.h"
 
-#define GWM_CONFIG_FILE "/dev_hdd0/plugins/gowithme.club.cfg"
+#define GOWITHME_CONFIG_FILE "/dev_hdd0/plugins/gowithme.club.cfg"
 
-#define GWM_TOKEN_MAX 128
-#define GWM_ACCOUNT_MAX 64
-#define GWM_HOST_MAX  96
+#define GOWITHME_TOKEN_MAX 128
+#define GOWITHME_ACCOUNT_MAX 64
+#define GOWITHME_HOST_MAX  96
 
 typedef struct
 {
-	char     token[GWM_TOKEN_MAX];
-	char     account[GWM_ACCOUNT_MAX];
-	char     host[GWM_HOST_MAX];
+	char     token[GOWITHME_TOKEN_MAX];
+	char     account[GOWITHME_ACCOUNT_MAX];
+	char     host[GOWITHME_HOST_MAX];
 	uint16_t port;
 	/* Показывать ли уведомления в XMB. По умолчанию да: человек, поставивший
 	 * плагин, должен увидеть, что тот жив, не заглядывая в status.txt. */
@@ -45,13 +45,13 @@ typedef struct
 	 * плагинов — ставит false, и файл остаётся нетронутым. */
 	int      autostart;
 	int      valid;
-} gwm_config_t;
+} gowithme_config_t;
 
-static void gwm_cfg_defaults(gwm_config_t *c)
+static void gowithme_cfg_defaults(gowithme_config_t *c)
 {
 	c->token[0] = 0;
 	c->account[0] = 0;
-	gwm_copy_str(c->host, sizeof(c->host), "gowithme.club");
+	gowithme_copy_str(c->host, sizeof(c->host), "gowithme.club");
 	c->port = 80;
 	c->popups = 1;
 	c->autostart = 1;
@@ -59,7 +59,7 @@ static void gwm_cfg_defaults(gwm_config_t *c)
 }
 
 /* Обрезка пробелов и кавычек по краям значения. */
-static void gwm_trim(char *s)
+static void gowithme_trim(char *s)
 {
 	char *b = s;
 	while(*b == ' ' || *b == '\t' || *b == '"') b++;
@@ -74,7 +74,7 @@ static void gwm_trim(char *s)
 }
 
 /* Сравнение без учёта регистра: в конфиге пишут и true, и True, и TRUE. */
-static int gwm_strcmp_ci(const char *a, const char *b)
+static int gowithme_strcmp_ci(const char *a, const char *b)
 {
 	for(;; a++, b++)
 	{
@@ -90,19 +90,19 @@ static int gwm_strcmp_ci(const char *a, const char *b)
 
 /* true/false, yes/no, on/off, 1/0. Непонятное значение оставляет как было:
  * опечатка в конфиге не должна молча выключать то, чего человек не просил. */
-static int gwm_cfg_bool(const char *val, int fallback)
+static int gowithme_cfg_bool(const char *val, int fallback)
 {
-	if(gwm_strcmp_ci(val, "true") == 0 || gwm_strcmp_ci(val, "yes") == 0 ||
-	   gwm_strcmp_ci(val, "on")   == 0 || gwm_strcmp(val, "1") == 0) return 1;
+	if(gowithme_strcmp_ci(val, "true") == 0 || gowithme_strcmp_ci(val, "yes") == 0 ||
+	   gowithme_strcmp_ci(val, "on")   == 0 || gowithme_strcmp(val, "1") == 0) return 1;
 
-	if(gwm_strcmp_ci(val, "false") == 0 || gwm_strcmp_ci(val, "no") == 0 ||
-	   gwm_strcmp_ci(val, "off")   == 0 || gwm_strcmp(val, "0") == 0) return 0;
+	if(gowithme_strcmp_ci(val, "false") == 0 || gowithme_strcmp_ci(val, "no") == 0 ||
+	   gowithme_strcmp_ci(val, "off")   == 0 || gowithme_strcmp(val, "0") == 0) return 0;
 
 	return fallback;
 }
 
 /* Разбор одной строки вида "ключ = значение". Комментарии с # и ; игнорируются. */
-static void gwm_cfg_line(gwm_config_t *c, char *line)
+static void gowithme_cfg_line(gowithme_config_t *c, char *line)
 {
 	while(*line == ' ' || *line == '\t') line++;
 	if(!*line || *line == '#' || *line == ';') return;
@@ -114,15 +114,15 @@ static void gwm_cfg_line(gwm_config_t *c, char *line)
 	*eq = 0;
 	char *key = line, *val = eq + 1;
 
-	gwm_trim(key);
-	gwm_trim(val);
+	gowithme_trim(key);
+	gowithme_trim(val);
 
-	if(gwm_strcmp(key, "token") == 0)     gwm_copy_str(c->token, sizeof(c->token), val);
-	else if(gwm_strcmp(key, "account") == 0) gwm_copy_str(c->account, sizeof(c->account), val);
-	else if(gwm_strcmp(key, "popups") == 0) c->popups = gwm_cfg_bool(val, c->popups);
-	else if(gwm_strcmp(key, "autostart") == 0) c->autostart = gwm_cfg_bool(val, c->autostart);
-	else if(gwm_strcmp(key, "host") == 0) gwm_copy_str(c->host,  sizeof(c->host),  val);
-	else if(gwm_strcmp(key, "port") == 0)
+	if(gowithme_strcmp(key, "token") == 0)     gowithme_copy_str(c->token, sizeof(c->token), val);
+	else if(gowithme_strcmp(key, "account") == 0) gowithme_copy_str(c->account, sizeof(c->account), val);
+	else if(gowithme_strcmp(key, "popups") == 0) c->popups = gowithme_cfg_bool(val, c->popups);
+	else if(gowithme_strcmp(key, "autostart") == 0) c->autostart = gowithme_cfg_bool(val, c->autostart);
+	else if(gowithme_strcmp(key, "host") == 0) gowithme_copy_str(c->host,  sizeof(c->host),  val);
+	else if(gowithme_strcmp(key, "port") == 0)
 	{
 		uint32_t p = 0;
 		for(const char *q = val; *q >= '0' && *q <= '9'; q++) p = p * 10 + (uint32_t)(*q - '0');
@@ -130,19 +130,19 @@ static void gwm_cfg_line(gwm_config_t *c, char *line)
 	}
 }
 
-#ifndef GWM_HOST_TEST
+#ifndef GOWITHME_HOST_TEST
 
 #include <cell/cell_fs.h>
 
-static int gwm_config_load(gwm_config_t *c)
+static int gowithme_config_load(gowithme_config_t *c)
 {
 	int fd;
 	uint64_t got = 0;
 	char buf[512];
 
-	gwm_cfg_defaults(c);
+	gowithme_cfg_defaults(c);
 
-	if(cellFsOpen(GWM_CONFIG_FILE, CELL_FS_O_RDONLY, &fd, NULL, 0) != CELL_FS_SUCCEEDED)
+	if(cellFsOpen(GOWITHME_CONFIG_FILE, CELL_FS_O_RDONLY, &fd, NULL, 0) != CELL_FS_SUCCEEDED)
 		return 0;
 
 	int ret = cellFsRead(fd, buf, sizeof(buf) - 1, &got);
@@ -159,7 +159,7 @@ static int gwm_config_load(gwm_config_t *c)
 
 		int last = (*nl == 0);
 		*nl = 0;
-		gwm_cfg_line(c, line);
+		gowithme_cfg_line(c, line);
 
 		if(last) break;
 		line = nl + 1;
@@ -169,6 +169,6 @@ static int gwm_config_load(gwm_config_t *c)
 	return c->valid;
 }
 
-#endif /* GWM_HOST_TEST */
+#endif /* GOWITHME_HOST_TEST */
 
-#endif /* GWM_CONFIG_H */
+#endif /* GOWITHME_CONFIG_H */

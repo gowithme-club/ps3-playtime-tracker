@@ -34,12 +34,12 @@ static void *getNIDfunc(const char *mod, uint32_t nid)
 
 int main(void)
 {
-    fake_vtable[GWM_GAMEINFO_VTABLE_INDEX] = (void*)fake_gameInfo;
-    strcpy(fake_info + GWM_GAMEINFO_ID_OFF, "NPUA80490");
-    strcpy(fake_info + GWM_GAMEINFO_TT_OFF, "God of War HD");
+    fake_vtable[GOWITHME_GAMEINFO_VTABLE_INDEX] = (void*)fake_gameInfo;
+    strcpy(fake_info + GOWITHME_GAMEINFO_ID_OFF, "NPUA80490");
+    strcpy(fake_info + GOWITHME_GAMEINFO_TT_OFF, "God of War HD");
 
-    gwm_game_t g;
-    int r = gwm_get_game(&g);
+    gowithme_game_t g;
+    int r = gowithme_get_game(&g);
     printf("detected=%d title_id=%s title=%s\n", r, g.title_id, g.title);
     return !(r == 1 && !strcmp(g.title_id, "NPUA80490") && !strcmp(g.title, "God of War HD"));
 }

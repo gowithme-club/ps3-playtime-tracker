@@ -5,19 +5,19 @@
  * не зависеть от порядка включений — им пользуются почти все остальные.
  */
 
-#ifndef GWM_STR_H
-#define GWM_STR_H
+#ifndef GOWITHME_STR_H
+#define GOWITHME_STR_H
 
 #include <stddef.h>
 
-static size_t gwm_strlen(const char *s)
+static size_t gowithme_strlen(const char *s)
 {
 	const char *p = s;
 	while(*p) p++;
 	return (size_t)(p - s);
 }
 
-static int gwm_strncmp(const char *a, const char *b, size_t n)
+static int gowithme_strncmp(const char *a, const char *b, size_t n)
 {
 	for(size_t i = 0; i < n; i++)
 	{
@@ -27,13 +27,13 @@ static int gwm_strncmp(const char *a, const char *b, size_t n)
 	return 0;
 }
 
-static int gwm_strcmp(const char *a, const char *b)
+static int gowithme_strcmp(const char *a, const char *b)
 {
 	while(*a && *a == *b) { a++; b++; }
 	return (int)((unsigned char)*a - (unsigned char)*b);
 }
 
-static void gwm_copy_str(char *dst, size_t dst_size, const char *src)
+static void gowithme_copy_str(char *dst, size_t dst_size, const char *src)
 {
 	size_t i = 0;
 	for(; i + 1 < dst_size && src[i]; i++) dst[i] = src[i];
@@ -41,11 +41,11 @@ static void gwm_copy_str(char *dst, size_t dst_size, const char *src)
 }
 
 /* Дописывает в буфер с учётом его конца, возвращает новую позицию. */
-static char *gwm_append(char *dst, const char *end, const char *src)
+static char *gowithme_append(char *dst, const char *end, const char *src)
 {
 	while(*src && dst < end - 1) *dst++ = *src++;
 	*dst = 0;
 	return dst;
 }
 
-#endif /* GWM_STR_H */
+#endif /* GOWITHME_STR_H */

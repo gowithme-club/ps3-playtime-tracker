@@ -14,8 +14,8 @@
  * получения трофея, и прочитать его на середине записи — реальный риск.
  */
 
-#ifndef GWM_TROPHY_UPLOAD_H
-#define GWM_TROPHY_UPLOAD_H
+#ifndef GOWITHME_TROPHY_UPLOAD_H
+#define GOWITHME_TROPHY_UPLOAD_H
 
 #include <cell/cell_fs.h>
 #include <stdint.h>
@@ -27,41 +27,41 @@
 #include "http.h"
 #include "account.h"
 
-#define GWM_PATH_TROPHIES "/ingest/v1/trophies"
+#define GOWITHME_PATH_TROPHIES "/ingest/v1/trophies"
 
 /* Тело на сотню трофеев — около четырёх килобайт, берём с запасом. */
-#define GWM_TROPHY_BODY_MAX 8192
+#define GOWITHME_TROPHY_BODY_MAX 8192
 
 /* Заголовок с таблицей записей. */
-#define GWM_TROPHY_HEAD_MAX (GWM_TROP_HEADER_SIZE + GWM_TROP_MAX_RECORDS * GWM_TROP_RECORD_SIZE)
+#define GOWITHME_TROPHY_HEAD_MAX (GOWITHME_TROP_HEADER_SIZE + GOWITHME_TROP_MAX_RECORDS * GOWITHME_TROP_RECORD_SIZE)
 
-static char gwm_trophy_body[GWM_TROPHY_BODY_MAX];
+static char gowithme_trophy_body[GOWITHME_TROPHY_BODY_MAX];
 
 /* Сырые часы консоли в секундах — ровно те, в которых файловая система отдаёт
  * mtime. Поправку по серверу здесь применять нельзя: сравниваются время файла
  * и время консоли, и врут они одинаково. */
-static int64_t gwm_fs_now_sec(void)
+static int64_t gowithme_fs_now_sec(void)
 {
-	return (int64_t)(gwm_tick_raw() / GWM_USEC_PER_SEC) -
-	       (int64_t)GWM_DAYS_0001_TO_1970 * (int64_t)GWM_SEC_PER_DAY;
+	return (int64_t)(gowithme_tick_raw() / GOWITHME_USEC_PER_SEC) -
+	       (int64_t)GOWITHME_DAYS_0001_TO_1970 * (int64_t)GOWITHME_SEC_PER_DAY;
 }
 
-static void gwm_trophy_path(char *out, size_t out_size, const char *user_dir,
+static void gowithme_trophy_path(char *out, size_t out_size, const char *user_dir,
                             const char *set_id)
 {
 	char *p = out;
 	const char *end = out + out_size;
 
-	p = gwm_lit(p, end, GWM_HOME_DIR "/");
-	p = gwm_lit(p, end, user_dir);
-	p = gwm_lit(p, end, "/trophy/");
-	p = gwm_lit(p, end, set_id);
-	gwm_lit(p, end, "/TROPUSR.DAT");
+	p = gowithme_lit(p, end, GOWITHME_HOME_DIR "/");
+	p = gowithme_lit(p, end, user_dir);
+	p = gowithme_lit(p, end, "/trophy/");
+	p = gowithme_lit(p, end, set_id);
+	gowithme_lit(p, end, "/TROPUSR.DAT");
 }
 
 /* Файл считается устоявшимся, если размер и mtime не изменились между
  * двумя взглядами. Возвращает 1 и заполняет size/mtime. */
-static int gwm_trophy_stable(const char *path, uint64_t *size, int64_t *mtime)
+static int gowithme_trophy_stable(const char *path, uint64_t *size, int64_t *mtime)
 {
 	CellFsStat a, b;
 
@@ -84,20 +84,20 @@ static int gwm_trophy_stable(const char *path, uint64_t *size, int64_t *mtime)
  * оказалось нечего: файл в этом состоянии разобран, и до его изменения
  * открывать его снова незачем. А вот на ошибках открытия и чтения не
  * ставится — они преходящие, и набор надо будет перечитать. */
-static int gwm_upload_trophy_set(const gwm_config_t *cfg, const char *account,
+static int gowithme_upload_trophy_set(const gowithme_config_t *cfg, const char *account,
                                  int user, const char *user_dir,
                                  const char *set_id, const char *title)
 {
 	char path[192];
-	uint8_t head[GWM_TROPHY_HEAD_MAX];
-	gwm_trophy_block_t blk;
+	uint8_t head[GOWITHME_TROPHY_HEAD_MAX];
+	gowithme_trophy_block_t blk;
 	int fd;
 	uint64_t got = 0, fsize = 0;
 	int64_t mtime = 0;
 
-	gwm_trophy_path(path, sizeof(path), user_dir, set_id);
+	gowithme_trophy_path(path, sizeof(path), user_dir, set_id);
 
-	if(!gwm_trophy_stable(path, &fsize, &mtime)) return 0;
+	if(!gowithme_trophy_stable(path, &fsize, &mtime)) return 0;
 
 	if(cellFsOpen(path, CELL_FS_O_RDONLY, &fd, NULL, 0) != CELL_FS_SUCCEEDED) return 0;
 
@@ -109,43 +109,43 @@ static int gwm_upload_trophy_set(const gwm_config_t *cfg, const char *account,
 
 	/* Разобрать не вышло — это свойство содержимого, а не случайность:
 	 * отмечаем, иначе битый файл будет перечитываться каждый цикл. */
-	if(!gwm_trophy_find_block(head, (size_t)got, &blk))
+	if(!gowithme_trophy_find_block(head, (size_t)got, &blk))
 	{
 		cellFsClose(fd);
-		gwm_trophy_cache_mark(&gwm_trophy_cache, user, set_id, fsize, mtime,
-		                      gwm_fs_now_sec());
+		gowithme_trophy_cache_mark(&gowithme_trophy_cache, user, set_id, fsize, mtime,
+		                      gowithme_fs_now_sec());
 		return 0;
 	}
 
-	size_t len = gwm_trophies_begin(gwm_trophy_body, sizeof(gwm_trophy_body),
+	size_t len = gowithme_trophies_begin(gowithme_trophy_body, sizeof(gowithme_trophy_body),
 	                                account, set_id, title);
 	int count = 0;
 
 	for(uint32_t i = 0; i < blk.count; i++)
 	{
-		uint8_t entry[GWM_TROP_ENTRY_SIZE];
+		uint8_t entry[GOWITHME_TROP_ENTRY_SIZE];
 		uint64_t pos = 0, n = 0;
 		uint32_t id;
 		uint64_t tick;
-		char earned[GWM_ISO_LEN];
+		char earned[GOWITHME_ISO_LEN];
 
-		if(cellFsLseek(fd, (int64_t)(blk.offset + (uint64_t)i * GWM_TROP_ENTRY_SIZE),
+		if(cellFsLseek(fd, (int64_t)(blk.offset + (uint64_t)i * GOWITHME_TROP_ENTRY_SIZE),
 		               CELL_FS_SEEK_SET, &pos) != CELL_FS_SUCCEEDED) break;
 
 		if(cellFsRead(fd, entry, sizeof(entry), &n) != CELL_FS_SUCCEEDED ||
 		   n != sizeof(entry)) break;
 
-		if(!gwm_trophy_decode(entry, &id, &tick)) continue;
+		if(!gowithme_trophy_decode(entry, &id, &tick)) continue;
 
 		/* Время записано часами консоли, поэтому к нему применима та же
 		 * поправка, что и к нашим меткам. */
-		gwm_iso_from_tick(earned, (uint64_t)((int64_t)tick + gwm_clock_offset));
+		gowithme_iso_from_tick(earned, (uint64_t)((int64_t)tick + gowithme_clock_offset));
 
 		/* Не влезаем в буфер — отправляем то, что собрали: сервер принимает
 		 * неполное состояние без вреда, а остальное уедет следующим проходом. */
-		if(len + 96 > sizeof(gwm_trophy_body)) break;
+		if(len + 96 > sizeof(gowithme_trophy_body)) break;
 
-		len = gwm_trophies_add(gwm_trophy_body, sizeof(gwm_trophy_body), len,
+		len = gowithme_trophies_add(gowithme_trophy_body, sizeof(gowithme_trophy_body), len,
 		                       count == 0, id, earned);
 		count++;
 	}
@@ -154,16 +154,16 @@ static int gwm_upload_trophy_set(const gwm_config_t *cfg, const char *account,
 
 	if(!count)
 	{
-		gwm_trophy_cache_mark(&gwm_trophy_cache, user, set_id, fsize, mtime,
-		                      gwm_fs_now_sec());
+		gowithme_trophy_cache_mark(&gowithme_trophy_cache, user, set_id, fsize, mtime,
+		                      gowithme_fs_now_sec());
 		return 0;
 	}
 
-	len = gwm_trophies_end(gwm_trophy_body, sizeof(gwm_trophy_body), len);
+	len = gowithme_trophies_end(gowithme_trophy_body, sizeof(gowithme_trophy_body), len);
 
-	int code = gwm_http_post(cfg, GWM_PATH_TROPHIES, gwm_trophy_body, len);
+	int code = gowithme_http_post(cfg, GOWITHME_PATH_TROPHIES, gowithme_trophy_body, len);
 
-	gwm_status_trophies(code, set_id);
+	gowithme_status_trophies(code, set_id);
 
 	/* Те же коды, что и у очереди сессий (upload.h): 200 — принято, 400 и 413
 	 * повторять бессмысленно, тело не станет лучше. Разница в том, что здесь
@@ -171,8 +171,8 @@ static int gwm_upload_trophy_set(const gwm_config_t *cfg, const char *account,
 	 * сервер стабильно не принимает, перечитывался бы вечно.
 	 * Остальное (401, 429, 5xx, сеть) оставляем неотмеченным — уедет позже. */
 	if(code == 200 || code == 400 || code == 413)
-		gwm_trophy_cache_mark(&gwm_trophy_cache, user, set_id, fsize, mtime,
-		                      gwm_fs_now_sec());
+		gowithme_trophy_cache_mark(&gowithme_trophy_cache, user, set_id, fsize, mtime,
+		                      gowithme_fs_now_sec());
 
 	return code;
 }
@@ -181,7 +181,7 @@ static int gwm_upload_trophy_set(const gwm_config_t *cfg, const char *account,
  * справедливости: набор, который не удалось отправить, остаётся неотмеченным,
  * и без курсора он выбирался бы снова и снова, а остальные не доходили бы
  * до сервера вовсе. */
-static uint32_t gwm_trophy_scan_pos = 0;
+static uint32_t gowithme_trophy_scan_pos = 0;
 
 /* Пауза после неудачной отправки, в циклах опроса. Минута — как повторы
  * очереди сессий, они идут по тику heartbeat.
@@ -189,9 +189,9 @@ static uint32_t gwm_trophy_scan_pos = 0;
  * Без неё частый опрос выходит боком: при лежащем сервере или неверном токене
  * набор остаётся неотмеченным, тут же выбирается снова, и плагин бьёт
  * запросом каждый цикл вместо прежнего раза в полчаса. */
-#define GWM_TROPHY_RETRY_POLLS 6
+#define GOWITHME_TROPHY_RETRY_POLLS 6
 
-static uint32_t gwm_trophy_retry_wait = 0;
+static uint32_t gowithme_trophy_retry_wait = 0;
 
 /* Уведомления включаются только после первого полного круга.
  *
@@ -200,11 +200,11 @@ static uint32_t gwm_trophy_retry_wait = 0;
  * десятках сетов это попап каждые десять секунд минут на семь, причём ни один
  * из них не про свежий трофей. До конца первого круга молчим; дальше отправка
  * набора означает, что он изменился, то есть что-то выбито. */
-static int gwm_trophy_swept = 0;
+static int gowithme_trophy_swept = 0;
 
 /* Отказ показываем один раз за серию: неотмеченный набор пробуется снова
  * раз в минуту, и при протухшем токене попап шёл бы всю игровую сессию. */
-static int gwm_trophy_failed = 0;
+static int gowithme_trophy_failed = 0;
 
 /* Один проход по трофейному каталогу текущего профиля.
  *
@@ -224,13 +224,13 @@ static int gwm_trophy_failed = 0;
  *
  * Возвращает 1, если какой-то набор обрабатывался.
  */
-static int gwm_trophy_scan(const gwm_config_t *cfg)
+static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 {
 	char dir[128];
 	char user_dir[16];
-	char account[GWM_ACCOUNT_MAX];
-	char set_id[GWM_TROPHY_SET_ID_MAX];
-	char first_id[GWM_TROPHY_SET_ID_MAX];
+	char account[GOWITHME_ACCOUNT_MAX];
+	char set_id[GOWITHME_TROPHY_SET_ID_MAX];
+	char first_id[GOWITHME_TROPHY_SET_ID_MAX];
 	char path[192];
 	int fd;
 	CellFsDirent ent;
@@ -239,22 +239,22 @@ static int gwm_trophy_scan(const gwm_config_t *cfg)
 	uint32_t chosen = 0, first_pos = 0;
 	int found = 0, first_found = 0;
 
-	if(gwm_trophy_retry_wait) { gwm_trophy_retry_wait--; return 0; }
+	if(gowithme_trophy_retry_wait) { gowithme_trophy_retry_wait--; return 0; }
 
-	int user = gwm_current_user_number();
+	int user = gowithme_current_user_number();
 	if(!user) return 0;
 
-	gwm_user_dir(user_dir, sizeof(user_dir), user);
+	gowithme_user_dir(user_dir, sizeof(user_dir), user);
 
 	/* Явное имя из конфига главнее — так же, как у сессий (см. account.h). */
 	if(cfg->account[0])
-		gwm_copy_str(account, sizeof(account), cfg->account);
-	else if(!gwm_read_localusername(user_dir, account, sizeof(account)))
+		gowithme_copy_str(account, sizeof(account), cfg->account);
+	else if(!gowithme_read_localusername(user_dir, account, sizeof(account)))
 		return 0; /* чьи это трофеи — неизвестно, отправлять нельзя */
 
-	char *p = gwm_lit(dir, dir + sizeof(dir), GWM_HOME_DIR "/");
-	p = gwm_lit(p, dir + sizeof(dir), user_dir);
-	gwm_lit(p, dir + sizeof(dir), "/trophy");
+	char *p = gowithme_lit(dir, dir + sizeof(dir), GOWITHME_HOME_DIR "/");
+	p = gowithme_lit(p, dir + sizeof(dir), user_dir);
+	gowithme_lit(p, dir + sizeof(dir), "/trophy");
 
 	if(cellFsOpendir(dir, &fd) != CELL_FS_SUCCEEDED) return 0;
 
@@ -270,18 +270,18 @@ static int gwm_trophy_scan(const gwm_config_t *cfg)
 
 		uint32_t pos = index++;
 
-		gwm_trophy_path(path, sizeof(path), user_dir, ent.d_name);
+		gowithme_trophy_path(path, sizeof(path), user_dir, ent.d_name);
 
 		if(cellFsStat(path, &st) != CELL_FS_SUCCEEDED) continue;
 
-		if(gwm_trophy_cache_seen(&gwm_trophy_cache, user, ent.d_name,
+		if(gowithme_trophy_cache_seen(&gowithme_trophy_cache, user, ent.d_name,
 		                         (uint64_t)st.st_size, (int64_t)st.st_mtime))
 			continue;
 
 		/* Первый изменившийся за курсором — он и нужен, дальше не смотрим. */
-		if(pos >= gwm_trophy_scan_pos)
+		if(pos >= gowithme_trophy_scan_pos)
 		{
-			gwm_copy_str(set_id, sizeof(set_id), ent.d_name);
+			gowithme_copy_str(set_id, sizeof(set_id), ent.d_name);
 			chosen = pos;
 			found = 1;
 			break;
@@ -290,7 +290,7 @@ static int gwm_trophy_scan(const gwm_config_t *cfg)
 		/* До курсора — запоминаем на случай, если за ним ничего нет. */
 		if(!first_found)
 		{
-			gwm_copy_str(first_id, sizeof(first_id), ent.d_name);
+			gowithme_copy_str(first_id, sizeof(first_id), ent.d_name);
 			first_pos = pos;
 			first_found = 1;
 		}
@@ -301,46 +301,46 @@ static int gwm_trophy_scan(const gwm_config_t *cfg)
 	/* Круг закончился, ничего нового за курсором — начинаем сначала. */
 	if(!found && first_found)
 	{
-		gwm_copy_str(set_id, sizeof(set_id), first_id);
+		gowithme_copy_str(set_id, sizeof(set_id), first_id);
 		chosen = first_pos;
 		found = 1;
 	}
 
 	if(!found)
 	{
-		gwm_trophy_scan_pos = 0;
+		gowithme_trophy_scan_pos = 0;
 
 		/* Ничего не изменилось за целый круг — состояние устоялось,
 		 * дальше отправки можно показывать. */
-		gwm_trophy_swept = 1;
+		gowithme_trophy_swept = 1;
 
 		return 0;
 	}
 
-	gwm_trophy_scan_pos = chosen + 1;
+	gowithme_trophy_scan_pos = chosen + 1;
 
 	/* Название игры не подставляем: соответствие набора игре нам неизвестно,
 	 * и подпись текущей игрой пометила бы чужие наборы неверно. Сервер
 	 * дообогащает данные через PSN по setId. */
-	int code = gwm_upload_trophy_set(cfg, account, user, user_dir, set_id, NULL);
+	int code = gowithme_upload_trophy_set(cfg, account, user, user_dir, set_id, NULL);
 
 	/* 0 — отправлять было нечего, это не отказ. */
-	if(code && code != 200) gwm_trophy_retry_wait = GWM_TROPHY_RETRY_POLLS;
+	if(code && code != 200) gowithme_trophy_retry_wait = GOWITHME_TROPHY_RETRY_POLLS;
 
 	/* Показываем удачу и первый отказ в серии; повторы молчат. Названий
 	 * трофеев в сообщении нет и быть не может: TROPUSR.DAT отдаёт числовые
 	 * id, а какой игре принадлежит набор, знает только сервер. */
-	if(gwm_trophy_swept && code && !(code != 200 && gwm_trophy_failed))
+	if(gowithme_trophy_swept && code && !(code != 200 && gowithme_trophy_failed))
 	{
-		char msg[GWM_MSG_MAX];
+		char msg[GOWITHME_MSG_MAX];
 
-		gwm_msg_trophies(msg, sizeof(msg), code);
+		gowithme_msg_trophies(msg, sizeof(msg), code);
 		show_msg(msg);
 	}
 
-	if(code) gwm_trophy_failed = (code != 200);
+	if(code) gowithme_trophy_failed = (code != 200);
 
 	return 1;
 }
 
-#endif /* GWM_TROPHY_UPLOAD_H */
+#endif /* GOWITHME_TROPHY_UPLOAD_H */
