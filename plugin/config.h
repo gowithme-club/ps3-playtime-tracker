@@ -1,6 +1,6 @@
 /* Конфигурация плагина.
  *
- * Лежит рядом с самим плагином: /dev_hdd0/plugins/gwm.cfg
+ * Лежит рядом с самим плагином: /dev_hdd0/plugins/gowithme.club.cfg
  *
  *   token   = ...
  *   account = Player      # обязателен, если на консоли больше одного профиля
@@ -25,7 +25,7 @@
 
 #include "str.h"
 
-#define GWM_CONFIG_FILE "/dev_hdd0/plugins/gwm.cfg"
+#define GWM_CONFIG_FILE "/dev_hdd0/plugins/gowithme.club.cfg"
 
 #define GWM_TOKEN_MAX 128
 #define GWM_ACCOUNT_MAX 64

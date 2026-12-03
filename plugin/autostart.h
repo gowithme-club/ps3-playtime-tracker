@@ -27,6 +27,11 @@
  * удалён, поэтому новое содержимое (в нём и чужие строки целиком) пишется
  * на место напрямую.
  *
+ * До 1.1.0 плагин назывался gwm.sprx. Его строку новая версия переписывает
+ * на своё имя на том же месте — и выключенную (за решёткой) тоже, чтобы
+ * она так и осталась выключенной. Это часть переезда (migrate.h) и уходит
+ * вместе с ним.
+ *
  * Сборка нового содержимого отделена от файловых операций и проверяется
  * хостовым тестом (tests/autostart_test.c).
  */
@@ -41,9 +46,10 @@
 #include "json.h"   /* gwm_lit */
 
 #define GWM_AUTOEXEC_FILE "/dev_hdd0/autoexec.bat"
-#define GWM_AUTOEXEC_TMP  "/dev_hdd0/autoexec.gwm"
+#define GWM_AUTOEXEC_TMP  "/dev_hdd0/autoexec.tmp"
 
-#define GWM_PLUGIN_PATH   "/dev_hdd0/plugins/gwm.sprx"
+#define GWM_PLUGIN_PATH   "/dev_hdd0/plugins/gowithme.club.sprx"
+#define GWM_LEGACY_PLUGIN_PATH "/dev_hdd0/plugins/gwm.sprx"
 #define GWM_LOAD_LINE     "/loadprx.ps3?prx=" GWM_PLUGIN_PATH
 
 /* Сколько готовы прочитать и переписать. Реальные файлы — сотни байт. */
@@ -64,12 +70,60 @@ static int gwm_has_substr(const char *hay, size_t hay_len, const char *needle)
 
 /* Собирает новое содержимое autoexec.bat. Возвращает его длину или 0, если
  * делать ничего не надо (строка уже есть) либо нельзя (не влезаем).
+ * Строку со старым именем переписывает на новое (gwm_autostart_rename).
  *
  * existing может быть пустым — это случай «файла нет». Тогда пишем полный
  * блок с ожиданием XMB. Если файл есть, но ожидания в нём нет, блок тоже
  * пишем целиком: без «wait xmb» команда может выполниться раньше, чем XMB
  * будет готов, а ранняя загрузка плагина роняет консоль.
  */
+/* Строки со старым именем: первая получает новое имя на своём месте,
+ * остальные — и все, если новая строка уже есть, — выпадают. Чужие строки
+ * копируются как были. Возвращает длину или 0, если не влезаем. */
+static size_t gwm_autostart_rename(char *out, size_t out_size,
+                                   const char *existing, size_t existing_len)
+{
+	const size_t old_len = gwm_strlen(GWM_LEGACY_PLUGIN_PATH);
+	const size_t new_len = gwm_strlen(GWM_PLUGIN_PATH);
+	int have_new = gwm_has_substr(existing, existing_len, GWM_PLUGIN_PATH);
+	char *p = out;
+	const char *end = out + out_size;
+	size_t i = 0;
+
+	while(i < existing_len)
+	{
+		size_t start = i;
+		while(i < existing_len && existing[i] != '\n') i++;
+		if(i < existing_len) i++;          /* перевод строки — часть строки */
+
+		const char *line = existing + start;
+		size_t len = i - start;
+
+		if(!gwm_has_substr(line, len, GWM_LEGACY_PLUGIN_PATH))
+		{
+			if((size_t)(end - p) <= len) return 0;
+			for(size_t k = 0; k < len; k++) *p++ = line[k];
+			continue;
+		}
+
+		if(have_new) continue;
+		have_new = 1;
+
+		if((size_t)(end - p) <= len + new_len) return 0;
+		for(size_t k = 0; k < len; )
+		{
+			if(k + old_len <= len && gwm_strncmp(line + k, GWM_LEGACY_PLUGIN_PATH, old_len) == 0)
+			{
+				p = gwm_lit(p, end, GWM_PLUGIN_PATH);
+				k += old_len;
+			}
+			else *p++ = line[k++];
+		}
+	}
+
+	return (size_t)(p - out);
+}
+
 static size_t gwm_autostart_build(char *out, size_t out_size,
                                   const char *existing, size_t existing_len)
 {
@@ -79,6 +133,9 @@ static size_t gwm_autostart_build(char *out, size_t out_size,
 
 	char *p = out;
 	const char *end = out + out_size;
+
+	if(gwm_has_substr(existing, existing_len, GWM_LEGACY_PLUGIN_PATH))
+		return gwm_autostart_rename(out, out_size, existing, existing_len);
 
 	if(gwm_has_substr(existing, existing_len, GWM_PLUGIN_PATH)) return 0;
 

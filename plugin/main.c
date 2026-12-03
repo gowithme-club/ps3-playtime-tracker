@@ -1,4 +1,4 @@
-/* gwm-stats-ps3 — резидентный VSH-плагин.
+/* gowithme.club для PS3 — резидентный VSH-плагин.
  *
  * Опрашивает, что запущено, собирает закрытые сессии в очередь на диске
  * и отправляет их на сервер, плюс heartbeat раз в минуту.
@@ -21,15 +21,15 @@
 #include "version.h"
 #include "str.h"
 
-SYS_MODULE_INFO(gwm_stats, 0, 1, 0);
+SYS_MODULE_INFO(gowithme_club, 0, 1, 0);
 SYS_MODULE_START(gwm_start);
 SYS_MODULE_STOP(gwm_stop);
 
 int gwm_start(uint64_t arg);
 int gwm_stop(void);
 
-#define GWM_THREAD_NAME      "gwm_stats_thread"
-#define GWM_STOP_THREAD_NAME "gwm_stats_stop_thread"
+#define GWM_THREAD_NAME      "gowithme_club_thread"
+#define GWM_STOP_THREAD_NAME "gowithme_club_stop_thread"
 
 /* Приоритет и стек — как у poll_thread в webMAN, а не как у vsh_menu.
  * Это принципиально: gameInfo уходит вглубь paf, и на 8 КБ стека,
@@ -130,6 +130,7 @@ static void show_msg(const char *msg)
 #include "status.h"
 #include "upload.h"
 #include "autostart.h"
+#include "migrate.h"
 #include "msg.h"
 #include "trophy_upload.h"
 
@@ -141,7 +142,7 @@ static void gwm_show_code(const char *what, int code)
 	char msg[80], *p = msg;
 	const char *end = msg + sizeof(msg);
 
-	p = gwm_append(p, end, "gwm-stats ");
+	p = gwm_append(p, end, "gowithme.club ");
 	p = gwm_append(p, end, what);
 	p = gwm_append(p, end, ": ");
 
@@ -186,7 +187,7 @@ static void gwm_autostart_try(int code, const gwm_config_t *cfg)
 {
 	if(code != 200 || !cfg->autostart || !gwm_autostart_pending) return;
 
-	if(gwm_autostart_ensure()) show_msg("gwm-stats\nAutostart enabled");
+	if(gwm_autostart_ensure()) show_msg("gowithme.club\nAutostart enabled");
 
 	gwm_autostart_pending = 0;
 }
@@ -207,6 +208,9 @@ static void gwm_thread(uint64_t arg)
 	 * впереди ещё конфиг, уведомление и heartbeat со своими таймаутами. */
 	if(!gwm_running) { gwm_thread_done = 1; sys_ppu_thread_exit(0); }
 
+	/* Конфиг и очередь со старыми именами — до первого чтения (migrate.h). */
+	gwm_migrate_legacy();
+
 	int net_ready = gwm_config_load(&cfg);
 	gwm_popups = cfg.popups;
 
@@ -221,7 +225,7 @@ static void gwm_thread(uint64_t arg)
 		char msg[96], *p = msg;
 		const char *end = msg + sizeof(msg);
 
-		p = gwm_append(p, end, "gwm-stats " GWM_VERSION);
+		p = gwm_append(p, end, "gowithme.club " GWM_VERSION);
 		p = gwm_append(p, end, net_ready ? " loaded: " : " offline (no token): ");
 		gwm_append(p, end, account[0] ? account : "no account");
 
@@ -279,7 +283,7 @@ static void gwm_thread(uint64_t arg)
 				code = gwm_upload_sessions(&cfg);
 
 				/* И сразу же heartbeat: иначе дашборд узнает о смене игры
-				 * только через минуту. Приём из gwm-stats-switch. */
+				 * только через минуту. Приём из Switch-клиента. */
 				gwm_send_heartbeat(&cfg, &session);
 
 				/* «Отправлено» — только если очередь после этого пуста.
@@ -346,7 +350,7 @@ static void gwm_thread(uint64_t arg)
 			net_ready = gwm_config_load(&cfg);
 			gwm_popups = cfg.popups;
 
-			if(net_ready) show_msg("gwm-stats: config loaded");
+			if(net_ready) show_msg("gowithme.club: config loaded");
 
 			polls_since_cfg = 0;
 		}

@@ -4,19 +4,19 @@ Canonical instructions for any agent working in this repository. `CLAUDE.md` onl
 
 ## What this is
 
-A resident VSH plugin for a jailbroken PS3 (CFW / PS3HEN): `plugin/gwm.sprx`, loaded into `vsh.self` at boot, which detects the running game and pushes play activity to a gwm-stats server. PS3 unloads homebrew applications when a game starts, so a plugin inside `vsh.self` is the only shape that can keep running — that constraint is the reason for most of what follows.
+A resident VSH plugin for a jailbroken PS3 (CFW / PS3HEN): `gowithme.club.sprx` (built as `plugin/gowithme_club.sprx`), loaded into `vsh.self` at boot, which detects the running game and pushes play activity to the gowithme.club server. PS3 unloads homebrew applications when a game starts, so a plugin inside `vsh.self` is the only shape that can keep running — that constraint is the reason for most of what follows.
 
 Alongside it, `app/` is an ordinary homebrew status screen (PSL1GHT, packaged as a PKG) that renders the plugin's status file on the TV.
 
-`plugin/version.h` (`GWM_VERSION`) is the single place the version lives; the Makefile reads it from there and names signed builds `dist/gwm-<version>.sprx`. Bump it whenever on-console behaviour changes — rolling back costs a console reboot, which is why every working build is kept.
+`plugin/version.h` (`GWM_VERSION`) is the single place the version lives; the Makefile reads it from there and names signed builds `dist/gowithme.club-<version>.sprx`; a release attaches it as `gowithme.club.sprx`. Bump it whenever on-console behaviour changes — rolling back costs a console reboot, which is why every working build is kept.
 
 ## Sibling repositories
 
-This plugin is one client of a server that owns all the domain logic — dedup, sessions, trophies, live status, dashboard. A client only forwards events over the ingest API; anything that changes server behaviour or the contract itself belongs in gwm-stats, not here.
+This plugin is one client of a server that owns all the domain logic — dedup, sessions, trophies, live status, dashboard. A client only forwards events over the ingest API; anything that changes server behaviour or the contract itself belongs in the server, not here.
 
-- [server](https://github.com/gowithme-club/server) (formerly gwm-stats) — ingest endpoints, web dashboard, public read API. The contract is its [`docs/ingest-api-v1.md`](https://github.com/gowithme-club/server/blob/main/docs/ingest-api-v1.md), with a client-author version at [`docs/ingest-api-v1-client.md`](https://github.com/gowithme-club/server/blob/main/docs/ingest-api-v1-client.md).
+- [server](https://github.com/gowithme-club/server) — ingest endpoints, web dashboard, public read API. The contract is its [`docs/ingest-api-v1.md`](https://github.com/gowithme-club/server/blob/main/docs/ingest-api-v1.md), with a client-author version at [`docs/ingest-api-v1-client.md`](https://github.com/gowithme-club/server/blob/main/docs/ingest-api-v1-client.md).
 - [switch-playtime-tracker](https://github.com/gowithme-club/switch-playtime-tracker) — Atmosphere sysmodule for a CFW Switch, a second client of the same ingest API. Same flows on a different console, so it is the place to compare how heartbeat, closed sessions and trophies are supposed to behave.
-- [ios-app](https://github.com/gowithme-club/ios-app) (formerly gwm-stats-ios) — SwiftUI app that reads the server's public API; it never writes to ingest.
+- [ios-app](https://github.com/gowithme-club/ios-app) — SwiftUI app that reads the server's public API; it never writes to ingest.
 
 ## Documents and language
 
@@ -41,9 +41,9 @@ make signing-tools   # scetool built from source into vendor/
 
 ## Tests
 
-`make test-host` compiles `tests/*.c` with plain `cc` and runs them on the workstation — game detect, record, HTTP, clock, trophy parsing, trophy cache, offline time, SHA-1, XMB message texts, `gwm.cfg` parsing, autostart line building, open-session snapshot parsing. This is the only check that exists without a console, so when a bug is reproducible in pure logic, add a host test for it instead of spending a console run.
+`make test-host` compiles `tests/*.c` with plain `cc` and runs them on the workstation — game detect, record, HTTP, clock, trophy parsing, trophy cache, offline time, SHA-1, XMB message texts, `gowithme.club.cfg` parsing, autostart line building, open-session snapshot parsing. This is the only check that exists without a console, so when a bug is reproducible in pure logic, add a host test for it instead of spending a console run.
 
-`tools/mock_ingest.py` is a stub server implementing the client contract; it answers `200` and prints every request. Point `gwm.cfg` at the workstation's IP and port to see exactly what the console sends.
+`tools/mock_ingest.py` is a stub server implementing the client contract; it answers `200` and prints every request. Point `gowithme.club.cfg` at the workstation's IP and port to see exactly what the console sends.
 
 ## Verifying on the console
 
@@ -53,18 +53,18 @@ Verified hardware is 4.92 HFW with PS3HEN 3.5.0.
 
 What the plugin leaves on the console:
 
-- `/dev_hdd0/tmp/gwm/status.txt` — plugin state as `key = value` pairs, rewritten every cycle.
-- `/dev_hdd0/tmp/gwm/queue.jsonl` — the undelivered-events queue; it survives offline stretches and power-offs, and is cleared after a `200`.
-- `/dev_hdd0/tmp/gwm/open.jsonl` — the open session as a ready queue line, rewritten every cycle and removed on a normal close. Found at load, it means the console was switched off mid-game, and it goes to the queue ending at the last snapshot (`plugin/checkpoint.h`).
-- `/dev_hdd0/tmp/gwm/app.log` — the status app's own log (the app has no stdout and no debugger).
-- `/dev_hdd0/plugins/gwm.cfg` — token, optional explicit `account`, `popups`, `autostart`, host and port. Never commit a real token; the file is gitignored.
+- `/dev_hdd0/tmp/gowithme.club/status.txt` — plugin state as `key = value` pairs, rewritten every cycle.
+- `/dev_hdd0/tmp/gowithme.club/queue.jsonl` — the undelivered-events queue; it survives offline stretches and power-offs, and is cleared after a `200`.
+- `/dev_hdd0/tmp/gowithme.club/open.jsonl` — the open session as a ready queue line, rewritten every cycle and removed on a normal close. Found at load, it means the console was switched off mid-game, and it goes to the queue ending at the last snapshot (`plugin/checkpoint.h`).
+- `/dev_hdd0/tmp/gowithme.club/app.log` — the status app's own log (the app has no stdout and no debugger).
+- `/dev_hdd0/plugins/gowithme.club.cfg` — token, optional explicit `account`, `popups`, `autostart`, host and port. Never commit a real token; the file is gitignored.
 - `/dev_hdd0/autoexec.bat` — **not the plugin's file.** It appends its own `loadprx` line there after the first `200`, so the install procedure no longer asks anyone to edit a system file by hand (`plugin/autostart.h`). Other plugins live in that file: append, never replace, do nothing if the line is already there, and leave a file too large for the buffer alone. `autostart = false` opts out — and is what stops the line coming back when someone removed it by hand after a crash.
 
 ## Invariants that cost a console hang to learn
 
 - `module_start` runs as a thread inside vsh and must end through `_sys_ppu_thread_exit`. Returning a value hangs the XMB. The frame follows `wm_vsh_menu` from webMAN MOD (GPLv3) deliberately, not stylistically.
 - The poll thread gets a `0xC000` stack and `0xA00` priority, matching webMAN's `poll_thread`. `gameInfo` goes deep into paf; the 8 KB that suffices for a vsh_menu overlay hangs the console on the first poll.
-- The `account` field must be identical in heartbeat, sessions and trophies — the server's dedup key includes it, so two spellings become two people. Explicit `account` from `gwm.cfg` wins, otherwise `localusername` of the profile the data belongs to.
+- The `account` field must be identical in heartbeat, sessions and trophies — the server's dedup key includes it, so two spellings become two people. Explicit `account` from `gowithme.club.cfg` wins, otherwise `localusername` of the profile the data belongs to.
 - Ingest is append-only and at-least-once; retries are free, deletions do not exist. `GET /ingest/v1/sync` and watermark backfill are deliberately not implemented — the on-disk queue plays that role. See the section in `docs/DEVELOPMENT.ru.md` before adding them.
 - Trophy sets are polled by `stat` on (size, `mtime`) each 10 s cycle, and at most one changed set is parsed per cycle: a full sweep at once blinds game detection for over a minute. Marks live in memory, so a plugin restart re-parses everything, which is how trophies earned while it was off get picked up.
 - Session length is measured, never inferred. PS3 keeps no playtime history, and `docs/DEVELOPMENT.ru.md` lists what was searched and found empty — do not backfill invented durations.
@@ -77,4 +77,4 @@ Commits land straight on `main`; the history has no merge commits.
 
 The product is **gowithme.club**: lowercase, never shortened to "gowithme"; `GWM` names only the friends' group. The descriptor, the slogan and how to write them live in the server repository, in [`src/public/brand.js`](https://github.com/gowithme-club/server/blob/main/src/public/brand.js) and [DESIGN.md, "Голос"](https://github.com/gowithme-club/server/blob/main/DESIGN.md#голос), with [the list of every text shown outside the site](https://github.com/gowithme-club/server/blob/main/DESIGN.md#тексты-вне-сайта). Reuse that wording rather than writing a variant; when a text listed there changes here, update the list.
 
-On the console the app is `gowithme.club` too: the XMB title in `app/Makefile`, the status screen's heading in `app/source/main.cpp`, the icon in `app/icon0.svg`. `APPID` `GWMSTATS0` and the `gwm` paths stay: a new title id would install a second app beside the old one, and new paths would orphan installed configs.
+On the console everything is `gowithme.club` too: the plugin file, its config and folder, the notifications, the XMB title in `app/Makefile`, the status screen's heading in `app/source/main.cpp`, the icon in `app/icon0.svg`. Up to 1.0.x they were `gwm.sprx`, `gwm.cfg` and `/dev_hdd0/tmp/gwm`; `plugin/migrate.h` and the legacy line in `plugin/autostart.h` move an older install over, and go once no PS3 on the server reports a version below 1.1.0. Only the status app's `APPID` `GWMSTATS0` stays: a new title id would install a second app beside the old one.

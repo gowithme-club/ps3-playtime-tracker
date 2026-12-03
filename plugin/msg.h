@@ -137,7 +137,7 @@ static size_t gwm_msg_session(char *out, size_t out_size, const char *title,
 	char *p = out;
 	const char *end = out + out_size;
 
-	p = gwm_lit(p, end, "gwm-stats: ");
+	p = gwm_lit(p, end, "gowithme.club: ");
 	p = gwm_title_text(p, end, title);
 
 	p = gwm_lit(p, end, "\nSession ");
@@ -166,7 +166,7 @@ static size_t gwm_msg_trophies(char *out, size_t out_size, int code)
 	char *p = out;
 	const char *end = out + out_size;
 
-	p = gwm_lit(p, end, "gwm-stats: trophies\n");
+	p = gwm_lit(p, end, "gowithme.club: trophies\n");
 
 	if(code == 200) p = gwm_lit(p, end, "Sent to server");
 	else

@@ -7,7 +7,7 @@
 
     python3 tools/mock_ingest.py            # слушает 0.0.0.0:8080
 
-Затем в /dev_hdd0/plugins/gwm.cfg на консоли:
+Затем в /dev_hdd0/plugins/gowithme.club.cfg на консоли:
 
     token   = test
     account = Player

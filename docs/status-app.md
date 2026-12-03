@@ -1,6 +1,6 @@
 # Экран состояния
 
-Отдельное homebrew-приложение: читает `/dev_hdd0/tmp/gwm/status.txt` и рисует
+Отдельное homebrew-приложение: читает `/dev_hdd0/tmp/gowithme.club/status.txt` и рисует
 его на телевизоре. Плагину оно не нужно — нужно, когда хочется увидеть
 состояние не по FTP, а с дивана.
 
@@ -13,14 +13,14 @@
 приложение не заработает.
 
 ```bash
-make -C app pkg          # app/gwm_stats_app-<версия>.pkg
-curl -T app/gwm_stats_app-0.10.3.pkg \
-     ftp://<ip>/dev_hdd0/packages/gwm_stats_app-0.10.3.pkg
+make -C app pkg          # app/gowithme_club_app-<версия>.pkg
+curl -T app/gowithme_club_app-0.10.3.pkg \
+     ftp://<ip>/dev_hdd0/packages/gowithme_club_app-0.10.3.pkg
 ```
 
 Дальше — «Менеджер пакетов» в XMB, установка в `/dev_hdd0/game/GWMSTATS0`.
 
-Версия стоит и в имени пакета, и в подписи под иконкой (`gwm-stats <версия>`):
+Версия стоит и в имени пакета, и в подписи под иконкой (`gowithme.club <версия>`):
 установка идёт вслепую двумя кликами, и после неё надо уметь сказать, что
 именно поставилось. Старые пакеты из `/dev_hdd0/packages/` стоит убирать —
 иначе в списке лежат два одинаковых с виду файла.

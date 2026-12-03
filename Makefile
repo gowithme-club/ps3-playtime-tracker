@@ -1,8 +1,8 @@
 PS3DEV        ?= $(HOME)/ps3dev
 CELL_SDK_HOST ?= $(HOME)/ps3sdk/cell
 VM_PROJECT_DIR ?= $(CURDIR)
-IMAGE         := gwm-ps3-toolchain
-SDK_IMAGE     := gwm-cellsdk
+IMAGE         := ps3-playtime-toolchain
+SDK_IMAGE     := ps3-playtime-cellsdk
 
 # Версия живёт в plugin/version.h и оттуда же попадает в имя артефакта.
 VERSION       := $(shell sed -n 's/.*GWM_VERSION "\(.*\)".*/\1/p' plugin/version.h)
@@ -68,9 +68,9 @@ sprx:
 		make' 2>&1 | grep -viE 'fixme:|winediag|wine: created|has been updated'
 	@test -x $(SCETOOL) || { echo "нет scetool — сделай: make signing-tools"; exit 1; }
 	@cd plugin && ln -sfn ../vendor/data data && \
-		../$(SCETOOL) $(SCETOOL_FLAGS) -e gwm.prx gwm.sprx | tail -2
-	@mkdir -p dist && cp plugin/gwm.sprx dist/gwm-$(VERSION).sprx
-	@ls -la plugin/gwm.prx dist/gwm-$(VERSION).sprx
+		../$(SCETOOL) $(SCETOOL_FLAGS) -e gowithme_club.prx gowithme_club.sprx | tail -2
+	@mkdir -p dist && cp plugin/gowithme_club.sprx dist/gowithme.club-$(VERSION).sprx
+	@ls -la plugin/gowithme_club.prx dist/gowithme.club-$(VERSION).sprx
 
 vm-shell:
 	colima ssh --profile x86

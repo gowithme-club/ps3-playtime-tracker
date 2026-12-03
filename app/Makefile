@@ -37,7 +37,7 @@ SELF_NPDRM	:=	$(PS3DEV)/bin/make_self_npdrm
 SFO		:=	$(PS3DEV)/bin/sfo
 PKG		:=	$(PS3DEV)/bin/pkg
 
-TARGET		:=	gwm_stats_app
+TARGET		:=	gowithme_club_app
 BUILD		:=	build
 SOURCES		:=	source
 DATA		:=	data
@@ -132,20 +132,22 @@ export LIBPATHS	:=	$(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 # не работает.
 probe:
 	@$(MAKE) --no-print-directory -C $(CURDIR) pkg \
-		EXTRA=-DGWM_PROBE BUILD=build-probe TARGET=gwm_stats_probe \
-		TITLE="GWM Probe $(VERSION)"
+		EXTRA=-DGWM_PROBE BUILD=build-probe TARGET=gowithme_club_probe \
+		TITLE="Probe $(VERSION)"
 
-# Сетевой пробник: ни графики, ни файлов — только UDP на стенд разработки.
+# Сетевой пробник: ни графики, ни файлов — только UDP на компьютер с адресом
+# UDP_HOST_IP (шестнадцатерично, 0xC0A80002 — это 192.168.0.2).
 udp:
+	@test -n "$(UDP_HOST_IP)" || { echo "make udp UDP_HOST_IP=0x…"; exit 1; }
 	@$(MAKE) --no-print-directory -C $(CURDIR) pkg \
-		EXTRA=-DGWM_UDP BUILD=build-udp TARGET=gwm_stats_udp \
-		TITLE="GWM Udp $(VERSION)"
+		EXTRA="-DGWM_UDP -DUDP_HOST_IP=$(UDP_HOST_IP)U" BUILD=build-udp TARGET=gowithme_club_udp \
+		TITLE="Udp $(VERSION)"
 
 # Тот же приём для hello world: NoRSX и строка на экране, файлов не трогает.
 hello:
 	@$(MAKE) --no-print-directory -C $(CURDIR) pkg \
-		EXTRA=-DGWM_HELLO BUILD=build-hello TARGET=gwm_stats_hello \
-		TITLE="GWM Hello $(VERSION)"
+		EXTRA=-DGWM_HELLO BUILD=build-hello TARGET=gowithme_club_hello \
+		TITLE="Hello $(VERSION)"
 
 $(BUILD):
 	@[ -d $@ ] || mkdir -p $@
@@ -177,7 +179,7 @@ pkg: $(BUILD)
 clean:
 	@echo clean ...
 	@rm -rf $(BUILD) build-probe build-udp build-hello $(TARGET).elf $(TARGET).self \
-		gwm_stats_probe.elf gwm_stats_udp.elf gwm_stats_hello.elf \
+		gowithme_club_probe.elf gowithme_club_udp.elf gowithme_club_hello.elf \
 		$(TARGET).pkg $(TARGET).gnpdrm.pkg \
 		$(TARGET).fake.self
 
