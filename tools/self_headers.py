@@ -13,7 +13,7 @@ lv2 читает их до расшифровки тела, поэтому и м
 главной нити. Нули там объяснили бы симптом целиком — но у рабочего PKGi
 сегмент пуст ровно так же, чем гипотеза и убита.
 
-    python3 tools/self_headers.py app/build-udp/gwm_stats_udp.elf pkgi_EBOOT.BIN
+    python3 tools/self_headers.py app/build-udp/gowithme_stats_udp.elf pkgi_EBOOT.BIN
 
 Чужой EBOOT берётся с консоли по FTP, которым webMAN раздаёт диск:
 

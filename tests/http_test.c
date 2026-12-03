@@ -5,7 +5,7 @@
  *   make test-host
  */
 
-#define GWM_HOST_TEST 1
+#define GOWITHME_HOST_TEST 1
 
 #include <stdint.h>
 #include <stddef.h>
@@ -34,30 +34,30 @@ static void check_int(const char *what, int got, int want)
 
 int main(void)
 {
-	char buf[GWM_HTTP_HEAD_MAX];
+	char buf[GOWITHME_HTTP_HEAD_MAX];
 
 	printf("сборка запроса:\n");
 
-	gwm_build_request(buf, sizeof(buf), "/ingest/v1/heartbeat", "gowithme.club",
+	gowithme_build_request(buf, sizeof(buf), "/ingest/v1/heartbeat", "gowithme.club",
 	                  80, "dev_7f3a_secret", 187);
 	check("пример из документа", buf,
 	      "POST /ingest/v1/heartbeat HTTP/1.1\r\n"
 	      "Host: gowithme.club\r\n"
 	      "Authorization: Bearer dev_7f3a_secret\r\n"
-	      "User-Agent: ps3-plugin/" GWM_VERSION "\r\n"
-	      "X-Client-Version: " GWM_VERSION "\r\n"
+	      "User-Agent: ps3-plugin/" GOWITHME_VERSION "\r\n"
+	      "X-Client-Version: " GOWITHME_VERSION "\r\n"
 	      "Content-Type: application/json\r\n"
 	      "Content-Length: 187\r\n"
 	      "Connection: close\r\n\r\n");
 
-	gwm_build_request(buf, sizeof(buf), "/ingest/v1/sessions", "192.168.1.10",
+	gowithme_build_request(buf, sizeof(buf), "/ingest/v1/sessions", "192.168.1.10",
 	                  8080, "tok", 42);
 	check("нестандартный порт попадает в Host", buf,
 	      "POST /ingest/v1/sessions HTTP/1.1\r\n"
 	      "Host: 192.168.1.10:8080\r\n"
 	      "Authorization: Bearer tok\r\n"
-	      "User-Agent: ps3-plugin/" GWM_VERSION "\r\n"
-	      "X-Client-Version: " GWM_VERSION "\r\n"
+	      "User-Agent: ps3-plugin/" GOWITHME_VERSION "\r\n"
+	      "X-Client-Version: " GOWITHME_VERSION "\r\n"
 	      "Content-Type: application/json\r\n"
 	      "Content-Length: 42\r\n"
 	      "Connection: close\r\n\r\n");
@@ -66,7 +66,7 @@ int main(void)
 	 * иначе оно будет порезано и в UI попадёт мусор. Проверяем саму строку,
 	 * а не то, как мы её вписали. */
 	{
-		const char *id = GWM_CLIENT_ID;
+		const char *id = GOWITHME_CLIENT_ID;
 		size_t n = strlen(id);
 		int printable = 1;
 
@@ -79,15 +79,15 @@ int main(void)
 
 	printf("разбор ответа:\n");
 
-	check_int("200", gwm_parse_status("HTTP/1.1 200 OK\r\n\r\n", 19), 200);
-	check_int("401", gwm_parse_status("HTTP/1.1 401 Unauthorized\r\n", 27), 401);
-	check_int("429", gwm_parse_status("HTTP/1.1 429 Too Many Requests\r\n", 32), 429);
-	check_int("500", gwm_parse_status("HTTP/1.0 500 Internal Server Error\r\n", 36), 500);
+	check_int("200", gowithme_parse_status("HTTP/1.1 200 OK\r\n\r\n", 19), 200);
+	check_int("401", gowithme_parse_status("HTTP/1.1 401 Unauthorized\r\n", 27), 401);
+	check_int("429", gowithme_parse_status("HTTP/1.1 429 Too Many Requests\r\n", 32), 429);
+	check_int("500", gowithme_parse_status("HTTP/1.0 500 Internal Server Error\r\n", 36), 500);
 
-	check_int("мусор вместо ответа", gwm_parse_status("nonsense", 8), GWM_HTTP_ERR_PARSE);
-	check_int("обрезанный ответ", gwm_parse_status("HTTP/1.1", 8), GWM_HTTP_ERR_PARSE);
-	check_int("пустой ответ", gwm_parse_status("", 0), GWM_HTTP_ERR_PARSE);
-	check_int("код не из трёх цифр", gwm_parse_status("HTTP/1.1 20 OK\r\n", 16), GWM_HTTP_ERR_PARSE);
+	check_int("мусор вместо ответа", gowithme_parse_status("nonsense", 8), GOWITHME_HTTP_ERR_PARSE);
+	check_int("обрезанный ответ", gowithme_parse_status("HTTP/1.1", 8), GOWITHME_HTTP_ERR_PARSE);
+	check_int("пустой ответ", gowithme_parse_status("", 0), GOWITHME_HTTP_ERR_PARSE);
+	check_int("код не из трёх цифр", gowithme_parse_status("HTTP/1.1 20 OK\r\n", 16), GOWITHME_HTTP_ERR_PARSE);
 
 	/* Заголовки не должны вылезать за буфер при длинном токене. */
 	{
@@ -99,7 +99,7 @@ int main(void)
 		memset(token, 'x', sizeof(token) - 1);
 		token[sizeof(token) - 1] = 0;
 
-		size_t n = gwm_build_request(small, LIMIT, "/ingest/v1/sessions",
+		size_t n = gowithme_build_request(small, LIMIT, "/ingest/v1/sessions",
 		                             "gowithme.club", 80, token, 100);
 
 		int guard_ok = 1;

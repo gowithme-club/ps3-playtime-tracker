@@ -30,23 +30,23 @@
  * тестом (tests/checkpoint_test.c).
  */
 
-#ifndef GWM_CHECKPOINT_H
-#define GWM_CHECKPOINT_H
+#ifndef GOWITHME_CHECKPOINT_H
+#define GOWITHME_CHECKPOINT_H
 
 #include <stdint.h>
 #include <stddef.h>
 
-#define GWM_CHECKPOINT_RAW       'r'
-#define GWM_CHECKPOINT_CORRECTED 'c'
+#define GOWITHME_CHECKPOINT_RAW       'r'
+#define GOWITHME_CHECKPOINT_CORRECTED 'c'
 
 /* Проверяет прочитанный снимок: байт-признак, затем одна строка-объект,
  * заканчивающаяся переводом строки. Возвращает длину строки вместе с
  * переводом (она начинается с buf + 1) или 0, если снимок битый, — например,
  * питание пропало посреди записи. */
-static size_t gwm_checkpoint_parse(const char *buf, size_t len, char *marker)
+static size_t gowithme_checkpoint_parse(const char *buf, size_t len, char *marker)
 {
 	if(len < 4) return 0;
-	if(buf[0] != GWM_CHECKPOINT_RAW && buf[0] != GWM_CHECKPOINT_CORRECTED) return 0;
+	if(buf[0] != GOWITHME_CHECKPOINT_RAW && buf[0] != GOWITHME_CHECKPOINT_CORRECTED) return 0;
 	if(buf[1] != '{' || buf[len - 2] != '}' || buf[len - 1] != '\n') return 0;
 
 	for(size_t i = 1; i < len - 1; i++)
@@ -56,35 +56,35 @@ static size_t gwm_checkpoint_parse(const char *buf, size_t len, char *marker)
 	return len - 1;
 }
 
-#ifndef GWM_HOST_TEST
+#ifndef GOWITHME_HOST_TEST
 
 #include <cell/cell_fs.h>
 
 #include "queue.h"
 #include "record.h"
 
-#define GWM_CHECKPOINT_FILE GWM_QUEUE_DIR "/open.jsonl"
-#define GWM_CHECKPOINT_TMP  GWM_QUEUE_DIR "/open.tmp"
+#define GOWITHME_CHECKPOINT_FILE GOWITHME_QUEUE_DIR "/open.jsonl"
+#define GOWITHME_CHECKPOINT_TMP  GOWITHME_QUEUE_DIR "/open.tmp"
 
 /* Признак, строка сессии с переводом строки и байт запаса: прочитанное
  * целиком заполнение буфера значит «файл длиннее, чем мы пишем». */
-static char gwm_checkpoint_buf[GWM_RECORD_MAX + 2];
+static char gowithme_checkpoint_buf[GOWITHME_RECORD_MAX + 2];
 
-static void gwm_checkpoint_clear(void)
+static void gowithme_checkpoint_clear(void)
 {
-	cellFsUnlink(GWM_CHECKPOINT_FILE);
-	cellFsUnlink(GWM_CHECKPOINT_TMP);
+	cellFsUnlink(GOWITHME_CHECKPOINT_FILE);
+	cellFsUnlink(GOWITHME_CHECKPOINT_TMP);
 }
 
 /* Пишет снимок целиком: признак уже стоит в buf[0]. */
-static void gwm_checkpoint_write(const char *buf, size_t len)
+static void gowithme_checkpoint_write(const char *buf, size_t len)
 {
 	int fd;
 	uint64_t put = 0;
 
-	cellFsMkdir(GWM_QUEUE_DIR, 0777); /* уже есть — вернёт ошибку, это нормально */
+	cellFsMkdir(GOWITHME_QUEUE_DIR, 0777); /* уже есть — вернёт ошибку, это нормально */
 
-	if(cellFsOpen(GWM_CHECKPOINT_TMP,
+	if(cellFsOpen(GOWITHME_CHECKPOINT_TMP,
 	              CELL_FS_O_CREAT | CELL_FS_O_WRONLY | CELL_FS_O_TRUNC,
 	              &fd, NULL, 0) != CELL_FS_SUCCEEDED)
 		return;
@@ -95,20 +95,20 @@ static void gwm_checkpoint_write(const char *buf, size_t len)
 	/* Недописанный снимок не должен вытеснить прошлый целый. */
 	if(ret != CELL_FS_SUCCEEDED || put != len)
 	{
-		cellFsUnlink(GWM_CHECKPOINT_TMP);
+		cellFsUnlink(GOWITHME_CHECKPOINT_TMP);
 		return;
 	}
 
-	cellFsUnlink(GWM_CHECKPOINT_FILE);
-	cellFsRename(GWM_CHECKPOINT_TMP, GWM_CHECKPOINT_FILE);
+	cellFsUnlink(GOWITHME_CHECKPOINT_FILE);
+	cellFsRename(GOWITHME_CHECKPOINT_TMP, GOWITHME_CHECKPOINT_FILE);
 }
 
 /* Вызывается один раз при загрузке, до первого снимка нового запуска, и после
  * первого heartbeat — чтобы поправка часов уже была выучена. Возвращает 1,
  * если сессия прошлого запуска легла в очередь. */
-static int gwm_checkpoint_recover(void)
+static int gowithme_checkpoint_recover(void)
 {
-	static const char *paths[2] = { GWM_CHECKPOINT_FILE, GWM_CHECKPOINT_TMP };
+	static const char *paths[2] = { GOWITHME_CHECKPOINT_FILE, GOWITHME_CHECKPOINT_TMP };
 	int recovered = 0;
 
 	for(int i = 0; i < 2 && !recovered; i++)
@@ -120,30 +120,30 @@ static int gwm_checkpoint_recover(void)
 		if(cellFsOpen(paths[i], CELL_FS_O_RDONLY, &fd, NULL, 0) != CELL_FS_SUCCEEDED)
 			continue;
 
-		int ret = cellFsRead(fd, gwm_checkpoint_buf, sizeof(gwm_checkpoint_buf), &got);
+		int ret = cellFsRead(fd, gowithme_checkpoint_buf, sizeof(gowithme_checkpoint_buf), &got);
 		cellFsClose(fd);
 
-		if(ret != CELL_FS_SUCCEEDED || got >= sizeof(gwm_checkpoint_buf)) continue;
+		if(ret != CELL_FS_SUCCEEDED || got >= sizeof(gowithme_checkpoint_buf)) continue;
 
-		size_t len = gwm_checkpoint_parse(gwm_checkpoint_buf, (size_t)got, &marker);
+		size_t len = gowithme_checkpoint_parse(gowithme_checkpoint_buf, (size_t)got, &marker);
 		if(!len) continue;
 
-		char *line = gwm_checkpoint_buf + 1;
+		char *line = gowithme_checkpoint_buf + 1;
 
 		/* Метки поправлены ещё прошлым запуском, а очередь ждёт сырое время
 		 * этого: отправка добавит текущую поправку обратно. */
-		if(marker == GWM_CHECKPOINT_CORRECTED && gwm_clock_synced)
-			gwm_times_shift(line, len, -gwm_clock_offset);
+		if(marker == GOWITHME_CHECKPOINT_CORRECTED && gowithme_clock_synced)
+			gowithme_times_shift(line, len, -gowithme_clock_offset);
 
-		gwm_queue_append(line, len);
+		gowithme_queue_append(line, len);
 		recovered = 1;
 	}
 
-	gwm_checkpoint_clear();
+	gowithme_checkpoint_clear();
 
 	return recovered;
 }
 
-#endif /* GWM_HOST_TEST */
+#endif /* GOWITHME_HOST_TEST */
 
-#endif /* GWM_CHECKPOINT_H */
+#endif /* GOWITHME_CHECKPOINT_H */

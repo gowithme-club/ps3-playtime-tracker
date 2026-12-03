@@ -12,7 +12,7 @@
  *   make test-host
  */
 
-#define GWM_HOST_TEST
+#define GOWITHME_HOST_TEST
 
 #include <stdio.h>
 #include <string.h>
@@ -38,15 +38,15 @@ static const struct { unsigned long long tick; const char *iso; } anchors[] = {
 	{ 63922513332000000ULL, "2026-08-16T21:42:12Z" },
 };
 
-/* То же, что делает gwm_batch_fix_times с известной поправкой. */
+/* То же, что делает gowithme_batch_fix_times с известной поправкой. */
 static void fix_times(char *buf, size_t len, long long offset)
 {
-	gwm_times_shift(buf, len, offset);
+	gowithme_times_shift(buf, len, offset);
 }
 
 int main(void)
 {
-	char iso[GWM_ISO_LEN];
+	char iso[GOWITHME_ISO_LEN];
 
 	printf("эпоха тика RTC (настоящие значения с консоли):\n");
 	{
@@ -54,7 +54,7 @@ int main(void)
 
 		for(unsigned i = 0; i < sizeof(anchors) / sizeof(anchors[0]); i++)
 		{
-			gwm_iso_from_tick_pure(iso, anchors[i].tick);
+			gowithme_iso_from_tick_pure(iso, anchors[i].tick);
 			if(strcmp(iso, anchors[i].iso) != 0)
 			{
 				printf("      тик %llu дал %s, ждали %s\n",
@@ -62,7 +62,7 @@ int main(void)
 				all_fwd = 0;
 			}
 
-			if(gwm_tick_from_iso(anchors[i].iso) != anchors[i].tick)
+			if(gowithme_tick_from_iso(anchors[i].iso) != anchors[i].tick)
 				all_back = 0;
 		}
 
@@ -83,7 +83,7 @@ int main(void)
 
 		for(unsigned i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
 		{
-			gwm_iso_from_tick_pure(iso, cases[i].tick);
+			gowithme_iso_from_tick_pure(iso, cases[i].tick);
 			if(strcmp(iso, cases[i].iso) != 0)
 			{
 				printf("      %llu дал %s, ждали %s\n",
@@ -102,8 +102,8 @@ int main(void)
 
 		for(int i = 0; i < 10000; i++)
 		{
-			gwm_iso_from_tick_pure(iso, t);
-			if(gwm_tick_from_iso(iso) != t) { good = 0; break; }
+			gowithme_iso_from_tick_pure(iso, t);
+			if(gowithme_tick_from_iso(iso) != t) { good = 0; break; }
 			t += 3600ULL * 1000000ULL;
 		}
 		ok(good, "десять тысяч часов подряд сворачиваются без потерь");
@@ -111,22 +111,22 @@ int main(void)
 
 	printf("разбор мусора:\n");
 	{
-		ok(gwm_tick_from_iso("2026-08-16 21:20:32Z") == 0, "не тот разделитель");
-		ok(gwm_tick_from_iso("2026-08-16T21:20:32+") == 0, "нет Z на конце");
-		ok(gwm_tick_from_iso("20x6-08-16T21:20:32Z") == 0, "буква вместо цифры");
-		ok(gwm_tick_from_iso("2026-13-16T21:20:32Z") == 0, "тринадцатый месяц");
-		ok(gwm_tick_from_iso("2026-08-16T24:20:32Z") == 0, "двадцать четвёртый час");
+		ok(gowithme_tick_from_iso("2026-08-16 21:20:32Z") == 0, "не тот разделитель");
+		ok(gowithme_tick_from_iso("2026-08-16T21:20:32+") == 0, "нет Z на конце");
+		ok(gowithme_tick_from_iso("20x6-08-16T21:20:32Z") == 0, "буква вместо цифры");
+		ok(gowithme_tick_from_iso("2026-13-16T21:20:32Z") == 0, "тринадцатый месяц");
+		ok(gowithme_tick_from_iso("2026-08-16T24:20:32Z") == 0, "двадцать четвёртый час");
 	}
 
 	printf("сдвиг метки на месте:\n");
 	{
 		char line[] = "{\"startedAt\":\"2026-08-16T21:20:32Z\"}";
 
-		gwm_iso_shift(line + 14, -60ULL * 1000000LL);
+		gowithme_iso_shift(line + 14, -60ULL * 1000000LL);
 		ok(strcmp(line, "{\"startedAt\":\"2026-08-16T21:19:32Z\"}") == 0,
 		   "минута назад, кавычка на месте");
 
-		gwm_iso_shift(line + 14, 60ULL * 1000000LL);
+		gowithme_iso_shift(line + 14, 60ULL * 1000000LL);
 		ok(strcmp(line, "{\"startedAt\":\"2026-08-16T21:20:32Z\"}") == 0,
 		   "и обратно, посимвольно то же самое");
 	}

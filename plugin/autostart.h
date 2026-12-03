@@ -36,41 +36,41 @@
  * хостовым тестом (tests/autostart_test.c).
  */
 
-#ifndef GWM_AUTOSTART_H
-#define GWM_AUTOSTART_H
+#ifndef GOWITHME_AUTOSTART_H
+#define GOWITHME_AUTOSTART_H
 
 #include <stdint.h>
 #include <stddef.h>
 
 #include "str.h"
-#include "json.h"   /* gwm_lit */
+#include "json.h"   /* gowithme_lit */
 
-#define GWM_AUTOEXEC_FILE "/dev_hdd0/autoexec.bat"
-#define GWM_AUTOEXEC_TMP  "/dev_hdd0/autoexec.tmp"
+#define GOWITHME_AUTOEXEC_FILE "/dev_hdd0/autoexec.bat"
+#define GOWITHME_AUTOEXEC_TMP  "/dev_hdd0/autoexec.tmp"
 
-#define GWM_PLUGIN_PATH   "/dev_hdd0/plugins/gowithme.club.sprx"
-#define GWM_LEGACY_PLUGIN_PATH "/dev_hdd0/plugins/gwm.sprx"
-#define GWM_LOAD_LINE     "/loadprx.ps3?prx=" GWM_PLUGIN_PATH
+#define GOWITHME_PLUGIN_PATH   "/dev_hdd0/plugins/gowithme.club.sprx"
+#define GOWITHME_LEGACY_PLUGIN_PATH "/dev_hdd0/plugins/gwm.sprx"
+#define GOWITHME_LOAD_LINE     "/loadprx.ps3?prx=" GOWITHME_PLUGIN_PATH
 
 /* Сколько готовы прочитать и переписать. Реальные файлы — сотни байт. */
-#define GWM_AUTOEXEC_MAX  2048
+#define GOWITHME_AUTOEXEC_MAX  2048
 
 /* Есть ли подстрока. Своего strstr у нас нет — libc в плагине не линкуется. */
-static int gwm_has_substr(const char *hay, size_t hay_len, const char *needle)
+static int gowithme_has_substr(const char *hay, size_t hay_len, const char *needle)
 {
-	size_t n = gwm_strlen(needle);
+	size_t n = gowithme_strlen(needle);
 
 	if(n > hay_len) return 0;
 
 	for(size_t i = 0; i + n <= hay_len; i++)
-		if(gwm_strncmp(hay + i, needle, n) == 0) return 1;
+		if(gowithme_strncmp(hay + i, needle, n) == 0) return 1;
 
 	return 0;
 }
 
 /* Собирает новое содержимое autoexec.bat. Возвращает его длину или 0, если
  * делать ничего не надо (строка уже есть) либо нельзя (не влезаем).
- * Строку со старым именем переписывает на новое (gwm_autostart_rename).
+ * Строку со старым именем переписывает на новое (gowithme_autostart_rename).
  *
  * existing может быть пустым — это случай «файла нет». Тогда пишем полный
  * блок с ожиданием XMB. Если файл есть, но ожидания в нём нет, блок тоже
@@ -80,12 +80,12 @@ static int gwm_has_substr(const char *hay, size_t hay_len, const char *needle)
 /* Строки со старым именем: первая получает новое имя на своём месте,
  * остальные — и все, если новая строка уже есть, — выпадают. Чужие строки
  * копируются как были. Возвращает длину или 0, если не влезаем. */
-static size_t gwm_autostart_rename(char *out, size_t out_size,
+static size_t gowithme_autostart_rename(char *out, size_t out_size,
                                    const char *existing, size_t existing_len)
 {
-	const size_t old_len = gwm_strlen(GWM_LEGACY_PLUGIN_PATH);
-	const size_t new_len = gwm_strlen(GWM_PLUGIN_PATH);
-	int have_new = gwm_has_substr(existing, existing_len, GWM_PLUGIN_PATH);
+	const size_t old_len = gowithme_strlen(GOWITHME_LEGACY_PLUGIN_PATH);
+	const size_t new_len = gowithme_strlen(GOWITHME_PLUGIN_PATH);
+	int have_new = gowithme_has_substr(existing, existing_len, GOWITHME_PLUGIN_PATH);
 	char *p = out;
 	const char *end = out + out_size;
 	size_t i = 0;
@@ -99,7 +99,7 @@ static size_t gwm_autostart_rename(char *out, size_t out_size,
 		const char *line = existing + start;
 		size_t len = i - start;
 
-		if(!gwm_has_substr(line, len, GWM_LEGACY_PLUGIN_PATH))
+		if(!gowithme_has_substr(line, len, GOWITHME_LEGACY_PLUGIN_PATH))
 		{
 			if((size_t)(end - p) <= len) return 0;
 			for(size_t k = 0; k < len; k++) *p++ = line[k];
@@ -112,9 +112,9 @@ static size_t gwm_autostart_rename(char *out, size_t out_size,
 		if((size_t)(end - p) <= len + new_len) return 0;
 		for(size_t k = 0; k < len; )
 		{
-			if(k + old_len <= len && gwm_strncmp(line + k, GWM_LEGACY_PLUGIN_PATH, old_len) == 0)
+			if(k + old_len <= len && gowithme_strncmp(line + k, GOWITHME_LEGACY_PLUGIN_PATH, old_len) == 0)
 			{
-				p = gwm_lit(p, end, GWM_PLUGIN_PATH);
+				p = gowithme_lit(p, end, GOWITHME_PLUGIN_PATH);
 				k += old_len;
 			}
 			else *p++ = line[k++];
@@ -124,25 +124,25 @@ static size_t gwm_autostart_rename(char *out, size_t out_size,
 	return (size_t)(p - out);
 }
 
-static size_t gwm_autostart_build(char *out, size_t out_size,
+static size_t gowithme_autostart_build(char *out, size_t out_size,
                                   const char *existing, size_t existing_len)
 {
 	static const char head[] = "wait xmb\r\nwait 5\r\n";
 	static const char gap[]  = "wait 3\r\n";
-	static const char line[] = GWM_LOAD_LINE "\r\n";
+	static const char line[] = GOWITHME_LOAD_LINE "\r\n";
 
 	char *p = out;
 	const char *end = out + out_size;
 
-	if(gwm_has_substr(existing, existing_len, GWM_LEGACY_PLUGIN_PATH))
-		return gwm_autostart_rename(out, out_size, existing, existing_len);
+	if(gowithme_has_substr(existing, existing_len, GOWITHME_LEGACY_PLUGIN_PATH))
+		return gowithme_autostart_rename(out, out_size, existing, existing_len);
 
-	if(gwm_has_substr(existing, existing_len, GWM_PLUGIN_PATH)) return 0;
+	if(gowithme_has_substr(existing, existing_len, GOWITHME_PLUGIN_PATH)) return 0;
 
 	/* Считаем заранее: обрезанный autoexec.bat хуже неприписанного. */
-	size_t need = existing_len + gwm_strlen(line) + 2;
-	need += gwm_has_substr(existing, existing_len, "wait xmb") ? gwm_strlen(gap)
-	                                                           : gwm_strlen(head);
+	size_t need = existing_len + gowithme_strlen(line) + 2;
+	need += gowithme_has_substr(existing, existing_len, "wait xmb") ? gowithme_strlen(gap)
+	                                                           : gowithme_strlen(head);
 	if(need >= out_size) return 0;
 
 	for(size_t i = 0; i < existing_len; i++) *p++ = existing[i];
@@ -152,77 +152,77 @@ static size_t gwm_autostart_build(char *out, size_t out_size,
 		/* Дописываемся с новой строки, чем бы ни кончался чужой файл. */
 		if(p[-1] != '\n') { *p++ = '\r'; *p++ = '\n'; }
 
-		p = gwm_lit(p, end, gwm_has_substr(existing, existing_len, "wait xmb")
+		p = gowithme_lit(p, end, gowithme_has_substr(existing, existing_len, "wait xmb")
 		                    ? gap : head);
 	}
-	else p = gwm_lit(p, end, head);
+	else p = gowithme_lit(p, end, head);
 
-	p = gwm_lit(p, end, line);
+	p = gowithme_lit(p, end, line);
 
 	return (size_t)(p - out);
 }
 
-#ifndef GWM_HOST_TEST
+#ifndef GOWITHME_HOST_TEST
 
 #include <cell/cell_fs.h>
 
-static char gwm_autoexec_buf[GWM_AUTOEXEC_MAX];
-static char gwm_autoexec_new[GWM_AUTOEXEC_MAX];
+static char gowithme_autoexec_buf[GOWITHME_AUTOEXEC_MAX];
+static char gowithme_autoexec_new[GOWITHME_AUTOEXEC_MAX];
 
 /* Возвращает 1, если строка была дописана именно сейчас. */
-static int gwm_autostart_ensure(void)
+static int gowithme_autostart_ensure(void)
 {
 	int fd;
 	uint64_t got = 0, put = 0;
 
-	if(cellFsOpen(GWM_AUTOEXEC_FILE, CELL_FS_O_RDONLY, &fd, NULL, 0) == CELL_FS_SUCCEEDED)
+	if(cellFsOpen(GOWITHME_AUTOEXEC_FILE, CELL_FS_O_RDONLY, &fd, NULL, 0) == CELL_FS_SUCCEEDED)
 	{
-		if(cellFsRead(fd, gwm_autoexec_buf, sizeof(gwm_autoexec_buf), &got)
+		if(cellFsRead(fd, gowithme_autoexec_buf, sizeof(gowithme_autoexec_buf), &got)
 		   != CELL_FS_SUCCEEDED) got = 0;
 
 		cellFsClose(fd);
 
 		/* Файл не поместился целиком — переписывать его нельзя. */
-		if(got >= sizeof(gwm_autoexec_buf)) return 0;
+		if(got >= sizeof(gowithme_autoexec_buf)) return 0;
 	}
 
-	size_t len = gwm_autostart_build(gwm_autoexec_new, sizeof(gwm_autoexec_new),
-	                                 gwm_autoexec_buf, (size_t)got);
+	size_t len = gowithme_autostart_build(gowithme_autoexec_new, sizeof(gowithme_autoexec_new),
+	                                 gowithme_autoexec_buf, (size_t)got);
 	if(!len) return 0;
 
-	if(cellFsOpen(GWM_AUTOEXEC_TMP,
+	if(cellFsOpen(GOWITHME_AUTOEXEC_TMP,
 	              CELL_FS_O_CREAT | CELL_FS_O_WRONLY | CELL_FS_O_TRUNC,
 	              &fd, NULL, 0) != CELL_FS_SUCCEEDED) return 0;
 
-	int ret = cellFsWrite(fd, gwm_autoexec_new, len, &put);
+	int ret = cellFsWrite(fd, gowithme_autoexec_new, len, &put);
 	cellFsClose(fd);
 
 	/* Записалось не всё — оставляем автозагрузку как была. */
 	if(ret != CELL_FS_SUCCEEDED || put != len)
 	{
-		cellFsUnlink(GWM_AUTOEXEC_TMP);
+		cellFsUnlink(GOWITHME_AUTOEXEC_TMP);
 		return 0;
 	}
 
-	cellFsUnlink(GWM_AUTOEXEC_FILE);
+	cellFsUnlink(GOWITHME_AUTOEXEC_FILE);
 
-	if(cellFsRename(GWM_AUTOEXEC_TMP, GWM_AUTOEXEC_FILE) == CELL_FS_SUCCEEDED)
+	if(cellFsRename(GOWITHME_AUTOEXEC_TMP, GOWITHME_AUTOEXEC_FILE) == CELL_FS_SUCCEEDED)
 		return 1;
 
 	/* Переименование не прошло, а старого файла уже нет. Новое содержимое
 	 * включает в себя и чужие строки целиком, поэтому кладём его на место
 	 * напрямую: остаться без autoexec.bat человек из-за нас не должен. */
-	if(cellFsOpen(GWM_AUTOEXEC_FILE,
+	if(cellFsOpen(GOWITHME_AUTOEXEC_FILE,
 	              CELL_FS_O_CREAT | CELL_FS_O_WRONLY | CELL_FS_O_TRUNC,
 	              &fd, NULL, 0) != CELL_FS_SUCCEEDED) return 0;
 
 	put = 0;
-	ret = cellFsWrite(fd, gwm_autoexec_new, len, &put);
+	ret = cellFsWrite(fd, gowithme_autoexec_new, len, &put);
 	cellFsClose(fd);
 
 	return (ret == CELL_FS_SUCCEEDED && put == len);
 }
 
-#endif /* GWM_HOST_TEST */
+#endif /* GOWITHME_HOST_TEST */
 
-#endif /* GWM_AUTOSTART_H */
+#endif /* GOWITHME_AUTOSTART_H */

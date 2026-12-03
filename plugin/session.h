@@ -18,8 +18,8 @@
  * (там её добавят при отправке).
  */
 
-#ifndef GWM_SESSION_H
-#define GWM_SESSION_H
+#ifndef GOWITHME_SESSION_H
+#define GOWITHME_SESSION_H
 
 #include <stdint.h>
 
@@ -30,32 +30,32 @@
 
 typedef struct
 {
-	char     title_id[GWM_TITLE_ID_LEN];
-	char     title[GWM_TITLE_LEN];
+	char     title_id[GOWITHME_TITLE_ID_LEN];
+	char     title[GOWITHME_TITLE_LEN];
 	/* Профиль запоминается на старте сессии: сменить его можно без
 	 * перезагрузки, и тогда закрывать сессию чужим именем нельзя. */
-	char     account[GWM_ACCOUNT_MAX];
+	char     account[GOWITHME_ACCOUNT_MAX];
 	/* Сырой тик начала, без поправки. */
 	uint64_t start_tick;
 	int      active;
-} gwm_session_t;
+} gowithme_session_t;
 
 /* Последняя закрытая сессия — только для уведомления в XMB.
  *
- * Закрытие затирает сессию целиком (gwm_session_init), а сообщение собирается
+ * Закрытие затирает сессию целиком (gowithme_session_init), а сообщение собирается
  * уже в цикле опроса, где ни названия, ни длительности к тому моменту нет.
  * Флаг снимает тот, кто прочитал: показывать по возвращаемому значению
- * gwm_session_update нельзя, оно истинно ещё и на старте игры. */
+ * gowithme_session_update нельзя, оно истинно ещё и на старте игры. */
 typedef struct
 {
-	char     title[GWM_TITLE_LEN];
+	char     title[GOWITHME_TITLE_LEN];
 	uint32_t seconds;
 	int      valid;
-} gwm_closed_session_t;
+} gowithme_closed_session_t;
 
-static gwm_closed_session_t gwm_last_closed;
+static gowithme_closed_session_t gowithme_last_closed;
 
-static void gwm_session_init(gwm_session_t *s)
+static void gowithme_session_init(gowithme_session_t *s)
 {
 	s->title_id[0] = 0;
 	s->title[0] = 0;
@@ -68,18 +68,18 @@ static void gwm_session_init(gwm_session_t *s)
  * вместе с переводом строки. Без correct метки сырые — так их ждёт очередь;
  * с ним поправлены, это нужно снимку (checkpoint.h). Длительность — всегда
  * разность сырых тиков. */
-static size_t gwm_session_line(const gwm_session_t *s, uint64_t tick, int correct,
+static size_t gowithme_session_line(const gowithme_session_t *s, uint64_t tick, int correct,
                                char *line, size_t size)
 {
-	char started_at[GWM_ISO_LEN];
-	char ended_at[GWM_ISO_LEN];
+	char started_at[GOWITHME_ISO_LEN];
+	char ended_at[GOWITHME_ISO_LEN];
 
-	gwm_iso_from_tick(started_at, correct ? gwm_tick_correct(s->start_tick) : s->start_tick);
-	gwm_iso_from_tick(ended_at, correct ? gwm_tick_correct(tick) : tick);
+	gowithme_iso_from_tick(started_at, correct ? gowithme_tick_correct(s->start_tick) : s->start_tick);
+	gowithme_iso_from_tick(ended_at, correct ? gowithme_tick_correct(tick) : tick);
 
 	uint32_t seconds = (uint32_t)((tick - s->start_tick) / 1000000ULL);
 
-	size_t len = gwm_build_session(line, size - 1, s->account,
+	size_t len = gowithme_build_session(line, size - 1, s->account,
 	                               s->title_id, s->title,
 	                               started_at, ended_at, seconds);
 	line[len++] = '\n';
@@ -88,70 +88,70 @@ static size_t gwm_session_line(const gwm_session_t *s, uint64_t tick, int correc
 }
 
 /* tick — сырой, как и start_tick. Обе метки уходят в очередь без поправки. */
-static void gwm_session_close(gwm_session_t *s, uint64_t tick)
+static void gowithme_session_close(gowithme_session_t *s, uint64_t tick)
 {
-	char line[GWM_RECORD_MAX];
+	char line[GOWITHME_RECORD_MAX];
 
 	if(!s->active) return;
 
 	/* Название может не определиться — тогда в сообщении хотя бы title id. */
-	gwm_copy_str(gwm_last_closed.title, sizeof(gwm_last_closed.title),
+	gowithme_copy_str(gowithme_last_closed.title, sizeof(gowithme_last_closed.title),
 	             s->title[0] ? s->title : s->title_id);
-	gwm_last_closed.seconds = (uint32_t)((tick - s->start_tick) / 1000000ULL);
-	gwm_last_closed.valid = 1;
+	gowithme_last_closed.seconds = (uint32_t)((tick - s->start_tick) / 1000000ULL);
+	gowithme_last_closed.valid = 1;
 
-	gwm_queue_append(line, gwm_session_line(s, tick, 0, line, sizeof(line)));
+	gowithme_queue_append(line, gowithme_session_line(s, tick, 0, line, sizeof(line)));
 
 	/* Снимок удаляется после записи в очередь, не до: пропавшее между ними
 	 * питание даст сессию дважды с одним startedAt, а такой дубль сервер
 	 * отбрасывает сам. Наоборот — потерю. */
-	gwm_checkpoint_clear();
+	gowithme_checkpoint_clear();
 
-	gwm_session_init(s);
+	gowithme_session_init(s);
 }
 
 /* Снимок открытой сессии, каждым циклом опроса (checkpoint.h). Пока не
  * набежало и секунды, писать нечего: такая сессия серверу не нужна. */
-static void gwm_session_checkpoint(const gwm_session_t *s)
+static void gowithme_session_checkpoint(const gowithme_session_t *s)
 {
 	if(!s->active) return;
 
-	uint64_t tick = gwm_tick_raw();
+	uint64_t tick = gowithme_tick_raw();
 
 	/* Часы переставили назад — разность тиков ушла бы в огромное число. */
 	if(tick < s->start_tick + 1000000ULL) return;
 
-	int correct = gwm_clock_synced;
+	int correct = gowithme_clock_synced;
 
-	gwm_checkpoint_buf[0] = correct ? GWM_CHECKPOINT_CORRECTED : GWM_CHECKPOINT_RAW;
+	gowithme_checkpoint_buf[0] = correct ? GOWITHME_CHECKPOINT_CORRECTED : GOWITHME_CHECKPOINT_RAW;
 
-	size_t len = gwm_session_line(s, tick, correct,
-	                              gwm_checkpoint_buf + 1, GWM_RECORD_MAX);
+	size_t len = gowithme_session_line(s, tick, correct,
+	                              gowithme_checkpoint_buf + 1, GOWITHME_RECORD_MAX);
 
-	gwm_checkpoint_write(gwm_checkpoint_buf, len + 1);
+	gowithme_checkpoint_write(gowithme_checkpoint_buf, len + 1);
 }
 
 /* Вызывается на каждом опросе. Возвращает 1, если состояние изменилось. */
-static int gwm_session_update(gwm_session_t *s, const gwm_game_t *game,
+static int gowithme_session_update(gowithme_session_t *s, const gowithme_game_t *game,
                               int playing, const char *account_override)
 {
-	uint64_t tick = gwm_tick_raw();
+	uint64_t tick = gowithme_tick_raw();
 	const char *id = playing ? game->title_id : "";
 
-	if(s->active && gwm_strcmp(s->title_id, id) == 0) return 0; /* та же игра */
+	if(s->active && gowithme_strcmp(s->title_id, id) == 0) return 0; /* та же игра */
 	if(!s->active && !playing) return 0;                        /* и раньше XMB */
 
-	gwm_session_close(s, tick);
+	gowithme_session_close(s, tick);
 
 	if(playing)
 	{
 		if(account_override && *account_override)
-			gwm_copy_str(s->account, sizeof(s->account), account_override);
+			gowithme_copy_str(s->account, sizeof(s->account), account_override);
 		else
-			gwm_account_detect(s->account, sizeof(s->account));
+			gowithme_account_detect(s->account, sizeof(s->account));
 
-		gwm_copy_str(s->title_id, sizeof(s->title_id), game->title_id);
-		gwm_copy_str(s->title, sizeof(s->title), game->title);
+		gowithme_copy_str(s->title_id, sizeof(s->title_id), game->title_id);
+		gowithme_copy_str(s->title, sizeof(s->title), game->title);
 		s->start_tick = tick;
 		s->active = 1;
 	}
@@ -159,4 +159,4 @@ static int gwm_session_update(gwm_session_t *s, const gwm_game_t *game,
 	return 1;
 }
 
-#endif /* GWM_SESSION_H */
+#endif /* GOWITHME_SESSION_H */

@@ -8,7 +8,7 @@ A resident VSH plugin for a jailbroken PS3 (CFW / PS3HEN): `gowithme.club.sprx` 
 
 Alongside it, `app/` is an ordinary homebrew status screen (PSL1GHT, packaged as a PKG) that renders the plugin's status file on the TV.
 
-`plugin/version.h` (`GWM_VERSION`) is the single place the version lives; the Makefile reads it from there and names signed builds `dist/gowithme.club-<version>.sprx`; a release attaches it as `gowithme.club.sprx`. Bump it whenever on-console behaviour changes — rolling back costs a console reboot, which is why every working build is kept.
+`plugin/version.h` (`GOWITHME_VERSION`) is the single place the version lives; the Makefile reads it from there and names signed builds `dist/gowithme.club-<version>.sprx`; a release attaches it as `gowithme.club.sprx`. Bump it whenever on-console behaviour changes — rolling back costs a console reboot, which is why every working build is kept.
 
 ## Sibling repositories
 

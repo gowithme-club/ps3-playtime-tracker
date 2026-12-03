@@ -16,8 +16,8 @@
  * телевизора, число — когда он придёт с этим в issue.
  */
 
-#ifndef GWM_MSG_H
-#define GWM_MSG_H
+#ifndef GOWITHME_MSG_H
+#define GOWITHME_MSG_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -27,7 +27,7 @@
 #include "http.h"
 
 /* Название игры (64) плюс самый длинный хвост про доставку. */
-#define GWM_MSG_MAX 160
+#define GOWITHME_MSG_MAX 160
 
 /* Слово вместо голого числа. NULL — названия нет, печатаем код как есть.
  *
@@ -36,16 +36,16 @@
  * названы те, где число само по себе ничего не объясняет: 401 — самый
  * частый реальный отказ, 404 обычно значит, что host с портом указывают
  * на чужой сервер. */
-static const char *gwm_code_word(int code)
+static const char *gowithme_code_word(int code)
 {
 	switch(code)
 	{
-		case GWM_HTTP_ERR_SOCKET:  return "no socket";
-		case GWM_HTTP_ERR_RESOLVE: return "host not found";
-		case GWM_HTTP_ERR_CONNECT: return "no connect";
-		case GWM_HTTP_ERR_SEND:    return "send failed";
-		case GWM_HTTP_ERR_RECV:    return "no reply";
-		case GWM_HTTP_ERR_PARSE:   return "bad reply";
+		case GOWITHME_HTTP_ERR_SOCKET:  return "no socket";
+		case GOWITHME_HTTP_ERR_RESOLVE: return "host not found";
+		case GOWITHME_HTTP_ERR_CONNECT: return "no connect";
+		case GOWITHME_HTTP_ERR_SEND:    return "send failed";
+		case GOWITHME_HTTP_ERR_RECV:    return "no reply";
+		case GOWITHME_HTTP_ERR_PARSE:   return "bad reply";
 
 		case 400: return "bad request";
 		case 401: return "bad token";
@@ -61,51 +61,51 @@ static const char *gwm_code_word(int code)
 }
 
 /* «bad token (401)», «no connect (-3)» или «code 418», если слова нет. */
-static char *gwm_code_text(char *p, const char *end, int code)
+static char *gowithme_code_text(char *p, const char *end, int code)
 {
-	const char *word = gwm_code_word(code);
+	const char *word = gowithme_code_word(code);
 
 	if(word)
 	{
-		p = gwm_append(p, end, word);
-		p = gwm_lit(p, end, " (");
+		p = gowithme_append(p, end, word);
+		p = gowithme_lit(p, end, " (");
 	}
-	else p = gwm_lit(p, end, "code ");
+	else p = gowithme_lit(p, end, "code ");
 
 	if(code < 0)
 	{
-		p = gwm_lit(p, end, "-");
-		p = gwm_u64(p, end, (uint64_t)(-(int64_t)code));
+		p = gowithme_lit(p, end, "-");
+		p = gowithme_u64(p, end, (uint64_t)(-(int64_t)code));
 	}
-	else p = gwm_u64(p, end, (uint64_t)code);
+	else p = gowithme_u64(p, end, (uint64_t)code);
 
-	if(word) p = gwm_lit(p, end, ")");
+	if(word) p = gowithme_lit(p, end, ")");
 
 	return p;
 }
 
 /* Длительность словами. Меньше минуты не округляем до нуля: «0 min» читается
  * как потерянная сессия, хотя сессия честно уехала. */
-static char *gwm_dur_text(char *p, const char *end, uint32_t seconds)
+static char *gowithme_dur_text(char *p, const char *end, uint32_t seconds)
 {
 	if(seconds < 60)
 	{
-		p = gwm_u64(p, end, seconds);
-		return gwm_lit(p, end, " sec");
+		p = gowithme_u64(p, end, seconds);
+		return gowithme_lit(p, end, " sec");
 	}
 
 	uint32_t minutes = seconds / 60;
 
 	if(minutes >= 60)
 	{
-		p = gwm_u64(p, end, minutes / 60);
-		p = gwm_lit(p, end, " h ");
+		p = gowithme_u64(p, end, minutes / 60);
+		p = gowithme_lit(p, end, " h ");
 		minutes %= 60;
 	}
 
-	p = gwm_u64(p, end, minutes);
+	p = gowithme_u64(p, end, minutes);
 
-	return gwm_lit(p, end, " min");
+	return gowithme_lit(p, end, " min");
 }
 
 /* Название игры в одну строку. В PARAM.SFO живёт настоящий перенос строки —
@@ -113,7 +113,7 @@ static char *gwm_dur_text(char *p, const char *end, uint32_t seconds)
  * Deception\nGame of the Year»), — и в тосте он растащил бы сообщение на три.
  * Раскладкой распоряжаемся мы, а не редактор PARAM.SFO. Та же причина, что
  * у чистки значений в status.h. */
-static char *gwm_title_text(char *p, const char *end, const char *title)
+static char *gowithme_title_text(char *p, const char *end, const char *title)
 {
 	while(*title && p < end - 1)
 	{
@@ -131,28 +131,28 @@ static char *gwm_title_text(char *p, const char *end, const char *title)
  * принято; 400 и 413 — очередь очищена, но сервер данные не взял, и «sent»
  * там писать нельзя; остальное осталось в очереди и уедет позже (upload.h).
  * 0 — отправлять было нечего. */
-static size_t gwm_msg_session(char *out, size_t out_size, const char *title,
+static size_t gowithme_msg_session(char *out, size_t out_size, const char *title,
                               uint32_t seconds, int net_ready, int code)
 {
 	char *p = out;
 	const char *end = out + out_size;
 
-	p = gwm_lit(p, end, "gowithme.club: ");
-	p = gwm_title_text(p, end, title);
+	p = gowithme_lit(p, end, "gowithme.club: ");
+	p = gowithme_title_text(p, end, title);
 
-	p = gwm_lit(p, end, "\nSession ");
-	p = gwm_dur_text(p, end, seconds);
+	p = gowithme_lit(p, end, "\nSession ");
+	p = gowithme_dur_text(p, end, seconds);
 
-	if(!net_ready)    p = gwm_lit(p, end, ", queued (no token)");
-	else if(!code)    p = gwm_lit(p, end, ", queued");
-	else if(code == 200) p = gwm_lit(p, end, ", sent");
+	if(!net_ready)    p = gowithme_lit(p, end, ", queued (no token)");
+	else if(!code)    p = gowithme_lit(p, end, ", queued");
+	else if(code == 200) p = gowithme_lit(p, end, ", sent");
 	else
 	{
 		/* Разница важная: «dropped» — данных больше нет нигде,
 		 * «queued» — лежат на диске и поедут снова. */
-		p = gwm_lit(p, end, (code == 400 || code == 413) ? ", dropped: "
+		p = gowithme_lit(p, end, (code == 400 || code == 413) ? ", dropped: "
 		                                                 : ", queued: ");
-		p = gwm_code_text(p, end, code);
+		p = gowithme_code_text(p, end, code);
 	}
 
 	return (size_t)(p - out);
@@ -161,21 +161,21 @@ static size_t gwm_msg_session(char *out, size_t out_size, const char *title,
 /* Сообщение об отправке трофейного набора. Названий трофеев у нас нет —
  * TROPUSR.DAT отдаёт только числовые id, а setId вида NPWR01234_00 человеку
  * ничего не говорит, — поэтому сообщается сам факт отправки. */
-static size_t gwm_msg_trophies(char *out, size_t out_size, int code)
+static size_t gowithme_msg_trophies(char *out, size_t out_size, int code)
 {
 	char *p = out;
 	const char *end = out + out_size;
 
-	p = gwm_lit(p, end, "gowithme.club: trophies\n");
+	p = gowithme_lit(p, end, "gowithme.club: trophies\n");
 
-	if(code == 200) p = gwm_lit(p, end, "Sent to server");
+	if(code == 200) p = gowithme_lit(p, end, "Sent to server");
 	else
 	{
-		p = gwm_lit(p, end, "Not sent: ");
-		p = gwm_code_text(p, end, code);
+		p = gowithme_lit(p, end, "Not sent: ");
+		p = gowithme_code_text(p, end, code);
 	}
 
 	return (size_t)(p - out);
 }
 
-#endif /* GWM_MSG_H */
+#endif /* GOWITHME_MSG_H */

@@ -10,7 +10,7 @@
  *   make test-host
  */
 
-#define GWM_HOST_TEST 1
+#define GOWITHME_HOST_TEST 1
 
 #include <stdint.h>
 #include <stddef.h>
@@ -35,7 +35,7 @@ static void ok(int cond, const char *what)
 
 static size_t parse(const char *buf, char *marker)
 {
-	return gwm_checkpoint_parse(buf, strlen(buf), marker);
+	return gowithme_checkpoint_parse(buf, strlen(buf), marker);
 }
 
 int main(void)
@@ -72,7 +72,7 @@ int main(void)
 		/* Нули вместо хвоста — так выглядит файл, место под который
 		 * выделили, а записать не успели. */
 		char buf[] = "c{\"account\":\"x\"\0\0\0}\n";
-		ok(!gwm_checkpoint_parse(buf, sizeof(buf) - 1, &marker), "нули посреди строки");
+		ok(!gowithme_checkpoint_parse(buf, sizeof(buf) - 1, &marker), "нули посреди строки");
 	}
 
 	printf("время между запусками:\n");
@@ -81,14 +81,14 @@ int main(void)
 		const int64_t offset = -90LL * 1000000LL; /* часы спешили на полторы минуты */
 
 		/* Восстановление: из исправленного времени в сырое нового запуска… */
-		gwm_times_shift(line, strlen(line), -offset);
+		gowithme_times_shift(line, strlen(line), -offset);
 		ok(strstr(line, "\"startedAt\":\"2026-10-11T12:47:23Z\"") != NULL &&
 		   strstr(line, "\"endedAt\":\"2026-10-11T15:39:37Z\"") != NULL,
 		   "в очередь ложится сырое время нового запуска");
 		ok(strstr(line, "\"seconds\":10334}") != NULL, "длительность не тронута");
 
 		/* …а отправка добавляет поправку обратно. */
-		gwm_times_shift(line, strlen(line), offset);
+		gowithme_times_shift(line, strlen(line), offset);
 		ok(strcmp(line, LINE) == 0, "на сервер уходит то же, что было в снимке");
 	}
 

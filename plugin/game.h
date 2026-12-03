@@ -8,31 +8,31 @@
  * см. getNIDfunc в main.c.
  */
 
-#ifndef GWM_GAME_H
-#define GWM_GAME_H
+#ifndef GOWITHME_GAME_H
+#define GOWITHME_GAME_H
 
 #include <stdint.h>
 #include <stddef.h>
 
 #include "str.h"
 
-#define GWM_TITLE_ID_LEN 10 /* 9 символов + терминатор */
-#define GWM_TITLE_LEN    64
+#define GOWITHME_TITLE_ID_LEN 10 /* 9 символов + терминатор */
+#define GOWITHME_TITLE_LEN    64
 
 /* Буфер, который заполняет gameInfo: 0x114 байт,
  * +0x04 — Title ID, +0x14 — название. */
-#define GWM_GAMEINFO_SIZE   0x114
-#define GWM_GAMEINFO_ID_OFF 0x04
-#define GWM_GAMEINFO_TT_OFF 0x14
+#define GOWITHME_GAMEINFO_SIZE   0x114
+#define GOWITHME_GAMEINFO_ID_OFF 0x04
+#define GOWITHME_GAMEINFO_TT_OFF 0x14
 
 typedef struct
 {
-	char title_id[GWM_TITLE_ID_LEN];
-	char title[GWM_TITLE_LEN];
-} gwm_game_t;
+	char title_id[GOWITHME_TITLE_ID_LEN];
+	char title[GOWITHME_TITLE_LEN];
+} gowithme_game_t;
 
 /* Индекс gameInfo в таблице методов game_plugin_interface. */
-#define GWM_GAMEINFO_VTABLE_INDEX 8
+#define GOWITHME_GAMEINFO_VTABLE_INDEX 8
 
 /* Наш собственный экран состояния (app/) — такой же homebrew, и детект видит
  * его ровно как игру. Без этого исключения человек, открывший статус, чтобы
@@ -40,10 +40,10 @@ typedef struct
  * «gowithme.club» — и тем длиннее, чем дольше он в неё смотрит.
  *
  * Значение обязано совпадать с APPID из app/Makefile. */
-#define GWM_OWN_TITLE_ID "GWMSTATS0"
+#define GOWITHME_OWN_TITLE_ID "GWMSTATS0"
 
 /* Возвращает 1, если игра запущена, и заполняет out. */
-static int gwm_get_game(gwm_game_t *out)
+static int gowithme_get_game(gowithme_game_t *out)
 {
 	int (*GetCurrentRunningMode)(void);
 	int (*View_Find)(const char *);
@@ -68,19 +68,19 @@ static int gwm_get_game(gwm_game_t *out)
 	void **iface = (void **)plugin_GetInterface(view, 1);
 	if(!iface) return 0;
 
-	int32_t (*gameInfo)(void *) = (int32_t (*)(void *))iface[GWM_GAMEINFO_VTABLE_INDEX];
+	int32_t (*gameInfo)(void *) = (int32_t (*)(void *))iface[GOWITHME_GAMEINFO_VTABLE_INDEX];
 	if(!gameInfo) return 0;
 
-	char info[GWM_GAMEINFO_SIZE];
+	char info[GOWITHME_GAMEINFO_SIZE];
 	for(size_t i = 0; i < sizeof(info); i++) info[i] = 0;
 
 	if(gameInfo(info) < 0) return 0;
 
-	gwm_copy_str(out->title_id, sizeof(out->title_id), info + GWM_GAMEINFO_ID_OFF);
-	gwm_copy_str(out->title,    sizeof(out->title),    info + GWM_GAMEINFO_TT_OFF);
+	gowithme_copy_str(out->title_id, sizeof(out->title_id), info + GOWITHME_GAMEINFO_ID_OFF);
+	gowithme_copy_str(out->title,    sizeof(out->title),    info + GOWITHME_GAMEINFO_TT_OFF);
 
 	/* Свой экран состояния игрой не считаем — отвечаем так же, как на XMB. */
-	if(gwm_strcmp(out->title_id, GWM_OWN_TITLE_ID) == 0)
+	if(gowithme_strcmp(out->title_id, GOWITHME_OWN_TITLE_ID) == 0)
 	{
 		out->title_id[0] = out->title[0] = 0;
 		return 0;
@@ -89,4 +89,4 @@ static int gwm_get_game(gwm_game_t *out)
 	return out->title_id[0] ? 1 : 0;
 }
 
-#endif /* GWM_GAME_H */
+#endif /* GOWITHME_GAME_H */

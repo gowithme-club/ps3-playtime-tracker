@@ -13,8 +13,8 @@
  * Разбор даты отделён от RTC и проверяется хостовым тестом.
  */
 
-#ifndef GWM_CLOCK_H
-#define GWM_CLOCK_H
+#ifndef GOWITHME_CLOCK_H
+#define GOWITHME_CLOCK_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -25,9 +25,9 @@
 typedef struct
 {
 	unsigned year, month, day, hour, minute, second;
-} gwm_time_t;
+} gowithme_time_t;
 
-static int gwm_month_by_name(const char *m)
+static int gowithme_month_by_name(const char *m)
 {
 	static const char names[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
 
@@ -38,7 +38,7 @@ static int gwm_month_by_name(const char *m)
 	return 0;
 }
 
-static unsigned gwm_num(const char *s, int len)
+static unsigned gowithme_num(const char *s, int len)
 {
 	unsigned v = 0;
 	for(int i = 0; i < len; i++)
@@ -52,7 +52,7 @@ static unsigned gwm_num(const char *s, int len)
 /* Ищет заголовок Date в ответе и раскладывает его.
  * Формат по RFC 7231: "Date: Sat, 16 Aug 2026 21:45:00 GMT".
  * Возвращает 1 при успехе. */
-static int gwm_parse_http_date(const char *resp, size_t len, gwm_time_t *out)
+static int gowithme_parse_http_date(const char *resp, size_t len, gowithme_time_t *out)
 {
 	/* Ищем начало строки заголовка, а не любое вхождение слова. */
 	const char *p = NULL;
@@ -85,13 +85,13 @@ static int gwm_parse_http_date(const char *resp, size_t len, gwm_time_t *out)
 	/* Дальше строго: DD Mon YYYY HH:MM:SS */
 	if((size_t)(p - resp) + 20 > len) return 0;
 
-	out->day = gwm_num(p, 2);
-	int month = gwm_month_by_name(p + 3);
+	out->day = gowithme_num(p, 2);
+	int month = gowithme_month_by_name(p + 3);
 	out->month = (unsigned)month;
-	out->year = gwm_num(p + 7, 4);
-	out->hour = gwm_num(p + 12, 2);
-	out->minute = gwm_num(p + 15, 2);
-	out->second = gwm_num(p + 18, 2);
+	out->year = gowithme_num(p + 7, 4);
+	out->hour = gowithme_num(p + 12, 2);
+	out->minute = gowithme_num(p + 15, 2);
+	out->second = gowithme_num(p + 18, 2);
 
 	if(!month || !out->day || out->day > 31 || out->year < 2000 ||
 	   out->hour > 23 || out->minute > 59 || out->second > 60)
@@ -102,8 +102,8 @@ static int gwm_parse_http_date(const char *resp, size_t len, gwm_time_t *out)
 
 /* Смещение часов консоли относительно сервера, в микросекундах.
  * Знаковое: часы могут и отставать, и убегать. */
-static int64_t gwm_clock_offset = 0;
-static int gwm_clock_synced = 0;
+static int64_t gowithme_clock_offset = 0;
+static int gowithme_clock_synced = 0;
 
 /* И заголовок Date, и часы консоли имеют разрешение в одну секунду, а
  * замеряются с зазором. Поэтому даже идеально синхронные часы дают смещение,
@@ -120,28 +120,28 @@ static int gwm_clock_synced = 0;
  *
  * Приём заимствован из Switch-клиента.
  */
-#define GWM_CLOCK_HYSTERESIS_USEC 1000000
+#define GOWITHME_CLOCK_HYSTERESIS_USEC 1000000
 
-static void gwm_clock_adopt(int64_t new_offset)
+static void gowithme_clock_adopt(int64_t new_offset)
 {
-	if(!gwm_clock_synced)
+	if(!gowithme_clock_synced)
 	{
-		gwm_clock_offset = new_offset;
-		gwm_clock_synced = 1;
+		gowithme_clock_offset = new_offset;
+		gowithme_clock_synced = 1;
 		return;
 	}
 
-	int64_t delta = new_offset - gwm_clock_offset;
+	int64_t delta = new_offset - gowithme_clock_offset;
 	if(delta < 0) delta = -delta;
 
-	if(delta <= GWM_CLOCK_HYSTERESIS_USEC) return;
+	if(delta <= GOWITHME_CLOCK_HYSTERESIS_USEC) return;
 
-	gwm_clock_offset = new_offset;
+	gowithme_clock_offset = new_offset;
 }
 
-#ifndef GWM_HOST_TEST
+#ifndef GOWITHME_HOST_TEST
 
-static uint64_t gwm_tick_from_time(const gwm_time_t *t)
+static uint64_t gowithme_tick_from_time(const gowithme_time_t *t)
 {
 	CellRtcDateTime d;
 	CellRtcTick tick;
@@ -159,36 +159,36 @@ static uint64_t gwm_tick_from_time(const gwm_time_t *t)
 }
 
 /* Вызывается с телом ответа сервера. */
-static void gwm_clock_sync(const char *resp, size_t len)
+static void gowithme_clock_sync(const char *resp, size_t len)
 {
-	gwm_time_t t;
+	gowithme_time_t t;
 
-	if(!gwm_parse_http_date(resp, len, &t)) return;
+	if(!gowithme_parse_http_date(resp, len, &t)) return;
 
-	uint64_t server_tick = gwm_tick_from_time(&t);
-	uint64_t local_tick = gwm_tick_raw();
+	uint64_t server_tick = gowithme_tick_from_time(&t);
+	uint64_t local_tick = gowithme_tick_raw();
 
-	gwm_clock_adopt((int64_t)server_tick - (int64_t)local_tick);
+	gowithme_clock_adopt((int64_t)server_tick - (int64_t)local_tick);
 }
 
-/* Поправка, применённая к произвольному тику. Отдельно от gwm_tick_now,
+/* Поправка, применённая к произвольному тику. Отдельно от gowithme_tick_now,
  * потому что править приходится и время из прошлого: сессия, закрытая
  * в офлайне, записана сырыми часами, а поправка появляется только когда
  * консоль снова увидит сервер. */
-static uint64_t gwm_tick_correct(uint64_t raw)
+static uint64_t gowithme_tick_correct(uint64_t raw)
 {
-	if(!gwm_clock_synced) return raw;
+	if(!gowithme_clock_synced) return raw;
 
-	int64_t corrected = (int64_t)raw + gwm_clock_offset;
+	int64_t corrected = (int64_t)raw + gowithme_clock_offset;
 	return (corrected > 0) ? (uint64_t)corrected : raw;
 }
 
 /* Время с поправкой — им пользуется весь остальной код. */
-static uint64_t gwm_tick_now(void)
+static uint64_t gowithme_tick_now(void)
 {
-	return gwm_tick_correct(gwm_tick_raw());
+	return gowithme_tick_correct(gowithme_tick_raw());
 }
 
-#endif /* GWM_HOST_TEST */
+#endif /* GOWITHME_HOST_TEST */
 
-#endif /* GWM_CLOCK_H */
+#endif /* GOWITHME_CLOCK_H */

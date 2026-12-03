@@ -20,8 +20,8 @@
  * пишем только сам факт, что он задан.
  */
 
-#ifndef GWM_STATUS_H
-#define GWM_STATUS_H
+#ifndef GOWITHME_STATUS_H
+#define GOWITHME_STATUS_H
 
 #include <cell/cell_fs.h>
 #include <stdint.h>
@@ -36,10 +36,10 @@
 #include "account.h"
 #include "trophy_cache.h"
 
-#define GWM_STATUS_FILE GWM_QUEUE_DIR "/status.txt"
+#define GOWITHME_STATUS_FILE GOWITHME_QUEUE_DIR "/status.txt"
 
 /* Названия игр бывают длинными, плюс полтора десятка коротких полей. */
-#define GWM_STATUS_MAX 1024
+#define GOWITHME_STATUS_MAX 1024
 
 typedef struct
 {
@@ -51,47 +51,47 @@ typedef struct
 	 * когда она уже известна. */
 	uint64_t started_tick;
 
-	char hb_at[GWM_ISO_LEN];
+	char hb_at[GOWITHME_ISO_LEN];
 	int  hb_code;
 
-	char sess_at[GWM_ISO_LEN];
+	char sess_at[GOWITHME_ISO_LEN];
 	int  sess_code;
 
-	char trop_at[GWM_ISO_LEN];
+	char trop_at[GOWITHME_ISO_LEN];
 	int  trop_code;
-	char trop_set[GWM_TROPHY_SET_ID_MAX];
-} gwm_status_t;
+	char trop_set[GOWITHME_TROPHY_SET_ID_MAX];
+} gowithme_status_t;
 
-static gwm_status_t gwm_status;
-static char gwm_status_body[GWM_STATUS_MAX];
+static gowithme_status_t gowithme_status;
+static char gowithme_status_body[GOWITHME_STATUS_MAX];
 
 /* Отметки о последних отправках. Ставятся там, где отправка происходит, —
  * иначе статус пришлось бы собирать по возвращаемым значениям через три
  * уровня вызовов. */
-static void gwm_status_hb(int code)
+static void gowithme_status_hb(int code)
 {
-	gwm_iso_from_tick(gwm_status.hb_at, gwm_tick_now());
-	gwm_status.hb_code = code;
+	gowithme_iso_from_tick(gowithme_status.hb_at, gowithme_tick_now());
+	gowithme_status.hb_code = code;
 }
 
-static void gwm_status_sessions(int code)
+static void gowithme_status_sessions(int code)
 {
-	gwm_iso_from_tick(gwm_status.sess_at, gwm_tick_now());
-	gwm_status.sess_code = code;
+	gowithme_iso_from_tick(gowithme_status.sess_at, gowithme_tick_now());
+	gowithme_status.sess_code = code;
 }
 
-static void gwm_status_trophies(int code, const char *set_id)
+static void gowithme_status_trophies(int code, const char *set_id)
 {
-	gwm_iso_from_tick(gwm_status.trop_at, gwm_tick_now());
-	gwm_status.trop_code = code;
-	gwm_copy_str(gwm_status.trop_set, sizeof(gwm_status.trop_set), set_id);
+	gowithme_iso_from_tick(gowithme_status.trop_at, gowithme_tick_now());
+	gowithme_status.trop_code = code;
+	gowithme_copy_str(gowithme_status.trop_set, sizeof(gowithme_status.trop_set), set_id);
 }
 
 /* Значение в одну строку. Управляющие символы заменяются пробелом: в названии
  * игры живёт настоящий перенос строки (PS3 переносит длинное имя в PARAM.SFO,
  * чтобы оно легло в две строки на XMB — «Uncharted 3: Drake's Deception\nGame
  * of the Year»), и сырым его писать нельзя, иначе файл развалится на два поля. */
-static char *gwm_status_value(char *p, const char *end, const char *src)
+static char *gowithme_status_value(char *p, const char *end, const char *src)
 {
 	while(*src && p < end - 1)
 	{
@@ -102,29 +102,29 @@ static char *gwm_status_value(char *p, const char *end, const char *src)
 	return p;
 }
 
-static char *gwm_status_key(char *p, const char *end, const char *key)
+static char *gowithme_status_key(char *p, const char *end, const char *key)
 {
-	p = gwm_lit(p, end, key);
-	return gwm_lit(p, end, " = ");
+	p = gowithme_lit(p, end, key);
+	return gowithme_lit(p, end, " = ");
 }
 
 /* Метка или прочерк, если события ещё не было. */
-static char *gwm_status_stamp(char *p, const char *end, const char *iso)
+static char *gowithme_status_stamp(char *p, const char *end, const char *iso)
 {
-	return gwm_lit(p, end, iso[0] ? iso : "-");
+	return gowithme_lit(p, end, iso[0] ? iso : "-");
 }
 
-static void gwm_status_write(const gwm_config_t *cfg, const gwm_session_t *s,
+static void gowithme_status_write(const gowithme_config_t *cfg, const gowithme_session_t *s,
                              int net_ready)
 {
-	char *p = gwm_status_body;
-	const char *end = gwm_status_body + sizeof(gwm_status_body);
-	char now[GWM_ISO_LEN];
-	char account[GWM_ACCOUNT_MAX];
+	char *p = gowithme_status_body;
+	const char *end = gowithme_status_body + sizeof(gowithme_status_body);
+	char now[GOWITHME_ISO_LEN];
+	char account[GOWITHME_ACCOUNT_MAX];
 	int fd;
 	uint64_t written = 0;
 
-	gwm_iso_from_tick(now, gwm_tick_now());
+	gowithme_iso_from_tick(now, gowithme_tick_now());
 
 	/* Имя профиля определяется здесь же, каждый цикл. Раньше сюда приходил
 	 * снимок, сделанный при загрузке плагина, — и после смены профиля статус
@@ -135,100 +135,100 @@ static void gwm_status_write(const gwm_config_t *cfg, const gwm_session_t *s,
 	 *
 	 * Прочерк вместо имени — тоже показание: значит, текущего профиля нет
 	 * (экран выбора пользователя), и обход трофеев в это время простаивает. */
-	if(cfg->account[0]) gwm_copy_str(account, sizeof(account), cfg->account);
-	else gwm_account_detect(account, sizeof(account));
+	if(cfg->account[0]) gowithme_copy_str(account, sizeof(account), cfg->account);
+	else gowithme_account_detect(account, sizeof(account));
 
-	p = gwm_status_key(p, end, "version");
-	p = gwm_lit(p, end, GWM_VERSION);
+	p = gowithme_status_key(p, end, "version");
+	p = gowithme_lit(p, end, GOWITHME_VERSION);
 
-	p = gwm_status_key(p, end, "\nupdated");
-	p = gwm_lit(p, end, now);
+	p = gowithme_status_key(p, end, "\nupdated");
+	p = gowithme_lit(p, end, now);
 
-	p = gwm_status_key(p, end, "\nstarted");
-	if(gwm_status.started_tick)
+	p = gowithme_status_key(p, end, "\nstarted");
+	if(gowithme_status.started_tick)
 	{
-		char started[GWM_ISO_LEN];
-		gwm_iso_from_tick(started, gwm_tick_correct(gwm_status.started_tick));
-		p = gwm_lit(p, end, started);
+		char started[GOWITHME_ISO_LEN];
+		gowithme_iso_from_tick(started, gowithme_tick_correct(gowithme_status.started_tick));
+		p = gowithme_lit(p, end, started);
 	}
-	else p = gwm_lit(p, end, "-");
+	else p = gowithme_lit(p, end, "-");
 
-	p = gwm_status_key(p, end, "\naccount");
-	p = gwm_status_value(p, end, account[0] ? account : "-");
+	p = gowithme_status_key(p, end, "\naccount");
+	p = gowithme_status_value(p, end, account[0] ? account : "-");
 
-	p = gwm_status_key(p, end, "\nserver");
-	p = gwm_status_value(p, end, cfg->host[0] ? cfg->host : "-");
-	p = gwm_lit(p, end, ":");
-	p = gwm_u64(p, end, (uint64_t)cfg->port);
+	p = gowithme_status_key(p, end, "\nserver");
+	p = gowithme_status_value(p, end, cfg->host[0] ? cfg->host : "-");
+	p = gowithme_lit(p, end, ":");
+	p = gowithme_u64(p, end, (uint64_t)cfg->port);
 
 	/* Не сам токен, только факт. */
-	p = gwm_status_key(p, end, "\ntoken");
-	p = gwm_lit(p, end, net_ready ? "set" : "missing");
+	p = gowithme_status_key(p, end, "\ntoken");
+	p = gowithme_lit(p, end, net_ready ? "set" : "missing");
 
-	p = gwm_status_key(p, end, "\nclock");
-	if(gwm_clock_synced)
+	p = gowithme_status_key(p, end, "\nclock");
+	if(gowithme_clock_synced)
 	{
-		int64_t off = gwm_clock_offset / 1000000;
-		p = gwm_lit(p, end, off < 0 ? "-" : "+");
-		p = gwm_u64(p, end, (uint64_t)(off < 0 ? -off : off));
-		p = gwm_lit(p, end, "s");
+		int64_t off = gowithme_clock_offset / 1000000;
+		p = gowithme_lit(p, end, off < 0 ? "-" : "+");
+		p = gowithme_u64(p, end, (uint64_t)(off < 0 ? -off : off));
+		p = gowithme_lit(p, end, "s");
 	}
-	else p = gwm_lit(p, end, "not synced");
+	else p = gowithme_lit(p, end, "not synced");
 
-	p = gwm_status_key(p, end, "\ngame");
+	p = gowithme_status_key(p, end, "\ngame");
 	if(s->active)
 	{
-		p = gwm_status_value(p, end, s->title_id);
-		p = gwm_lit(p, end, " ");
-		p = gwm_status_value(p, end, s->title);
+		p = gowithme_status_value(p, end, s->title_id);
+		p = gowithme_lit(p, end, " ");
+		p = gowithme_status_value(p, end, s->title);
 	}
-	else p = gwm_lit(p, end, "-");
+	else p = gowithme_lit(p, end, "-");
 
-	p = gwm_status_key(p, end, "\nsince");
+	p = gowithme_status_key(p, end, "\nsince");
 	if(s->active)
 	{
-		char started[GWM_ISO_LEN];
-		gwm_iso_from_tick(started, gwm_tick_correct(s->start_tick));
-		p = gwm_lit(p, end, started);
+		char started[GOWITHME_ISO_LEN];
+		gowithme_iso_from_tick(started, gowithme_tick_correct(s->start_tick));
+		p = gowithme_lit(p, end, started);
 	}
-	else p = gwm_lit(p, end, "-");
+	else p = gowithme_lit(p, end, "-");
 
 	/* Дальше — что и когда ответил сервер. Ради этих трёх строк всё и затевалось. */
-	p = gwm_status_key(p, end, "\nheartbeat");
-	p = gwm_status_stamp(p, end, gwm_status.hb_at);
-	p = gwm_lit(p, end, " ");
-	p = gwm_u64(p, end, (uint64_t)gwm_status.hb_code);
+	p = gowithme_status_key(p, end, "\nheartbeat");
+	p = gowithme_status_stamp(p, end, gowithme_status.hb_at);
+	p = gowithme_lit(p, end, " ");
+	p = gowithme_u64(p, end, (uint64_t)gowithme_status.hb_code);
 
-	p = gwm_status_key(p, end, "\nsessions");
-	p = gwm_status_stamp(p, end, gwm_status.sess_at);
-	p = gwm_lit(p, end, " ");
-	p = gwm_u64(p, end, (uint64_t)gwm_status.sess_code);
+	p = gowithme_status_key(p, end, "\nsessions");
+	p = gowithme_status_stamp(p, end, gowithme_status.sess_at);
+	p = gowithme_lit(p, end, " ");
+	p = gowithme_u64(p, end, (uint64_t)gowithme_status.sess_code);
 
-	p = gwm_status_key(p, end, "\ntrophies");
-	p = gwm_status_stamp(p, end, gwm_status.trop_at);
-	p = gwm_lit(p, end, " ");
-	p = gwm_u64(p, end, (uint64_t)gwm_status.trop_code);
-	p = gwm_lit(p, end, " ");
-	p = gwm_lit(p, end, gwm_status.trop_set[0] ? gwm_status.trop_set : "-");
+	p = gowithme_status_key(p, end, "\ntrophies");
+	p = gowithme_status_stamp(p, end, gowithme_status.trop_at);
+	p = gowithme_lit(p, end, " ");
+	p = gowithme_u64(p, end, (uint64_t)gowithme_status.trop_code);
+	p = gowithme_lit(p, end, " ");
+	p = gowithme_lit(p, end, gowithme_status.trop_set[0] ? gowithme_status.trop_set : "-");
 
-	p = gwm_status_key(p, end, "\nqueue");
-	p = gwm_u64(p, end, gwm_queue_size());
+	p = gowithme_status_key(p, end, "\nqueue");
+	p = gowithme_u64(p, end, gowithme_queue_size());
 
 	/* Сколько наборов уже разобрано и не перечитывается. */
-	p = gwm_status_key(p, end, "\nsets");
-	p = gwm_u64(p, end, (uint64_t)gwm_trophy_cache.count);
+	p = gowithme_status_key(p, end, "\nsets");
+	p = gowithme_u64(p, end, (uint64_t)gowithme_trophy_cache.count);
 
-	p = gwm_lit(p, end, "\n");
+	p = gowithme_lit(p, end, "\n");
 
-	cellFsMkdir(GWM_QUEUE_DIR, 0777); /* уже есть — вернёт ошибку, это нормально */
+	cellFsMkdir(GOWITHME_QUEUE_DIR, 0777); /* уже есть — вернёт ошибку, это нормально */
 
-	if(cellFsOpen(GWM_STATUS_FILE,
+	if(cellFsOpen(GOWITHME_STATUS_FILE,
 	              CELL_FS_O_CREAT | CELL_FS_O_WRONLY | CELL_FS_O_TRUNC,
 	              &fd, NULL, 0) != CELL_FS_SUCCEEDED)
 		return;
 
-	cellFsWrite(fd, gwm_status_body, (uint64_t)(p - gwm_status_body), &written);
+	cellFsWrite(fd, gowithme_status_body, (uint64_t)(p - gowithme_status_body), &written);
 	cellFsClose(fd);
 }
 
-#endif /* GWM_STATUS_H */
+#endif /* GOWITHME_STATUS_H */

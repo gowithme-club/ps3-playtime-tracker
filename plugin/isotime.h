@@ -1,6 +1,6 @@
 /* Время в формате ISO 8601 — его ждёт сервер (docs/ingest-api-v1-client.md).
  *
- * Форматирование отделено от RTC намеренно: gwm_iso_format работает с обычными
+ * Форматирование отделено от RTC намеренно: gowithme_iso_format работает с обычными
  * числами и потому проверяется хостовым тестом, а тонкая обёртка над
  * cellRtcSetTick живёт отдельно и на хосте не собирается.
  *
@@ -11,8 +11,8 @@
  * снятых с консоли.
  */
 
-#ifndef GWM_ISOTIME_H
-#define GWM_ISOTIME_H
+#ifndef GOWITHME_ISOTIME_H
+#define GOWITHME_ISOTIME_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -20,16 +20,16 @@
 #include "str.h"
 
 /* "2026-07-05T18:30:00Z" + терминатор */
-#define GWM_ISO_LEN 21
+#define GOWITHME_ISO_LEN 21
 
-static void gwm_pad2(char *out, unsigned v)
+static void gowithme_pad2(char *out, unsigned v)
 {
 	out[0] = (char)('0' + (v / 10) % 10);
 	out[1] = (char)('0' + v % 10);
 }
 
 /* Часы консоли отдают UTC, поэтому суффикс всегда Z. */
-static void gwm_iso_format(char out[GWM_ISO_LEN],
+static void gowithme_iso_format(char out[GOWITHME_ISO_LEN],
                            unsigned year, unsigned month, unsigned day,
                            unsigned hour, unsigned minute, unsigned second)
 {
@@ -38,15 +38,15 @@ static void gwm_iso_format(char out[GWM_ISO_LEN],
 	out[2] = (char)('0' + (year / 10) % 10);
 	out[3] = (char)('0' + year % 10);
 	out[4] = '-';
-	gwm_pad2(out + 5, month);
+	gowithme_pad2(out + 5, month);
 	out[7] = '-';
-	gwm_pad2(out + 8, day);
+	gowithme_pad2(out + 8, day);
 	out[10] = 'T';
-	gwm_pad2(out + 11, hour);
+	gowithme_pad2(out + 11, hour);
 	out[13] = ':';
-	gwm_pad2(out + 14, minute);
+	gowithme_pad2(out + 14, minute);
 	out[16] = ':';
-	gwm_pad2(out + 17, second);
+	gowithme_pad2(out + 17, second);
 	out[19] = 'Z';
 	out[20] = 0;
 }
@@ -54,13 +54,13 @@ static void gwm_iso_format(char out[GWM_ISO_LEN],
 /* Тик RTC — микросекунды от 0001-01-01. Суток от этой даты до 1970-01-01
  * ровно 719162, отсюда и константа: 719162 * 86400 = 62135596800 секунд.
  * Проверено на настоящих трофейных метках с консоли, см. хостовый тест. */
-#define GWM_DAYS_0001_TO_1970 719162
-#define GWM_USEC_PER_SEC      1000000ULL
-#define GWM_SEC_PER_DAY       86400ULL
+#define GOWITHME_DAYS_0001_TO_1970 719162
+#define GOWITHME_USEC_PER_SEC      1000000ULL
+#define GOWITHME_SEC_PER_DAY       86400ULL
 
 /* Дней от 1970-01-01 до y-m-d в пролептическом григорианском календаре.
  * Алгоритм Хиннанта: без таблиц и без циклов по годам. */
-static int64_t gwm_days_from_civil(int64_t y, unsigned m, unsigned d)
+static int64_t gowithme_days_from_civil(int64_t y, unsigned m, unsigned d)
 {
 	y -= (m <= 2);
 
@@ -73,7 +73,7 @@ static int64_t gwm_days_from_civil(int64_t y, unsigned m, unsigned d)
 }
 
 /* Обратное преобразование, тот же алгоритм. */
-static void gwm_civil_from_days(int64_t z, int64_t *y, unsigned *m, unsigned *d)
+static void gowithme_civil_from_days(int64_t z, int64_t *y, unsigned *m, unsigned *d)
 {
 	z += 719468;
 
@@ -90,7 +90,7 @@ static void gwm_civil_from_days(int64_t z, int64_t *y, unsigned *m, unsigned *d)
 
 /* Разбирает нашу же метку. Формат фиксированный, поэтому читаем по смещениям
  * и проверяем разделители — мусор в очереди сдвигать нельзя. */
-static int gwm_iso_parse(const char *s, unsigned out[6])
+static int gowithme_iso_parse(const char *s, unsigned out[6])
 {
 	static const int pos[6] = { 0, 5, 8, 11, 14, 17 };
 	static const int wid[6] = { 4, 2, 2, 2, 2, 2 };
@@ -117,34 +117,34 @@ static int gwm_iso_parse(const char *s, unsigned out[6])
 }
 
 /* Метка → тик. Возвращает 0, если метка не разобралась. */
-static uint64_t gwm_tick_from_iso(const char *s)
+static uint64_t gowithme_tick_from_iso(const char *s)
 {
 	unsigned f[6];
 
-	if(!gwm_iso_parse(s, f)) return 0;
+	if(!gowithme_iso_parse(s, f)) return 0;
 
-	int64_t days = gwm_days_from_civil((int64_t)f[0], f[1], f[2]) +
-	               GWM_DAYS_0001_TO_1970;
+	int64_t days = gowithme_days_from_civil((int64_t)f[0], f[1], f[2]) +
+	               GOWITHME_DAYS_0001_TO_1970;
 
-	uint64_t secs = (uint64_t)days * GWM_SEC_PER_DAY +
+	uint64_t secs = (uint64_t)days * GOWITHME_SEC_PER_DAY +
 	                (uint64_t)f[3] * 3600 + (uint64_t)f[4] * 60 + f[5];
 
-	return secs * GWM_USEC_PER_SEC;
+	return secs * GOWITHME_USEC_PER_SEC;
 }
 
 /* Тик → метка, без обращения к RTC. */
-static void gwm_iso_from_tick_pure(char out[GWM_ISO_LEN], uint64_t tick)
+static void gowithme_iso_from_tick_pure(char out[GOWITHME_ISO_LEN], uint64_t tick)
 {
-	uint64_t secs = tick / GWM_USEC_PER_SEC;
-	int64_t  days = (int64_t)(secs / GWM_SEC_PER_DAY) - GWM_DAYS_0001_TO_1970;
-	unsigned rem  = (unsigned)(secs % GWM_SEC_PER_DAY);
+	uint64_t secs = tick / GOWITHME_USEC_PER_SEC;
+	int64_t  days = (int64_t)(secs / GOWITHME_SEC_PER_DAY) - GOWITHME_DAYS_0001_TO_1970;
+	unsigned rem  = (unsigned)(secs % GOWITHME_SEC_PER_DAY);
 
 	int64_t y;
 	unsigned m, d;
 
-	gwm_civil_from_days(days, &y, &m, &d);
+	gowithme_civil_from_days(days, &y, &m, &d);
 
-	gwm_iso_format(out, (unsigned)y, m, d, rem / 3600, (rem / 60) % 60, rem % 60);
+	gowithme_iso_format(out, (unsigned)y, m, d, rem / 3600, (rem / 60) % 60, rem % 60);
 }
 
 /* Сдвигает метку на месте. Ширина метки от сдвига не меняется, поэтому
@@ -154,18 +154,18 @@ static void gwm_iso_from_tick_pure(char out[GWM_ISO_LEN], uint64_t tick)
  * Метка может стоять посреди чужой строки (в JSON за ней идёт кавычка),
  * а форматтер дописывает терминатор двадцать первым байтом. Поэтому байт
  * за меткой сохраняется и возвращается на место. */
-static int gwm_iso_shift(char *iso, int64_t usec)
+static int gowithme_iso_shift(char *iso, int64_t usec)
 {
-	uint64_t tick = gwm_tick_from_iso(iso);
+	uint64_t tick = gowithme_tick_from_iso(iso);
 
 	if(!tick) return 0;
 
 	int64_t moved = (int64_t)tick + usec;
 	if(moved <= 0) return 0;
 
-	char after = iso[GWM_ISO_LEN - 1];
-	gwm_iso_from_tick_pure(iso, (uint64_t)moved);
-	iso[GWM_ISO_LEN - 1] = after;
+	char after = iso[GOWITHME_ISO_LEN - 1];
+	gowithme_iso_from_tick_pure(iso, (uint64_t)moved);
+	iso[GOWITHME_ISO_LEN - 1] = after;
 
 	return 1;
 }
@@ -178,7 +178,7 @@ static int gwm_iso_shift(char *iso, int64_t usec)
  *
  * Пользуются двое: отправка очереди (поправка часов к сырому времени,
  * upload.h) и снимок открытой сессии (обратно в сырое время, checkpoint.h). */
-static void gwm_times_shift(char *buf, size_t len, int64_t usec)
+static void gowithme_times_shift(char *buf, size_t len, int64_t usec)
 {
 	static const char *keys[2] = { "\"startedAt\":\"", "\"endedAt\":\"" };
 	static const size_t key_len[2] = { 13, 11 };
@@ -191,31 +191,31 @@ static void gwm_times_shift(char *buf, size_t len, int64_t usec)
 		{
 			size_t kl = key_len[k];
 
-			if(i + kl + GWM_ISO_LEN - 1 > len) continue;
-			if(gwm_strncmp(buf + i, keys[k], kl) != 0) continue;
+			if(i + kl + GOWITHME_ISO_LEN - 1 > len) continue;
+			if(gowithme_strncmp(buf + i, keys[k], kl) != 0) continue;
 
-			gwm_iso_shift(buf + i + kl, usec);
+			gowithme_iso_shift(buf + i + kl, usec);
 
-			i += kl + GWM_ISO_LEN - 2; /* цикл добавит ещё единицу */
+			i += kl + GOWITHME_ISO_LEN - 2; /* цикл добавит ещё единицу */
 			break;
 		}
 	}
 }
 
-#ifndef GWM_HOST_TEST
+#ifndef GOWITHME_HOST_TEST
 
 #include <cell/rtc.h>
 
 /* Сырые часы консоли. Пользоваться напрямую не надо: они могут врать на годы,
  * поправку по времени сервера добавляет clock.h. */
-static uint64_t gwm_tick_raw(void)
+static uint64_t gowithme_tick_raw(void)
 {
 	CellRtcTick t;
 	cellRtcGetCurrentTick(&t); /* UTC */
 	return t.tick;
 }
 
-static void gwm_iso_from_tick(char out[GWM_ISO_LEN], uint64_t tick)
+static void gowithme_iso_from_tick(char out[GOWITHME_ISO_LEN], uint64_t tick)
 {
 	CellRtcTick t;
 	CellRtcDateTime d;
@@ -223,9 +223,9 @@ static void gwm_iso_from_tick(char out[GWM_ISO_LEN], uint64_t tick)
 	t.tick = tick;
 	cellRtcSetTick(&d, &t);
 
-	gwm_iso_format(out, d.year, d.month, d.day, d.hour, d.minute, d.second);
+	gowithme_iso_format(out, d.year, d.month, d.day, d.hour, d.minute, d.second);
 }
 
-#endif /* GWM_HOST_TEST */
+#endif /* GOWITHME_HOST_TEST */
 
-#endif /* GWM_ISOTIME_H */
+#endif /* GOWITHME_ISOTIME_H */

@@ -9,8 +9,8 @@
  * файл очереди на HDD, а сервер идемпотентен. Подробности в docs/DEVELOPMENT.ru.md.
  */
 
-#ifndef GWM_UPLOAD_H
-#define GWM_UPLOAD_H
+#ifndef GOWITHME_UPLOAD_H
+#define GOWITHME_UPLOAD_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -20,17 +20,17 @@
 #include "queue.h"
 #include "session.h"
 
-#define GWM_PATH_SESSIONS  "/ingest/v1/sessions"
-#define GWM_PATH_HEARTBEAT "/ingest/v1/heartbeat"
+#define GOWITHME_PATH_SESSIONS  "/ingest/v1/sessions"
+#define GOWITHME_PATH_HEARTBEAT "/ingest/v1/heartbeat"
 
 /* Сколько очереди отправляем за раз. Лимиты сервера (500 сессий, 1 МБ)
  * сильно выше, но держать такой буфер в плагине незачем. */
-#define GWM_BATCH_READ 4096
-#define GWM_BATCH_BODY 5120
+#define GOWITHME_BATCH_READ 4096
+#define GOWITHME_BATCH_BODY 5120
 
-static char gwm_batch_lines[GWM_BATCH_READ];
-static char gwm_batch_body[GWM_BATCH_BODY];
-static char gwm_hb_body[GWM_RECORD_MAX];
+static char gowithme_batch_lines[GOWITHME_BATCH_READ];
+static char gowithme_batch_body[GOWITHME_BATCH_BODY];
+static char gowithme_hb_body[GOWITHME_RECORD_MAX];
 
 /* Сдвигает метки времени в прочитанном куске очереди на текущую поправку часов.
  *
@@ -40,23 +40,23 @@ static char gwm_hb_body[GWM_RECORD_MAX];
  * числе к сессиям недельной давности. Случай «часы прыгнули, пока консоль
  * стояла без сети» этим не лечится — такой информации на консоли просто нет.
  */
-static void gwm_batch_fix_times(char *buf, size_t len)
+static void gowithme_batch_fix_times(char *buf, size_t len)
 {
-	if(!gwm_clock_synced) return;
+	if(!gowithme_clock_synced) return;
 
-	gwm_times_shift(buf, len, gwm_clock_offset);
+	gowithme_times_shift(buf, len, gowithme_clock_offset);
 }
 
 /* Склеивает строки очереди в {"sessions":[...]}.
  * Возвращает число сессий в батче. */
-static int gwm_batch_build(const char *lines, size_t lines_len,
+static int gowithme_batch_build(const char *lines, size_t lines_len,
                            char *out, size_t out_size, size_t *out_len)
 {
 	char *p = out;
 	const char *end = out + out_size;
 	int count = 0;
 
-	p = gwm_lit(p, end, "{\"sessions\":[");
+	p = gowithme_lit(p, end, "{\"sessions\":[");
 
 	const char *line = lines;
 	const char *stop = lines + lines_len;
@@ -68,7 +68,7 @@ static int gwm_batch_build(const char *lines, size_t lines_len,
 
 		if(nl > line)
 		{
-			if(count) p = gwm_lit(p, end, ",");
+			if(count) p = gowithme_lit(p, end, ",");
 
 			/* Строка уже готовый JSON-объект — копируем как есть. */
 			for(const char *q = line; q < nl && p < end - 1; q++) *p++ = *q;
@@ -79,60 +79,60 @@ static int gwm_batch_build(const char *lines, size_t lines_len,
 		line = nl + 1;
 	}
 
-	p = gwm_lit(p, end, "]}");
+	p = gowithme_lit(p, end, "]}");
 	*out_len = (size_t)(p - out);
 
 	return count;
 }
 
-/* Возвращает HTTP-код или GWM_HTTP_ERR_*. 0 — отправлять было нечего. */
-static int gwm_upload_sessions(const gwm_config_t *cfg)
+/* Возвращает HTTP-код или GOWITHME_HTTP_ERR_*. 0 — отправлять было нечего. */
+static int gowithme_upload_sessions(const gowithme_config_t *cfg)
 {
 	size_t body_len = 0;
 
-	uint64_t len = gwm_queue_read(gwm_batch_lines, sizeof(gwm_batch_lines));
+	uint64_t len = gowithme_queue_read(gowithme_batch_lines, sizeof(gowithme_batch_lines));
 	if(!len) return 0;
 
 	/* В очереди сырое время консоли — поправку добавляем здесь. */
-	gwm_batch_fix_times(gwm_batch_lines, (size_t)len);
+	gowithme_batch_fix_times(gowithme_batch_lines, (size_t)len);
 
-	int count = gwm_batch_build(gwm_batch_lines, (size_t)len,
-	                            gwm_batch_body, sizeof(gwm_batch_body), &body_len);
+	int count = gowithme_batch_build(gowithme_batch_lines, (size_t)len,
+	                            gowithme_batch_body, sizeof(gowithme_batch_body), &body_len);
 	if(!count) return 0;
 
-	int code = gwm_http_post(cfg, GWM_PATH_SESSIONS, gwm_batch_body, body_len);
+	int code = gowithme_http_post(cfg, GOWITHME_PATH_SESSIONS, gowithme_batch_body, body_len);
 
-	gwm_status_sessions(code);
+	gowithme_status_sessions(code);
 
 	/* 200 — принято. 400 и 413 повторять бессмысленно: тело не станет лучше,
 	 * а вечный ретрай намертво заклинит очередь. Всё остальное (сеть, 429,
 	 * 5xx, 401) оставляем в очереди и пробуем позже. */
-	if(code == 200 || code == 400 || code == 413) gwm_queue_consume(len);
+	if(code == 200 || code == 400 || code == 413) gowithme_queue_consume(len);
 
 	return code;
 }
 
-static int gwm_send_heartbeat(const gwm_config_t *cfg, const gwm_session_t *s)
+static int gowithme_send_heartbeat(const gowithme_config_t *cfg, const gowithme_session_t *s)
 {
-	char sent_at[GWM_ISO_LEN];
-	char started_at[GWM_ISO_LEN];
+	char sent_at[GOWITHME_ISO_LEN];
+	char started_at[GOWITHME_ISO_LEN];
 	size_t len;
 
-	gwm_iso_from_tick(sent_at, gwm_tick_now());
+	gowithme_iso_from_tick(sent_at, gowithme_tick_now());
 
 	/* Сессия хранит сырой тик: поправку добавляем здесь, чтобы heartbeat
 	 * всегда уходил с самой свежей из выученных. */
-	gwm_iso_from_tick(started_at, gwm_tick_correct(s->start_tick));
+	gowithme_iso_from_tick(started_at, gowithme_tick_correct(s->start_tick));
 
-	len = gwm_build_heartbeat(gwm_hb_body, sizeof(gwm_hb_body), sent_at,
+	len = gowithme_build_heartbeat(gowithme_hb_body, sizeof(gowithme_hb_body), sent_at,
 	                          s->active, s->account, s->title_id, s->title,
 	                          started_at);
 
-	int code = gwm_http_post(cfg, GWM_PATH_HEARTBEAT, gwm_hb_body, len);
+	int code = gowithme_http_post(cfg, GOWITHME_PATH_HEARTBEAT, gowithme_hb_body, len);
 
-	gwm_status_hb(code);
+	gowithme_status_hb(code);
 
 	return code;
 }
 
-#endif /* GWM_UPLOAD_H */
+#endif /* GOWITHME_UPLOAD_H */

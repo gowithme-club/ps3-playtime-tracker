@@ -397,7 +397,7 @@ webMAN MOD, в каталоге `lib/`. Оттуда же берутся `scetoo
 Правильно так (буквально как в `wm_vsh_menu`):
 
 ```c
-int gwm_start(uint64_t arg)
+int gowithme_start(uint64_t arg)
 {
     sys_ppu_thread_create(&tid, thread, arg, -0x1d8, 0x2000, 1, "name");
     _sys_ppu_thread_exit(0);      // без этой строки консоль зависает

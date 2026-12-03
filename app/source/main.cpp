@@ -31,19 +31,19 @@
  * это здесь — в комментарии к trace() ниже. */
 #include <sys/file.h>
 
-#ifdef GWM_UDP
+#ifdef GOWITHME_UDP
 #include <net/net.h>
 #include <net/socket.h>
 #include <netinet/in.h>
 #include <sysmodule/sysmodule.h>
 #endif
 
-/* Пробник (GWM_PROBE) собирается без графики намеренно: NoRSX не включается
+/* Пробник (GOWITHME_PROBE) собирается без графики намеренно: NoRSX не включается
  * и не линкуется, поэтому из libNoRSX.a и freetype в бинарь не попадает
  * ни одного объекта — а значит и ни одного их глобального конструктора.
  * Это единственный способ проверить «доходит ли дело до main()» кодом,
  * который заведомо не может подвесить консоль. */
-#if !defined(GWM_PROBE) && !defined(GWM_UDP)
+#if !defined(GOWITHME_PROBE) && !defined(GOWITHME_UDP)
 #include <NoRSX.h>
 #endif
 
@@ -51,7 +51,7 @@
 #define LOG_PATH    "/dev_hdd0/tmp/gowithme.club/app.log"
 
 /* Обязан совпадать с APPID из app/Makefile: по нему установщик заводит
- * каталог приложения. Он же стоит в GWM_OWN_TITLE_ID плагина, чтобы тот
+ * каталог приложения. Он же стоит в GOWITHME_OWN_TITLE_ID плагина, чтобы тот
  * не считал наш экран запущенной игрой. */
 #define APP_ID      "GWMSTATS0"
 
@@ -207,7 +207,7 @@ static int code_of(const char *v)
 	return sp ? atoi(sp + 1) : 0;
 }
 
-#if !defined(GWM_PROBE) && !defined(GWM_HELLO) && !defined(GWM_UDP)
+#if !defined(GOWITHME_PROBE) && !defined(GOWITHME_HELLO) && !defined(GOWITHME_UDP)
 static u32 code_color(const char *v)
 {
 	int code = code_of(v);
@@ -217,9 +217,9 @@ static u32 code_color(const char *v)
 	if(code == 401 || code == 400 || code == 413) return COLOR_RED;
 	return COLOR_YELLOW;                  /* 429, 5xx, сетевые — само пройдёт */
 }
-#endif /* !GWM_PROBE && !GWM_HELLO */
+#endif /* !GOWITHME_PROBE && !GOWITHME_HELLO */
 
-#if defined(GWM_HELLO)
+#if defined(GOWITHME_HELLO)
 
 /* Hello world: проверка вывода как такового.
  *
@@ -268,7 +268,7 @@ int main(void)
 	return 0;
 }
 
-#elif defined(GWM_PROBE)
+#elif defined(GOWITHME_PROBE)
 
 /* Пробник записи: где и как приложению вообще можно писать.
  *
@@ -354,7 +354,7 @@ int main(void)
 	return 0;
 }
 
-#elif defined(GWM_UDP)
+#elif defined(GOWITHME_UDP)
 
 /* Пробник по сети. Единственный канал, который остался честным.
  *
@@ -604,4 +604,4 @@ int main(void)
 	return 0;
 }
 
-#endif /* GWM_PROBE */
+#endif /* GOWITHME_PROBE */
