@@ -85,7 +85,7 @@ Cell SDK 4.75 is also required. It is proprietary and not included.
 ```bash
 make toolchain     # open ps3dev toolchain into ~/ps3dev
 make test-host     # host tests, no console needed
-make sprx          # needs the Cell SDK in ~/ps3sdk/cell
+make sprx          # needs the Cell SDK in sdk/cell
 ```
 
 Build host, signing and console measurements (in Russian): [docs/DEVELOPMENT.ru.md](docs/DEVELOPMENT.ru.md).

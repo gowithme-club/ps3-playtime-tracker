@@ -316,12 +316,12 @@ vsh-функции резолвятся в рантайме по NID (см. ни
 | `PS3_SDK_Samples-475_001.zip` | `cell/samples/mk/*` — система сборки |
 
 ```bash
-unzip -q PS3_Toolchain_411-Win_420_001.zip -d ~/ps3sdk
-unzip -q PS3_SDK-475_001.zip              -d ~/ps3sdk 'cell/target/*' 'cell/host-win32/*'
-unzip -q PS3_SDK_Samples-475_001.zip      -d ~/ps3sdk 'cell/samples/mk/*'
+unzip -q PS3_Toolchain_411-Win_420_001.zip -d sdk
+unzip -q PS3_SDK-475_001.zip              -d sdk 'cell/target/*' 'cell/host-win32/*'
+unzip -q PS3_SDK_Samples-475_001.zip      -d sdk 'cell/samples/mk/*'
 ```
 
-Получается ~200 МБ в `~/ps3sdk/cell`. Без второго пакета сборка падает дважды:
+Получается ~350 МБ в `sdk/cell`; каталог `sdk/` в `.gitignore`, туда же можно положить сам установщик. Без второго пакета сборка падает дважды:
 сначала на отсутствующем `sys/prx.h`, потом на `ppu-lv2-prx-libgen`.
 
 ### Билд-хост: нужен настоящий x86

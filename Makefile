@@ -1,5 +1,5 @@
 PS3DEV        ?= $(HOME)/ps3dev
-CELL_SDK_HOST ?= $(HOME)/ps3sdk/cell
+CELL_SDK_HOST ?= $(CURDIR)/sdk/cell
 VM_PROJECT_DIR ?= $(CURDIR)
 IMAGE         := ps3-playtime-toolchain
 SDK_IMAGE     := ps3-playtime-cellsdk

@@ -86,7 +86,7 @@ Title ID, название и версию игры, откуда она зап�
 ```bash
 make toolchain     # открытый тулчейн ps3dev в ~/ps3dev
 make test-host     # тесты на компьютере, консоль не нужна
-make sprx          # нужен Cell SDK в ~/ps3sdk/cell
+make sprx          # нужен Cell SDK в sdk/cell
 ```
 
 Билд-хост, подпись и замеры на консоли: [docs/DEVELOPMENT.ru.md](docs/DEVELOPMENT.ru.md).
