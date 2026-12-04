@@ -3,7 +3,7 @@
  * Лежит рядом с самим плагином: /dev_hdd0/plugins/gowithme.club.cfg
  *
  *   token   = ...
- *   account = Player      # обязателен, если на консоли больше одного профиля
+ *   account = Player      # если имя на сервере должно отличаться от профиля
  *   popups  = true        # уведомления в XMB; false — работать молча
  *   autostart = true      # сам пропишется в autoexec.bat; false — не трогать
  *   host    = gowithme.club
