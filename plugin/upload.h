@@ -4,7 +4,8 @@
  *   - POST /ingest/v1/sessions — батч закрытых сессий из очереди;
  *   - POST /ingest/v1/heartbeat — «кто играет прямо сейчас», раз в ~60 секунд.
  *
- * Тело ответа не разбирается: по контракту достаточно кода. GET /sync и
+ * По контракту достаточно кода ответа; тело читается только у отправки
+ * сессий — ради итога за игру для уведомления (reply.h). GET /sync и
  * дозаливка по watermark не реализованы намеренно — источник истины у нас
  * файл очереди на HDD, а сервер идемпотентен. Подробности в docs/DEVELOPMENT.ru.md.
  */
@@ -20,6 +21,7 @@
 #include "queue.h"
 #include "session.h"
 #include "system.h"
+#include "reply.h"
 
 #define GOWITHME_PATH_SESSIONS  "/ingest/v1/sessions"
 #define GOWITHME_PATH_HEARTBEAT "/ingest/v1/heartbeat"
@@ -48,10 +50,16 @@ static void gowithme_batch_fix_times(char *buf, size_t len)
 	gowithme_times_shift(buf, len, gowithme_clock_offset);
 }
 
-/* Возвращает HTTP-код или GOWITHME_HTTP_ERR_*. 0 — отправлять было нечего. */
-static int gowithme_upload_sessions(const gowithme_config_t *cfg)
+/* Возвращает HTTP-код или GOWITHME_HTTP_ERR_*. 0 — отправлять было нечего.
+ *
+ * total_out, если задан, получает итог за игру из ответа сервера — сколько
+ * человек наиграл в неё всего — или 0. Итог берётся, только когда в батче
+ * была одна сессия: тогда единственная записанная строка ответа — она. */
+static int gowithme_upload_sessions(const gowithme_config_t *cfg, uint32_t *total_out)
 {
 	size_t body_len = 0;
+
+	if(total_out) *total_out = 0;
 
 	uint64_t len = gowithme_queue_read(gowithme_batch_lines, sizeof(gowithme_batch_lines));
 	if(!len) return 0;
@@ -70,9 +78,18 @@ static int gowithme_upload_sessions(const gowithme_config_t *cfg)
 		return 0;
 	}
 
-	int code = gowithme_http_post(cfg, GOWITHME_PATH_SESSIONS, gowithme_batch_body, body_len);
+	/* Прочитанные строки очереди уже в теле запроса — их буфер принимает
+	 * ответ сервера. Дальше от очереди нужна только длина прочитанного. */
+	size_t reply_len = 0;
+
+	int code = gowithme_http_exchange(cfg, GOWITHME_PATH_SESSIONS, gowithme_batch_body, body_len,
+	                             gowithme_batch_lines, sizeof(gowithme_batch_lines),
+	                             &reply_len, 1);
 
 	gowithme_status_sessions(code);
+
+	if(code == 200 && count == 1 && total_out)
+		*total_out = gowithme_reply_total(gowithme_batch_lines, reply_len);
 
 	/* 200 — принято. 400 и 413 повторять бессмысленно: тело не станет лучше,
 	 * а вечный ретрай намертво заклинит очередь. Всё остальное (сеть, 429,

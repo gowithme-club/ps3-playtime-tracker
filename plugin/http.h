@@ -42,6 +42,14 @@
  * поток надолго нельзя — он же опрашивает игру. */
 #define GOWITHME_HTTP_TIMEOUT_SEC 15
 
+/* Сколько ждём продолжения ответа, когда его начало уже пришло. Сервер после
+ * ответа закрывает соединение сам (мы просим Connection: close); если не
+ * закрыл и молчит, дольше ждать нечего. */
+#define GOWITHME_HTTP_TAIL_TIMEOUT_SEC 2
+
+/* Столько читает запрос, которому от ответа нужны только код и Date. */
+#define GOWITHME_HTTP_HEAD_READ 256
+
 /* Отрицательные коды — наши, не сервера. */
 #define GOWITHME_HTTP_ERR_SOCKET  (-1)
 #define GOWITHME_HTTP_ERR_RESOLVE (-2)
@@ -115,15 +123,32 @@ static int gowithme_parse_status(const char *resp, size_t len)
 #include "config.h"
 #include "clock.h"
 
+/* Ответ кончился: последний кусок chunked-тела — «0» и пустая строка. */
+static int gowithme_http_reply_done(const char *reply, size_t len)
+{
+	static const char tail[] = "\r\n0\r\n\r\n";
+	const size_t n = sizeof(tail) - 1;
+
+	return len >= n && gowithme_strncmp(reply + len - n, tail, n) == 0;
+}
+
 /* Отправляет тело и возвращает HTTP-код ответа либо GOWITHME_HTTP_ERR_*.
- * Тело ответа не разбирается: по контракту хватает кода, см. docs/DEVELOPMENT.ru.md. */
-static int gowithme_http_post(const gowithme_config_t *cfg, const char *path,
-                         const char *body, size_t body_len)
+ *
+ * Ответ ложится в resp (с терминатором), его длина — в *resp_len. whole == 0:
+ * читается только начало, одним recv, — код и заголовок Date; так ходят
+ * heartbeat и трофеи. whole != 0: ответ дочитывается, пока сервер не закроет
+ * соединение, не кончится тело или буфер, — отправке сессий нужно тело
+ * (reply.h). */
+static int gowithme_http_exchange(const gowithme_config_t *cfg, const char *path,
+                             const char *body, size_t body_len,
+                             char *resp, size_t resp_size, size_t *resp_len, int whole)
 {
 	struct sockaddr_in sin;
 	struct timeval tv;
 	char head[GOWITHME_HTTP_HEAD_MAX];
-	char resp[256];
+
+	*resp_len = 0;
+	resp[0] = 0;
 
 	int s = socket(AF_INET, SOCK_STREAM, 0);
 	if(s < 0) return GOWITHME_HTTP_ERR_SOCKET;
@@ -168,18 +193,58 @@ static int gowithme_http_post(const gowithme_config_t *cfg, const char *path,
 		return GOWITHME_HTTP_ERR_SEND;
 	}
 
-	int got = recv(s, resp, sizeof(resp) - 1, 0);
-	socketclose(s);
+	int got = recv(s, resp, resp_size - 1, 0);
 
-	if(got <= 0) return GOWITHME_HTTP_ERR_RECV;
+	if(got <= 0)
+	{
+		socketclose(s);
+		return GOWITHME_HTTP_ERR_RECV;
+	}
+
+	size_t total = (size_t)got;
 
 	/* Разбор заголовков идёт до терминатора, а не только по длине. */
-	resp[got] = 0;
+	resp[total] = 0;
 
-	/* Заголовок Date есть в любом ответе — по нему правим часы консоли. */
-	gowithme_clock_sync(resp, (size_t)got);
+	/* Заголовок Date есть в любом ответе — по нему правим часы консоли.
+	 * Сразу, по первому куску: дочитывание хвоста ниже может занять секунды,
+	 * а поправка сравнивает Date с часами в момент прихода ответа. */
+	gowithme_clock_sync(resp, total);
 
-	return gowithme_parse_status(resp, (size_t)got);
+	int code = gowithme_parse_status(resp, total);
+
+	if(whole)
+	{
+		tv.tv_sec = GOWITHME_HTTP_TAIL_TIMEOUT_SEC;
+		setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+
+		while(total < resp_size - 1 && !gowithme_http_reply_done(resp, total))
+		{
+			got = recv(s, resp + total, resp_size - 1 - total, 0);
+			if(got <= 0) break;
+
+			total += (size_t)got;
+		}
+
+		resp[total] = 0;
+	}
+
+	socketclose(s);
+
+	*resp_len = total;
+
+	return code;
+}
+
+/* Запрос, которому от ответа нужен только код: по контракту его хватает,
+ * см. docs/DEVELOPMENT.ru.md. */
+static int gowithme_http_post(const gowithme_config_t *cfg, const char *path,
+                         const char *body, size_t body_len)
+{
+	char resp[GOWITHME_HTTP_HEAD_READ];
+	size_t resp_len;
+
+	return gowithme_http_exchange(cfg, path, body, body_len, resp, sizeof(resp), &resp_len, 0);
 }
 
 #endif /* GOWITHME_HOST_TEST */

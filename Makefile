@@ -43,6 +43,8 @@ test-host:
 	@/tmp/gowithme_checkpoint_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_system_test tests/system_test.c
 	@/tmp/gowithme_system_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_reply_test tests/reply_test.c
+	@/tmp/gowithme_reply_test
 
 # Стенд для сборки плагина: x86_64-виртуалка с wine и Cell SDK.
 vm:

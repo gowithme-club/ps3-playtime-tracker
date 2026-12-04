@@ -253,7 +253,7 @@ static void gowithme_thread(uint64_t arg)
 	 * очередь здесь: после heartbeat, чтобы поправка часов уже была, и до
 	 * цикла, где первый же снимок нового запуска её затёр бы. */
 	if(gowithme_checkpoint_recover() && net_ready && gowithme_running)
-		gowithme_upload_sessions(&cfg);
+		gowithme_upload_sessions(&cfg, NULL);
 
 	uint32_t polls_since_hb = 0;
 	uint32_t polls_since_cfg = 0;
@@ -275,11 +275,13 @@ static void gowithme_thread(uint64_t arg)
 		if(gowithme_session_update(&session, &game, playing, cfg.account))
 		{
 			int code = 0;
+			uint32_t total = 0;
 
 			if(net_ready && gowithme_running)
 			{
-				/* Закрытая сессия уже в очереди — отправляем сразу. */
-				code = gowithme_upload_sessions(&cfg);
+				/* Закрытая сессия уже в очереди — отправляем сразу. Ответ
+				 * приносит итог за игру для уведомления. */
+				code = gowithme_upload_sessions(&cfg, &total);
 
 				/* И сразу же heartbeat: иначе дашборд узнает о смене игры
 				 * только через минуту. Приём из Switch-клиента. */
@@ -304,7 +306,7 @@ static void gowithme_thread(uint64_t arg)
 			{
 				gowithme_msg_session(gowithme_notify_msg, sizeof(gowithme_notify_msg),
 				                gowithme_last_closed.title, gowithme_last_closed.seconds,
-				                0, net_ready, code);
+				                total, net_ready, code);
 				gowithme_notify_pending = 1;
 
 				gowithme_last_closed.valid = 0;
@@ -318,7 +320,7 @@ static void gowithme_thread(uint64_t arg)
 			gowithme_autostart_try(gowithme_send_heartbeat(&cfg, &session), &cfg);
 
 			/* Очередь могла не уехать раньше из-за сети — пробуем снова. */
-			if(gowithme_queue_size()) gowithme_upload_sessions(&cfg);
+			if(gowithme_queue_size()) gowithme_upload_sessions(&cfg, NULL);
 
 			polls_since_hb = 0;
 		}
