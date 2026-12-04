@@ -67,10 +67,11 @@ No. The PS3 keeps no playtime history, so only games played with the plugin
 running are counted.
 
 **What does it send?**
-The game's title ID, name and version, where it was launched from, session
-length, unlocked trophies, the console profile name, and the firmware and plugin
-versions. The console is identified by a salted hash; the PSID and IDPS never
-leave it. Without a token in `gwm.cfg` it sends nothing.
+The game's title ID and name, when each session started and ended and how long
+it lasted, unlocked trophies with their times, the console profile name, and
+the firmware, HEN or Cobra version and the plugin version. The console is
+identified by its token alone: no console ID, PSID or IDPS is read or sent.
+Without a token in `gwm.cfg` it sends nothing.
 
 **How do I remove it?**
 Delete `gwm.sprx` and `gwm.cfg` from `/dev_hdd0/plugins/` and the `gwm.sprx`
