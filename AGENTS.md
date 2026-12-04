@@ -6,9 +6,11 @@ Canonical instructions for any agent working in this repository. `CLAUDE.md` onl
 
 A resident VSH plugin for a jailbroken PS3 (CFW / PS3HEN): `gowithme.club.sprx` (built as `plugin/gowithme_club.sprx`), loaded into `vsh.self` at boot, which detects the running game and pushes play activity to the gowithme.club server. PS3 unloads homebrew applications when a game starts, so a plugin inside `vsh.self` is the only shape that can keep running — that constraint is the reason for most of what follows.
 
-Alongside it, `app/` is an ordinary homebrew status screen (PSL1GHT, packaged as a PKG) that renders the plugin's status file on the TV.
+People install it through `installer/`: a PKG with an ordinary program (title id `GOWITHME0`) that copies the plugin into `/dev_hdd0/plugins`, starts it without a reboot through the Cobra/HEN loader (syscall 8), links the console with a six-digit code (`/ingest/v1/pair`), adds the `autoexec.bat` line, and later shows whether the plugin runs, links the console again or removes the plugin. An install from before 1.1.0 is stopped and moved over by the same program (`installer/app/loader.c`, `plugin/migrate.h`).
 
-`plugin/version.h` (`GOWITHME_VERSION`) is the single place the version lives; the Makefile reads it from there and names signed builds `dist/gowithme.club-<version>.sprx`; a release attaches it as `gowithme.club.sprx`. Bump it whenever on-console behaviour changes — rolling back costs a console reboot, which is why every working build is kept.
+`app/` is an older status screen built with PSL1GHT; it never gets to `main()` on a console, and the installer has replaced it.
+
+`plugin/version.h` (`GOWITHME_VERSION`) is the single place the version lives; the Makefile reads it from there and names signed builds `dist/gowithme.club-<version>.sprx` and the installer `dist/gowithme.club-<version>.pkg`; a release attaches only the installer, as `gowithme.club.pkg`, which is what the site's download button serves. Bump it whenever on-console behaviour changes — rolling back costs a console reboot, which is why every working build is kept.
 
 ## Sibling repositories
 
@@ -20,28 +22,31 @@ This plugin is one client of a server that owns all the domain logic — dedup, 
 
 ## Documents and language
 
-`README.md` (English) and `README.ru.md` are the short public pages for people installing the plugin — keep them in step with each other and with the site's setup guide. `docs/DEVELOPMENT.ru.md` is in Russian and is where the reasoning lives — what was measured on the console, what was rejected and why. Read the relevant section before changing behaviour it describes, and update it in the same commit. `CHANGELOG.md` records what changed in each version, not how it was tested; `docs/INSTALL.md` is the install procedure. Code comments in this repository are Russian; commit messages are English.
+`README.md` (English) and `README.ru.md` are the short public pages for people installing the plugin — keep them in step with each other and with the site's setup guide. `docs/DEVELOPMENT.ru.md` is in Russian and is where the reasoning lives — what was measured on the console, what was rejected and why. Read the relevant section before changing behaviour it describes, and update it in the same commit. `CHANGELOG.md` records what changed in each version, not how it was tested; `docs/TROUBLESHOOTING.md` explains what a player sees when something fails. Code comments in this repository are Russian; commit messages are English.
 
 ## Build
 
-Two toolchains, because one is not enough:
+Both the plugin and the installer are built with the **Cell SDK** (proprietary, expected at `sdk/cell`, which git ignores). PSL1GHT cannot produce a PRX at all: no `-mprx`, no `ecrti.o`/`ecrtn.o`, no vsh export stubs. The table in `docs/DEVELOPMENT.ru.md` settles this; do not re-open it. A PSL1GHT program does not reach `main()` on PS3HEN either, while a Cell SDK one signed the way `installer/build.sh` signs it starts, so the installer stays on the SDK too.
 
-- **PSL1GHT / ps3dev** (open, native on macOS arm64) — the installer PKG and the `app/` status screen. `make toolchain` installs it into `~/ps3dev` from ps3dev nightlies; `make tools-check` prints what landed and what is missing. `make -C app pkg` builds the app.
-- **Cell SDK** (proprietary, expected at `sdk/cell`, which git ignores) — the plugin itself. PSL1GHT cannot produce a PRX at all: no `-mprx`, no `ecrti.o`/`ecrtn.o`, no vsh export stubs. The table in `docs/DEVELOPMENT.ru.md` settles this; do not re-open it.
+The open **PSL1GHT / ps3dev** toolchain (`make toolchain`, `make tools-check`) builds only the old `app/` status screen.
 
 The SDK's host binaries exist only as win32 PE32 executables with relocations stripped, so they must load at `ImageBase=0x400000`. Under user-mode emulation (Rosetta, qemu-user) that address is taken and wine dies with `c0000018`. A real x86_64 VM is the fix:
 
 ```bash
 make vm      # colima x86_64 VM with wine + SDK (first run is slow)
-make sprx    # compile in the VM, sign on the host, copy to dist/
 make signing-tools   # scetool built from source into vendor/
+make sprx    # compile in the VM, sign on the host, copy to dist/
+make pkg     # sprx, then the installer around it: installer/build.sh
+make preview FONTS=<dev_flash/data/font>   # the installer's screens as PPM, no console
 ```
+
+`installer/build.sh` also refuses to package a program or plugin that carries paths from the build machine, the user name, an IP address or the old `gwm` name outside the migration paths.
 
 `vendor/` holds scetool and console keys pulled by script and is gitignored — never commit it. There is no CI and there cannot be one: the SDK is proprietary. Release PKGs are built by the maintainer.
 
 ## Tests
 
-`make test-host` compiles `tests/*.c` with plain `cc` and runs them on the workstation — game detect, record and batch building, HTTP, clock, trophy parsing, trophy cache, offline time, XMB message texts in both languages and their line widths, `gowithme.club.cfg` parsing and which re-read replaces the config in use, autostart line building, open-session snapshot parsing, firmware and payload names, the game total in the server's reply, the anonymous console identifier and the SHA-256 under it. This is the only check that exists without a console, so when a bug is reproducible in pure logic, add a host test for it instead of spending a console run.
+`make test-host` compiles `tests/*.c` with plain `cc` and runs them on the workstation — game detect, record and batch building, HTTP, clock, trophy parsing, trophy cache, offline time, XMB message texts in both languages and their line widths, `gowithme.club.cfg` parsing and which re-read replaces the config in use, autostart line building and removal, open-session snapshot parsing, firmware and payload names, the game total in the server's reply, the anonymous console identifier and the SHA-256 under it. This is the only check that exists without a console, so when a bug is reproducible in pure logic, add a host test for it instead of spending a console run.
 
 `tools/mock_ingest.py` is a stub server implementing the client contract; it answers `200` and prints every request. Point `gowithme.club.cfg` at the workstation's IP and port to see exactly what the console sends.
 
@@ -49,7 +54,9 @@ make signing-tools   # scetool built from source into vendor/
 
 Verified hardware is 4.92 HFW with PS3HEN 3.5.0.
 
-**Never put a new build into `boot_plugins.txt` first.** The plugin runs inside `vsh.self`, so a crash is a wedged XMB — and FTP is served by webMAN, which lives there too, leaving no way in. Load it temporarily through webMAN instead (`loadprx.ps3` / `unloadprx.ps3`, see `docs/INSTALL.md`); the rollback is a power cycle.
+**Never put a new build into `boot_plugins.txt` first.** The plugin runs inside `vsh.self`, so a crash is a wedged XMB — and FTP is served by webMAN, which lives there too, leaving no way in. Load it temporarily through webMAN instead (`http://<console-ip>/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx`, `unloadprx.ps3` to unload) on a settled XMB; the rollback is a power cycle.
+
+The installer is an ordinary program and cannot hang the XMB. It runs in RPCS3, but RPCS3 implements neither syscall 8 nor 387, so starting the plugin and reading the firmware work only on a console; RPCS3's "Empty /dev_hdd0/tmp/" option wipes the plugin's queue at every boot.
 
 What the plugin leaves on the console:
 
@@ -58,7 +65,7 @@ What the plugin leaves on the console:
 - `/dev_hdd0/tmp/gowithme.club/open.jsonl` — the open session as a ready queue line, rewritten every cycle and removed on a normal close. Found at load, it means the console was switched off mid-game, and it goes to the queue ending at the last snapshot (`plugin/checkpoint.h`).
 - `/dev_hdd0/tmp/gowithme.club/app.log` — the status app's own log (the app has no stdout and no debugger).
 - `/dev_hdd0/plugins/gowithme.club.cfg` — token, optional explicit `account`, `popups`, `autostart`, host and port. Never commit a real token; the file is gitignored.
-- `/dev_hdd0/autoexec.bat` — **not the plugin's file.** It appends its own `loadprx` line there after the first `200`, so the install procedure no longer asks anyone to edit a system file by hand (`plugin/autostart.h`). Other plugins live in that file: append, never replace, do nothing if the line is already there, and leave a file too large for the buffer alone. `autostart = false` opts out — and is what stops the line coming back when someone removed it by hand after a crash.
+- `/dev_hdd0/autoexec.bat` — **not the plugin's file.** The installer appends the plugin's `loadprx` line when the console is linked, and the plugin itself does so after its first `200`; removal in the installer takes out that line and the waits it put before it (`plugin/autostart.h`). Other plugins live in that file: append, never replace, do nothing if the line is already there, and leave a file too large for the buffer alone. `autostart = false` opts out — and is what stops the line coming back when someone removed it by hand after a crash.
 
 ## Invariants that cost a console hang to learn
 
@@ -86,4 +93,4 @@ Commits land straight on `main`; the history has no merge commits.
 
 The product is **gowithme.club**: lowercase, never shortened to "gowithme"; `GWM` names only the friends' group. The descriptor, the slogan and how to write them live in the server repository, in [`src/public/brand.js`](https://github.com/gowithme-club/server/blob/main/src/public/brand.js) and [DESIGN.md, "Голос"](https://github.com/gowithme-club/server/blob/main/DESIGN.md#голос), with [the list of every text shown outside the site](https://github.com/gowithme-club/server/blob/main/DESIGN.md#тексты-вне-сайта). Reuse that wording rather than writing a variant; when a text listed there changes here, update the list.
 
-On the console everything is `gowithme.club` too: the plugin file, its config and folder, the notifications, the XMB title in `app/Makefile`, the status screen's heading in `app/source/main.cpp`, the icon in `app/icon0.svg`. Up to 1.0.x they were `gwm.sprx`, `gwm.cfg` and `/dev_hdd0/tmp/gwm`; `plugin/migrate.h` and the legacy line in `plugin/autostart.h` move an older install over, and go once no PS3 on the server reports a version below 1.1.0. Only the status app's `APPID` `GWMSTATS0` stays: a new title id would install a second app beside the old one.
+On the console everything is `gowithme.club` too: the plugin file, its config and folder, the notifications, the installer's XMB title and screens (`installer/build.sh`, `installer/app/screens.c`), the XMB title in `app/Makefile`, the status screen's heading in `app/source/main.cpp`, the icon in `app/icon0.svg`. Up to 1.0.x they were `gwm.sprx`, `gwm.cfg` and `/dev_hdd0/tmp/gwm`; `plugin/migrate.h` and the legacy line in `plugin/autostart.h` move an older install over, and go once no PS3 on the server reports a version below 1.1.0. Only the status app's `APPID` `GWMSTATS0` stays: a new title id would install a second app beside the old one.
