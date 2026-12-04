@@ -12,11 +12,13 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# PS3 Playtime Tracker
+# PS3 playtime tracker
 
-An open-source VSH plugin that tracks playtime, play sessions and trophies on a
-PS3 with PS3HEN or custom firmware and syncs them to your
-[gowithme.club](https://gowithme.club) profile. No PSN account needed.
+An open-source homebrew playtime tracker for a PS3 with PS3HEN or custom
+firmware. It records play time, play sessions, hours played and trophies and
+syncs them to your [gowithme.club](https://gowithme.club) profile. No PSN
+account needed. One installer package sets it up and links the console by a QR
+code.
 
 **Requires:** a PS3 on CFW, or on HFW with PS3HEN, with webMAN installed, and a free gowithme.club account.<br>
 **Tested on:** 4.92 HFW with PS3HEN 3.5.0.
@@ -68,6 +70,10 @@ shows. Sessions, hours and trophies then show up on your profile.
 
 **Do I need a PSN account?**
 No. Trophies are read from the profile on the console.
+
+**Does it sync trophies to PSN?**
+No. It reads trophies from the profile on the console and sends them to
+gowithme.club, not to PSN.
 
 **Does it work with PS3HEN?**
 Yes. It was tested on 4.92 HFW with PS3HEN 3.5.0. CFW works the same way.
