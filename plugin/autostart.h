@@ -162,6 +162,48 @@ static size_t gowithme_autostart_build(char *out, size_t out_size,
 	return (size_t)(p - out);
 }
 
+/* Строка без перевода строки равна text. */
+static int gowithme_line_is(const char *line, size_t len, const char *text)
+{
+	while(len && (line[len - 1] == '\n' || line[len - 1] == '\r')) len--;
+	return len == gowithme_strlen(text) && gowithme_strncmp(line, text, len) == 0;
+}
+
+/* Обратное gowithme_autostart_build: файл без нашей строки и без ожидания,
+ * которое та поставила прямо перед ней («wait 3» или «wait xmb» с
+ * «wait 5»). Чужие строки копируются как были. Строки только выпадают,
+ * поэтому out не меньше existing. Возвращает длину. Нужно только установщику. */
+static __attribute__((unused)) size_t gowithme_autostart_strip(char *out, const char *existing, size_t existing_len)
+{
+	size_t n = 0, i = 0;
+	long last = -1, before = -1;       /* начала двух последних строк в out */
+
+	while(i < existing_len)
+	{
+		size_t start = i;
+		while(i < existing_len && existing[i] != '\n') i++;
+		if(i < existing_len) i++;
+
+		const char *line = existing + start;
+		size_t len = i - start;
+
+		if(gowithme_has_substr(line, len, GOWITHME_PLUGIN_PATH))
+		{
+			if(last >= 0 && gowithme_line_is(out + last, n - last, "wait 3")) n = last;
+			else if(before >= 0 && gowithme_line_is(out + last, n - last, "wait 5") &&
+			        gowithme_line_is(out + before, last - before, "wait xmb")) n = before;
+			last = before = -1;
+			continue;
+		}
+
+		before = last;
+		last = (long)n;
+		for(size_t k = 0; k < len; k++) out[n++] = line[k];
+	}
+
+	return n;
+}
+
 #ifndef GOWITHME_HOST_TEST
 
 #include <cell/cell_fs.h>

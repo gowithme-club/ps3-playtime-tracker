@@ -35,6 +35,12 @@ static const char *build(char *out, size_t size, const char *existing)
 	return out;
 }
 
+static const char *strip(char *out, const char *existing)
+{
+	out[gowithme_autostart_strip(out, existing, strlen(existing))] = 0;
+	return out;
+}
+
 int main(void)
 {
 	char buf[GOWITHME_AUTOEXEC_MAX];
@@ -109,6 +115,38 @@ int main(void)
 	check("последняя строка без перевода строки",
 	      build(buf, sizeof(buf), "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx"),
 	      "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx");
+
+	printf("удаление:\n");
+
+	{
+		/* Удаление возвращает файл ровно к тому, что было до нас. */
+		const char *before[] = {
+			"wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n",
+			"/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n",
+			"wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx",
+			"wait 3\r\nwait xmb\r\n/mount_ps3/dev_hdd0/PS3ISO/Some.iso\r\n",
+		};
+		char after[GOWITHME_AUTOEXEC_MAX];
+
+		for(size_t k = 0; k < sizeof(before) / sizeof(before[0]); k++)
+		{
+			strip(after, build(buf, sizeof(buf), before[k]));
+
+			/* Без последнего перевода строки мы добавили свой — он остаётся. */
+			char want[256];
+			snprintf(want, sizeof(want), "%s%s", before[k],
+			         before[k][strlen(before[k]) - 1] == '\n' ? "" : "\r\n");
+			check("добавили и убрали — файл как был", after, want);
+		}
+	}
+
+	check("свой файл — пустой",
+	      strip(buf, "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n"),
+	      "");
+
+	check("чужое ожидание перед нашей строкой остаётся",
+	      strip(buf, "wait 4\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n"),
+	      "wait 4\r\n");
 
 	printf("границы:\n");
 

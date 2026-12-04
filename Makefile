@@ -15,7 +15,7 @@ DOCKER_SDK := docker run --rm \
 	-v $(CELL_SDK_HOST):/opt/cell-win:ro \
 	$(SDK_IMAGE)
 
-.PHONY: toolchain tools-check docker-toolchain docker-shell sdk-image sdk-check sprx sdk-shell test-host vm vm-shell signing-tools
+.PHONY: toolchain tools-check docker-toolchain docker-shell sdk-image sdk-check sprx pkg preview sdk-shell test-host vm vm-shell signing-tools
 
 # Тесты, которые не требуют ни PS3, ни Cell SDK — гоняются нативно на хосте.
 test-host:
@@ -82,6 +82,22 @@ sprx:
 
 vm-shell:
 	colima ssh --profile x86
+
+# Установщик с плагином внутри: dist/gowithme.club-<версия>.pkg. Собирается
+# в той же виртуалке, подписывается тем же scetool (installer/build.sh).
+pkg: sprx
+	installer/build.sh
+
+# Экраны установщика на компьютере, без консоли: PPM-снимки на обоих языках
+# в dist/preview. FONTS — каталог dev_flash/data/font с консоли или из RPCS3:
+#   make preview FONTS=<каталог>
+preview:
+	@test -n "$(FONTS)" || { echo "укажи шрифты прошивки: make preview FONTS=<dev_flash/data/font>"; exit 1; }
+	@mkdir -p dist/preview
+	@cc -std=gnu99 -O2 -Wall -Wno-unused-function -Iinstaller/third_party -Iinstaller/app \
+		installer/app/preview.c installer/app/canvas.c installer/app/screens.c \
+		installer/third_party/qrcodegen.c -lm -o dist/preview/preview
+	dist/preview/preview "$(FONTS)" installer/assets dist/preview
 
 # Образ с Cell SDK под wine — для тех, у кого настоящий x86_64 Linux.
 # На Apple Silicon не работает, см. docs/DEVELOPMENT.ru.md.
