@@ -77,20 +77,54 @@ int main(void)
 	printf("heartbeat:\n");
 
 	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 1, "SamplePlayer",
-	                    "BLES01138", "Demon's Souls", "2026-07-05T17:58:11Z", "4.92", "PS3HEN 3.5");
+	                    "BLES01138", "Demon's Souls", "2026-07-05T17:58:11Z", "4.92", "PS3HEN 3.5", "");
 	check("в игре", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[{\"account\":\"SamplePlayer\","
 	      "\"titleId\":\"BLES01138\",\"titleName\":\"Demon's Souls\",\"platform\":\"ps3\","
 	      "\"startedAt\":\"2026-07-05T17:58:11Z\"}],"
 	      "\"system\":{\"firmware\":\"4.92\",\"cfw\":\"PS3HEN 3.5\"}}");
 
-	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "", "4.92", "");
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "", "4.92", "", "");
 	check("никто не играет, пейлоад не прочитан", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[],\"system\":{\"firmware\":\"4.92\"}}");
 
-	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "", "", "");
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "", "", "", "");
 	check("ничего не прочитано — без system", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[]}");
+
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "",
+	                    "4.92", "PS3HEN 3.5.0", "af4d54b7f8800d998d404dd27bd1a21d");
+	check("идентификатор консоли — на уровне тела", buf,
+	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[],"
+	      "\"system\":{\"firmware\":\"4.92\",\"cfw\":\"PS3HEN 3.5.0\"},"
+	      "\"consoleId\":\"af4d54b7f8800d998d404dd27bd1a21d\"}");
+
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "",
+	                    "", "", "af4d54b7f8800d998d404dd27bd1a21d");
+	check("идентификатор без system", buf,
+	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[],"
+	      "\"consoleId\":\"af4d54b7f8800d998d404dd27bd1a21d\"}");
+
+	/* Худший случай по длине: имя профиля и название игры во всю длину поля
+	 * и целиком из управляющих символов, каждый из которых в JSON занимает
+	 * шесть байт. Тело обязано закрыться — обрезанное сервер отвергнет. */
+	{
+		static const char tail[] = ",\"consoleId\":\"af4d54b7f8800d998d404dd27bd1a21d\"}";
+		char hb[GOWITHME_HEARTBEAT_MAX];
+		char name[64];
+
+		memset(name, 0x01, sizeof(name) - 1);
+		name[sizeof(name) - 1] = 0;
+
+		size_t n = gowithme_build_heartbeat(hb, sizeof(hb), "2026-07-05T18:30:05Z", 1, name,
+		                               "BLES01138", name, "2026-07-05T17:58:11Z",
+		                               "4.92000", "PS3HEN 15.15.15 +++++++",
+		                               "af4d54b7f8800d998d404dd27bd1a21d");
+
+		if(n > sizeof(tail) - 1 && strcmp(hb + n - (sizeof(tail) - 1), tail) == 0)
+			printf("  ok   самое длинное тело закрыто (%zu из %zu байт)\n", n, sizeof(hb));
+		else { printf("  FAIL самое длинное тело обрезано: n=%zu\n", n); failures++; }
+	}
 
 	printf("батч из очереди:\n");
 	{

@@ -41,7 +41,7 @@ make signing-tools   # scetool built from source into vendor/
 
 ## Tests
 
-`make test-host` compiles `tests/*.c` with plain `cc` and runs them on the workstation — game detect, record and batch building, HTTP, clock, trophy parsing, trophy cache, offline time, XMB message texts in both languages and their line widths, `gowithme.club.cfg` parsing, autostart line building, open-session snapshot parsing, firmware and payload names, the game total in the server's reply. This is the only check that exists without a console, so when a bug is reproducible in pure logic, add a host test for it instead of spending a console run.
+`make test-host` compiles `tests/*.c` with plain `cc` and runs them on the workstation — game detect, record and batch building, HTTP, clock, trophy parsing, trophy cache, offline time, XMB message texts in both languages and their line widths, `gowithme.club.cfg` parsing and which re-read replaces the config in use, autostart line building, open-session snapshot parsing, firmware and payload names, the game total in the server's reply, the anonymous console identifier and the SHA-256 under it. This is the only check that exists without a console, so when a bug is reproducible in pure logic, add a host test for it instead of spending a console run.
 
 `tools/mock_ingest.py` is a stub server implementing the client contract; it answers `200` and prints every request. Point `gowithme.club.cfg` at the workstation's IP and port to see exactly what the console sends.
 

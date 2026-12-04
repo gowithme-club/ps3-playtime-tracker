@@ -136,6 +136,40 @@ int main(void)
 	check_str("пробелы и CRLF", c.token, "t");
 	check_str("профиль", c.account, "SamplePlayer");
 
+	/* Файл перечитывается каждым циклом опроса; рабочий конфиг меняет только
+	 * другой токен. */
+	printf("конфиг сменился на ходу:\n");
+	{
+		gowithme_config_t held, fresh;
+
+		parse(&held, "");
+		parse(&fresh, "token = first\naccount = SamplePlayer\npopups = false\n");
+		check_int("токен появился — перенят", gowithme_cfg_adopt(&held, &fresh), 1);
+		check_str("токен", held.token, "first");
+		check_str("профиль", held.account, "SamplePlayer");
+		check_int("уведомления", held.popups, 0);
+		check_int("конфиг с токеном", held.valid, 1);
+
+		parse(&fresh, "token = first\npopups = true\n");
+		check_int("тот же токен — ничего не меняется", gowithme_cfg_adopt(&held, &fresh), 0);
+		check_int("уведомления прежние", held.popups, 0);
+
+		/* Файл стёрли или как раз переписывают: прочитано без токена. */
+		parse(&fresh, "");
+		check_int("пустой файл — ничего не меняется", gowithme_cfg_adopt(&held, &fresh), 0);
+		check_str("токен прежний", held.token, "first");
+		check_str("профиль прежний", held.account, "SamplePlayer");
+
+		parse(&fresh, "token = second\nhost = 192.168.1.2\nport = 8081\nautostart = false\n");
+		check_int("другой токен — перенят", gowithme_cfg_adopt(&held, &fresh), 1);
+		check_str("новый токен", held.token, "second");
+		check_str("профиль из нового файла, а не прежний", held.account, "");
+		check_str("хост", held.host, "192.168.1.2");
+		check_int("порт", held.port, 8081);
+		check_int("уведомления из нового файла", held.popups, 1);
+		check_int("самопропись", held.autostart, 0);
+	}
+
 	if(failures) { printf("провалено: %d\n", failures); return 1; }
 	printf("все проверки прошли\n");
 	return 0;

@@ -130,6 +130,32 @@ static void gowithme_cfg_line(gowithme_config_t *c, char *line)
 	}
 }
 
+/* Перенимает конфиг, только что прочитанный из файла, если в нём другой
+ * токен. Возвращает 1, если перенял.
+ *
+ * Файл перечитывается каждым циклом опроса (main.c): токен вписывают уже
+ * после загрузки плагина, а новая привязка заменяет его другим. Прочитанное
+ * без токена — файла нет, он пуст, его как раз переписывают — рабочий конфиг
+ * не трогает. Тот же токен тоже ничего не меняет: по нему и видно, что файл
+ * прежний.
+ *
+ * Поля копируются по одному: присваивание структуры целиком компилятор
+ * превращает в memcpy, а libc в плагин не линкуется. */
+static int gowithme_cfg_adopt(gowithme_config_t *held, const gowithme_config_t *fresh)
+{
+	if(!fresh->token[0] || gowithme_strcmp(fresh->token, held->token) == 0) return 0;
+
+	gowithme_copy_str(held->token, sizeof(held->token), fresh->token);
+	gowithme_copy_str(held->account, sizeof(held->account), fresh->account);
+	gowithme_copy_str(held->host, sizeof(held->host), fresh->host);
+	held->port = fresh->port;
+	held->popups = fresh->popups;
+	held->autostart = fresh->autostart;
+	held->valid = 1;
+
+	return 1;
+}
+
 #ifndef GOWITHME_HOST_TEST
 
 #include <cell/cell_fs.h>
@@ -167,6 +193,16 @@ static int gowithme_config_load(gowithme_config_t *c)
 
 	c->valid = (c->token[0] != 0);
 	return c->valid;
+}
+
+/* Перечитывает файл и перенимает его, если токен в нём другой. */
+static int gowithme_config_refresh(gowithme_config_t *held)
+{
+	gowithme_config_t fresh;
+
+	gowithme_config_load(&fresh);
+
+	return gowithme_cfg_adopt(held, &fresh);
 }
 
 #endif /* GOWITHME_HOST_TEST */

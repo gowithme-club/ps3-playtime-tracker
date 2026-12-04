@@ -76,10 +76,10 @@ running are counted.
 
 **What does it send?**
 The game's title ID and name, when each session started and ended and how long
-it lasted, unlocked trophies with their times, the console profile name, and
-the firmware, HEN or Cobra version and the plugin version. The console is
-identified by its token alone: no console ID, PSID or IDPS is read or sent.
-Without a token in `gwm.cfg` it sends nothing.
+it lasted, unlocked trophies with their times, the console profile name, the
+firmware, HEN or Cobra version, the plugin version and an anonymous console
+identifier, a hash of its PSID. The PSID itself is never sent, and the IDPS is
+not read. Without a token in `gwm.cfg` it sends nothing.
 
 **How do I remove it?**
 Delete `gwm.sprx` and `gwm.cfg` from `/dev_hdd0/plugins/` and the `gwm.sprx`
