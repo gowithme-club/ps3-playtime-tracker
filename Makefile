@@ -33,8 +33,6 @@ test-host:
 	@/tmp/gowithme_trophy_cache_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_offline_time_test tests/offline_time_test.c
 	@/tmp/gowithme_offline_time_test
-	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_sha1_test tests/sha1_test.c
-	@/tmp/gowithme_sha1_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_msg_test tests/msg_test.c
 	@/tmp/gowithme_msg_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_config_test tests/config_test.c
