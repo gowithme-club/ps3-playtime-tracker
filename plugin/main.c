@@ -51,9 +51,6 @@ int gowithme_stop(void);
 /* Heartbeat раз в 60 секунд, как просит документ сервера. */
 #define GOWITHME_HEARTBEAT_POLLS 6
 
-/* Перечитываем конфиг раз в 5 минут, пока его нет. */
-#define GOWITHME_CONFIG_RECHECK_POLLS 30
-
 /* В заголовках SDK такой константы нет, vsh_menu определяет её у себя. */
 #define GOWITHME_THREAD_NONE ((sys_ppu_thread_t)-1)
 
@@ -170,6 +167,25 @@ static void gowithme_autostart_try(int code, const gowithme_config_t *cfg)
 	gowithme_autostart_pending = 0;
 }
 
+/* Первый запрос с токеном — на старте и когда токен появился или сменился на
+ * ходу. Его ответ приносит поправку часов. Удачу не показываем: о ней уже
+ * сказало уведомление перед запросом. Отказ показываем словами — с ним
+ * человек пойдёт в настройки или в поддержку. */
+static void gowithme_first_heartbeat(const gowithme_config_t *cfg, const gowithme_session_t *session)
+{
+	int code = gowithme_send_heartbeat(cfg, session);
+
+	gowithme_autostart_try(code, cfg);
+
+	if(code != 200)
+	{
+		char msg[GOWITHME_MSG_MAX];
+
+		gowithme_msg_offline(msg, sizeof(msg), code);
+		show_msg(msg);
+	}
+}
+
 static void gowithme_thread(uint64_t arg)
 {
 	(void)arg;
@@ -207,6 +223,9 @@ static void gowithme_thread(uint64_t arg)
 	/* Прошивка и пейлоад — для скобок у консоли на сайте (system.h). */
 	gowithme_system_read();
 
+	/* Анонимный идентификатор консоли — для heartbeat (console_id.h). */
+	gowithme_console_id_read();
+
 	int net_ready = gowithme_config_load(&cfg);
 	gowithme_popups = cfg.popups;
 
@@ -232,21 +251,7 @@ static void gowithme_thread(uint64_t arg)
 	/* Синхронизируем часы до входа в цикл: иначе сессия, закрывшаяся в первые
 	 * полминуты, уедет с некорректированными метками. Ответ на этот запрос
 	 * и приносит поправку. */
-	if(net_ready)
-	{
-		int code = gowithme_send_heartbeat(&cfg, &session);
-		gowithme_autostart_try(code, &cfg);
-
-		/* Удачу не показываем — о ней сказало «loaded». Отказ показываем
-		 * словами: с ним человек пойдёт в настройки или в поддержку. */
-		if(code != 200)
-		{
-			char msg[GOWITHME_MSG_MAX];
-
-			gowithme_msg_offline(msg, sizeof(msg), code);
-			show_msg(msg);
-		}
-	}
+	if(net_ready) gowithme_first_heartbeat(&cfg, &session);
 
 	/* Прошлый запуск мог кончиться посреди игры — консоль выключили, не
 	 * выходя в XMB. Его сессия лежит снимком (checkpoint.h) и уходит в
@@ -256,7 +261,6 @@ static void gowithme_thread(uint64_t arg)
 		gowithme_upload_sessions(&cfg, NULL, NULL);
 
 	uint32_t polls_since_hb = 0;
-	uint32_t polls_since_cfg = 0;
 
 	while(gowithme_running)
 	{
@@ -351,16 +355,21 @@ static void gowithme_thread(uint64_t arg)
 		 * очередь копится и офлайн. */
 		gowithme_session_checkpoint(&session);
 
-		/* Конфиг мог появиться уже после загрузки плагина: перечитываем,
-		 * чтобы не требовать перезагрузки консоли ради вписанного токена. */
-		if(!net_ready && ++polls_since_cfg >= GOWITHME_CONFIG_RECHECK_POLLS)
+		/* Конфиг перечитывается каждым циклом: токен вписывают уже после
+		 * загрузки плагина, а новая привязка заменяет его другим, и
+		 * перезагрузки консоли ни то ни другое требовать не должно. Меняет
+		 * что-то только другой токен из целого файла (config.h). */
+		if(gowithme_running && gowithme_config_refresh(&cfg))
 		{
-			net_ready = gowithme_config_load(&cfg);
+			net_ready = 1;
 			gowithme_popups = cfg.popups;
+			show_msg(gowithme_msg_token_found());
 
-			if(net_ready) show_msg(gowithme_msg_token_found());
-
-			polls_since_cfg = 0;
+			/* С новым токеном сервер может видеть другое устройство: трофеи
+			 * уходят ему заново, а о консоли сайт узнаёт сразу. */
+			gowithme_trophy_restart();
+			gowithme_first_heartbeat(&cfg, &session);
+			polls_since_hb = 0;
 		}
 
 		gowithme_sleep(GOWITHME_POLL_SEC);

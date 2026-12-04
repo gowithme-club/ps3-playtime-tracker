@@ -45,6 +45,8 @@ test-host:
 	@/tmp/gowithme_system_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_reply_test tests/reply_test.c
 	@/tmp/gowithme_reply_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_console_id_test tests/console_id_test.c
+	@/tmp/gowithme_console_id_test
 
 # Стенд для сборки плагина: x86_64-виртуалка с wine и Cell SDK.
 vm:

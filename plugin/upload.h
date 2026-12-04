@@ -21,6 +21,7 @@
 #include "queue.h"
 #include "session.h"
 #include "system.h"
+#include "console_id.h"
 #include "reply.h"
 
 #define GOWITHME_PATH_SESSIONS  "/ingest/v1/sessions"
@@ -33,7 +34,7 @@
 
 static char gowithme_batch_lines[GOWITHME_BATCH_READ];
 static char gowithme_batch_body[GOWITHME_BATCH_BODY];
-static char gowithme_hb_body[GOWITHME_RECORD_MAX];
+static char gowithme_hb_body[GOWITHME_HEARTBEAT_MAX];
 
 /* Сдвигает метки времени в прочитанном куске очереди на текущую поправку часов.
  *
@@ -121,7 +122,8 @@ static int gowithme_send_heartbeat(const gowithme_config_t *cfg, const gowithme_
 
 	len = gowithme_build_heartbeat(gowithme_hb_body, sizeof(gowithme_hb_body), sent_at,
 	                          s->active, s->account, s->title_id, s->title,
-	                          started_at, gowithme_sys_firmware, gowithme_sys_cfw);
+	                          started_at, gowithme_sys_firmware, gowithme_sys_cfw,
+	                          gowithme_console_id);
 
 	int code = gowithme_http_post(cfg, GOWITHME_PATH_HEARTBEAT, gowithme_hb_body, len);
 

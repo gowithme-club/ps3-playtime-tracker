@@ -23,6 +23,12 @@
 /* Одна сессия из очереди помещается сюда с запасом на длинное название. */
 #define GOWITHME_RECORD_MAX 512
 
+/* Тело heartbeat. Обрезанное по размеру буфера тело — уже не JSON, и сервер
+ * его отвергнет, поэтому размер взят по худшему случаю: имя профиля и
+ * название игры целиком из управляющих символов, по шесть байт JSON на байт
+ * значения (tests/record_test.c). */
+#define GOWITHME_HEARTBEAT_MAX 1280
+
 /* Объект закрытой сессии. Обязательные поля по документу: account, title,
  * platform, startedAt, endedAt; titleId желателен. */
 static size_t gowithme_build_session(char *out, size_t out_size,
@@ -127,14 +133,17 @@ static int gowithme_batch_build(const char *lines, size_t lines_len,
 
 /* Тело heartbeat. current пустой, если никто не играет, — так и задумано
  * документом: это признак «консоль включена, но игры нет». system — что
- * стоит на консоли (system.h); пустые поля не шлются, пустой объект тоже. */
+ * стоит на консоли (system.h); пустые поля не шлются, пустой объект тоже.
+ * consoleId — анонимный идентификатор консоли (console_id.h); пустой тоже
+ * не шлётся. */
 static size_t gowithme_build_heartbeat(char *out, size_t out_size,
                                   const char *sent_at,
                                   int playing,
                                   const char *account,
                                   const char *title_id, const char *title,
                                   const char *started_at,
-                                  const char *firmware, const char *cfw)
+                                  const char *firmware, const char *cfw,
+                                  const char *console_id)
 {
 	char *p = out;
 	const char *end = out + out_size;
@@ -167,6 +176,12 @@ static size_t gowithme_build_heartbeat(char *out, size_t out_size,
 		if(firmware[0] && cfw[0]) p = gowithme_lit(p, end, ",");
 		if(cfw[0]) p = gowithme_json_kv(p, end, "cfw", cfw);
 		p = gowithme_lit(p, end, "}");
+	}
+
+	if(console_id[0])
+	{
+		p = gowithme_lit(p, end, ",");
+		p = gowithme_json_kv(p, end, "consoleId", console_id);
 	}
 
 	p = gowithme_lit(p, end, "}");

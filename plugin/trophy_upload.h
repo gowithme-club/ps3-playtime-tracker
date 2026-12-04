@@ -206,6 +206,18 @@ static int gowithme_trophy_swept = 0;
  * раз в минуту, и при протухшем токене попап шёл бы всю игровую сессию. */
 static int gowithme_trophy_failed = 0;
 
+/* Обход с чистого листа — когда токен сменился на ходу (main.c). С новым
+ * токеном сервер может видеть другое устройство, а отметки «набор отправлен»
+ * относятся к прежнему. Уведомления снова молчат до конца первого круга. */
+static void gowithme_trophy_restart(void)
+{
+	gowithme_trophy_cache.count = 0;
+	gowithme_trophy_scan_pos = 0;
+	gowithme_trophy_retry_wait = 0;
+	gowithme_trophy_swept = 0;
+	gowithme_trophy_failed = 0;
+}
+
 /* Один проход по трофейному каталогу текущего профиля.
  *
  * Каждый набор проверяется одним cellFsStat, и обрабатывается ровно один —
