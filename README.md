@@ -30,8 +30,8 @@ PS3 with PS3HEN or custom firmware and syncs them to your
 - Every play session with its start, end and length, for disc, HDD and PSN games.
 - Trophies read from the profile on the console, without PSN.
 - Live “playing now” status on your profile; the XMB shows how long you played.
-- Reports queue on the HDD and survive being offline or powered off.
-- Starts with the console after the first successful run.
+- Reports queue on the HDD and survive being offline or powered off; a session cut short by switching the console off mid-game is kept.
+- Starts with the console and runs in the background.
 
 <p align="center">
   <img src=".github/assets/profile-stats.png" alt="The same profile's statistics for PS3: hours, games, trophies and platinums, an activity calendar, records and hours by month" width="100%">
@@ -39,23 +39,32 @@ PS3 with PS3HEN or custom firmware and syncs them to your
 
 ## Install
 
-The step-by-step guide is in **Settings → PS3 (CFW)** on gowithme.club. In short:
+1. Download `gowithme.club.pkg` from the
+   [latest release](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
+   and install it with **Package Manager** in the Game column, from the root of
+   a USB stick or from `/dev_hdd0/packages`.
+2. Open **gowithme.club** in the Game column. It installs the plugin, starts it
+   without a reboot and shows a six-digit code with a QR code.
+3. Scan the QR code with your phone, or enter the code at
+   [gowithme.club/ps3](https://gowithme.club/ps3). Sign in with Google,
+   Telegram or Discord; a new account is created on first sign-in.
 
-1. On gowithme.club issue a token and download `gwm.sprx` and `gwm.cfg`
-   (the token is already inside).
-2. Copy both files over FTP to `/dev_hdd0/plugins/`.
-3. Wait a couple of minutes after the XMB appears, then open
-   `http://<console-ip>/loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx` in a browser.
+<p align="center">
+  <img src=".github/assets/installer-pairing.png" alt="The installer on the console: Link this console, a six-digit code and a QR code" width="49%">
+  <img src=".github/assets/installer-linked.png" alt="The installer after linking: Console linked and a QR code of the profile" width="49%">
+</p>
 
-A notification with the plugin version and your profile name confirms it works.
-The plugin is also on the [releases page](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest).
-More help: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+No FTP and no config file to write. To update, install a newer
+`gowithme.club.pkg` and open it; it replaces the plugin without a reboot. An
+install from before 1.1.0 moves over the same way, with its settings and
+unsent sessions. More help:
+[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## FAQ
 
 **How do I track playtime on a PS3 with HEN or CFW?**
-Install this plugin with a token from gowithme.club. Sessions, hours and
-trophies then show up on your profile.
+Install `gowithme.club.pkg`, open it and link the console with the code it
+shows. Sessions, hours and trophies then show up on your profile.
 
 **Do I need a PSN account?**
 No. Trophies are read from the profile on the console.
@@ -64,8 +73,13 @@ No. Trophies are read from the profile on the console.
 Yes. It was tested on 4.92 HFW with PS3HEN 3.5.0. CFW works the same way.
 
 **Does it start by itself?**
-Yes. After the first successful run it adds itself to `/dev_hdd0/autoexec.bat`.
-Add `autostart = false` to `gwm.cfg` to turn that off.
+Yes. Linking adds the plugin to `/dev_hdd0/autoexec.bat`, which webMAN runs at
+boot; other lines in that file stay as they are. On HEN the plugin starts once
+HEN is enabled.
+
+**Was it set up? Is it running?**
+Open **gowithme.club** in the Game column again: it says whether the plugin
+runs and whether the console is linked.
 
 **Does it work offline?**
 Yes. Reports wait on the HDD and go out once the console is online.
@@ -77,24 +91,28 @@ running are counted.
 **What does it send?**
 The game's title ID and name, when each session started and ended and how long
 it lasted, unlocked trophies with their times, the console profile name, the
-firmware, HEN or Cobra version, the plugin version and an anonymous console
-identifier, a hash of its PSID. The PSID itself is never sent, and the IDPS is
-not read. Without a token in `gwm.cfg` it sends nothing.
+firmware, HEN or Cobra version, the plugin version, the console's name and an
+anonymous console identifier, a hash of its PSID. The PSID itself is never
+sent, and the IDPS is not read. Until the console is linked, nothing but the
+request for a code is sent.
 
 **How do I remove it?**
-Delete `gwm.sprx` and `gwm.cfg` from `/dev_hdd0/plugins/` and the `gwm.sprx`
-line from `/dev_hdd0/autoexec.bat`. If the XMB does not start, power the console
-off and boot it without enabling HEN first.
+Open **gowithme.club**, press △ for Help, then △ **Remove the plugin**. Its
+line leaves `autoexec.bat`; the rest of the file stays. If the XMB does not
+start after a reboot, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## Build from source
 
-The plugin is a PRX, which the open PSL1GHT toolchain cannot build, so Sony's
-Cell SDK 4.75 is also required. It is proprietary and not included.
+Both the plugin and the installer are built with Sony's Cell SDK 4.75: the
+open PSL1GHT toolchain cannot build a PRX. The SDK is proprietary and not
+included.
 
 ```bash
-make toolchain     # open ps3dev toolchain into ~/ps3dev
-make test-host     # host tests, no console needed
-make sprx          # needs the Cell SDK in sdk/cell
+make test-host       # host tests, no console needed
+make vm              # x86_64 VM with the Cell SDK from sdk/cell
+make signing-tools   # scetool, built from source
+make sprx            # the plugin
+make pkg             # the installer with the plugin inside
 ```
 
 Build host, signing and console measurements (in Russian): [docs/DEVELOPMENT.ru.md](docs/DEVELOPMENT.ru.md).
