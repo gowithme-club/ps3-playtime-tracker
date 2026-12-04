@@ -1,90 +1,91 @@
-# Если что-то пошло не так
+# If something goes wrong
 
-Почти на всё отвечает сам установщик: откройте **gowithme.club** в разделе
-«Игра». Он показывает, работает ли плагин и привязана ли консоль, а на экране
-ошибки — код для поддержки. Ниже — то, что видно только в уведомлениях и
-файлах.
+The installer answers almost everything: open **gowithme.club** in the Game
+section. It shows whether the plugin is running and the console is linked, and
+an error screen shows a code for support. Below is what only shows up in
+notifications and files.
 
-## Установщик не показывает код
+## The installer shows no code
 
-| На экране | Что делать |
+| On screen | What to do |
 |---|---|
-| «Нет связи с gowithme.club» | проверить интернет на консоли. Если обновления заблокированы через DNS, пропустите `gowithme.club` |
-| «Не удалось получить код» | повторить через минуту |
-| «Не удалось установить плагин» | освободить место на жёстком диске и повторить |
+| "Can't reach gowithme.club" | check the console's internet connection. If you block updates through DNS, let `gowithme.club` through |
+| "Couldn't get a code" | try again in a minute |
+| "Couldn't install the plugin" | free up space on the hard drive and try again |
 
-Если не помогло, напишите в [поддержку в Telegram](https://t.me/gowithme_club_support)
-и приложите код с экрана.
+If that does not help, write to [support on Telegram](https://t.me/gowithme_club_support)
+and attach the code from the screen.
 
-## Консоль привязана, а плагин не запущен
+## The console is linked, but the plugin is not running
 
-Установщик пишет красным: «Плагин запустится после перезагрузки консоли».
-Перезагрузите консоль, а на HEN ещё и включите HEN: плагин стартует сам через
-несколько секунд после появления XMB.
+The installer says in red: "The plugin starts after you restart the console."
+Restart the console, and on HEN enable HEN too: the plugin starts by itself a
+few seconds after the XMB appears.
 
-## XMB не поднимается после перезагрузки
+## The XMB does not come up after a restart
 
-Выключите консоль кнопкой питания и включите, **не активируя HEN**: плагины
-при этом не загружаются. Затем активируйте HEN, зайдите на консоль по FTP и
-удалите `/dev_hdd0/plugins/gowithme.club.sprx`: строка в `autoexec.bat` без
-файла ничего не загрузит. Чтобы вернуть плагин, снова откройте установщик.
+Switch the console off with the power button and on again **without enabling
+HEN**: no plugins load then. Then enable HEN, connect to the console over FTP
+and delete `/dev_hdd0/plugins/gowithme.club.sprx`: a line in `autoexec.bat`
+without the file loads nothing. To bring the plugin back, open the installer
+again.
 
-Признак зависшего XMB: консоль отвечает на ping, а webMAN и FTP молчат.
-Помогает только кнопка питания.
+A sign of a hung XMB: the console answers ping, but webMAN and FTP are silent.
+Only the power button helps.
 
-## Что значат уведомления
+## What the notifications mean
 
-На консоли с русским языком системы плагин говорит по-русски, на остальных —
-по-английски.
+A console set to Russian shows these in Russian.
 
-| Уведомление | Что значит |
+| Notification | What it means |
 |---|---|
-| «gowithme.club запущен / 1.1.0 · профиль» | плагин работает, сервер ответил |
-| «gowithme.club не подключён / Причина (код)» | первый запрос к серверу не прошёл, причины — в таблице ниже |
-| «gowithme.club без токена / Нужен gowithme.club.cfg» | консоль не привязана: откройте установщик |
-| «gowithme.club / Запускается с консолью» | плагин прописался в автозагрузку |
-| «Игра / Записано 47 мин / Всего 12 ч» | сессия принята сервером |
-| «Игра / 47 мин, отправим позже» | сессия сохранена на консоли и уйдёт, когда появится связь; очередь переживает и выключение |
-| «Игра / 47 мин не записано» | сервер сессию не принял, повторять бессмысленно. Пришлите нам это уведомление |
-| «gowithme.club / Трофеи не отправлены» | плагин повторит отправку сам |
-| «gowithme.club не запущен / Удалите старый …» | рядом работает версия до 1.1.0: откройте установщик, он переведёт установку сам |
+| "gowithme.club started / 1.1.0 · profile" | the plugin is running, the server answered |
+| "gowithme.club not connected / Reason (code)" | the first request to the server failed, reasons are in the table below |
+| "gowithme.club has no token / Add gowithme.club.cfg" | the console is not linked: open the installer |
+| "gowithme.club / Starts with the console" | the plugin added itself to autostart |
+| "Game / 47 min recorded / 12 h total" | the server accepted the session |
+| "Game / 47 min, will send later" | the session is saved on the console and goes out when the connection is back; the queue survives power-off too |
+| "Game / 47 min not recorded" | the server did not accept the session, retrying is pointless. Send us this notification |
+| "gowithme.club / Trophies not sent" | the plugin will retry by itself |
+| "gowithme.club isn't running / Delete the old gwm.sprx …" | a version before 1.1.0 is running alongside: open the installer, it moves the installation over |
 
-Причина стоит отдельной строкой, с кодом в скобках; так же она дописывается к сессиям и трофеям:
+The reason is on a separate line with the code in brackets; it is also added to
+the session and trophy notifications:
 
-| Причина | Что значит |
+| Reason | What it means |
 |---|---|
-| нет сети | сеть на консоли не поднялась |
-| сервер не найден | имя `gowithme.club` не разрешилось — проверьте DNS |
-| нет связи, связь оборвалась, нет ответа | до сервера не достучались или он не ответил |
-| токен не принят (401) | привязку отозвали на сайте: откройте установщик, △ «Помощь», □ «Привязать заново» |
-| слишком часто (429) | сервер просит подождать, плагин повторит сам |
-| ошибка сервера (5xx) | проблема на нашей стороне, данные останутся в очереди |
+| no network | the console's network did not come up |
+| server not found | the name `gowithme.club` did not resolve: check DNS |
+| no connection, connection lost, no reply | the server could not be reached or did not answer |
+| token rejected (401) | the link was revoked on the site: open the installer, △ "Help", □ "Link again" |
+| too many requests (429) | the server asks to wait, the plugin will retry by itself |
+| server error (5xx) | a problem on our side, the data stays in the queue |
 
-Если уведомления не нужны, добавьте в `/dev_hdd0/plugins/gowithme.club.cfg`
-строку `popups = false`: плагин будет работать молча и так же считать и
-отправлять. Изменение подхватится в течение десяти секунд.
+If you do not want notifications, add the line `popups = false` to
+`/dev_hdd0/plugins/gowithme.club.cfg`: the plugin works silently and still
+counts and sends. The change takes effect within ten seconds.
 
-## Плагин не видит игру или не шлёт данные
+## The plugin does not see the game or does not send data
 
-Всё, что плагин о себе знает, лежит в `/dev_hdd0/tmp/gowithme.club/status.txt`;
-через webMAN его видно в браузере:
-`http://<console-ip>/dev_hdd0/tmp/gowithme.club/status.txt`.
+Everything the plugin knows about itself is in
+`/dev_hdd0/tmp/gowithme.club/status.txt`; through webMAN you can see it in a
+browser: `http://<console-ip>/dev_hdd0/tmp/gowithme.club/status.txt`.
 
-| Строка | О чём говорит |
+| Line | What it says |
 |---|---|
-| `updated` | время последней записи: если оно свежее, плагин жив |
-| `account` | чей профиль плагин считает текущим; прочерк — консоль на экране выбора пользователя |
-| `token` | `set` — консоль привязана |
-| `game` | текущая игра, прочерк — XMB |
-| `heartbeat` | время и код последнего ответа сервера, `200` — всё в порядке |
-| `queue` | сколько неотправленного лежит на диске |
-| `trophies` | когда последний раз уезжали трофеи и с каким кодом |
+| `updated` | the time of the last write: if it is fresh, the plugin is alive |
+| `account` | whose profile the plugin considers current; a dash means the console is on the user selection screen |
+| `token` | `set` — the console is linked |
+| `game` | the current game, a dash means the XMB |
+| `heartbeat` | the time and code of the server's last reply, `200` means all is well |
+| `queue` | how much unsent data is on disk |
+| `trophies` | when trophies were last sent and with what code |
 
-Игра определяется в течение десяти секунд после запуска. Если в `game`
-по-прежнему прочерк, а игра идёт, напишите нам и приложите этот файл.
+A game is detected within ten seconds of starting. If `game` is still a dash
+while a game is running, write to us and attach this file.
 
-## Трофеи не появляются на сервере
+## Trophies do not appear on the server
 
-После каждой загрузки плагин заново обходит все трофейные наборы, по одному за
-десять секунд. На консоли с четырьмя десятками игр полный круг занимает
-несколько минут. Когда трофеи ушли, видно в строке `trophies` в `status.txt`.
+After every load the plugin goes through all trophy sets again, one per ten
+seconds. On a console with four dozen games a full pass takes a few minutes.
+When the trophies went out is shown in the `trophies` line of `status.txt`.

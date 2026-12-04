@@ -1,23 +1,23 @@
-/* Отметки об уже разобранных наборах трофеев.
+/* Marks of trophy sets already parsed.
  *
- * Раньше каждый проход открывал TROPUSR.DAT всех наборов и шёл по всем блокам:
- * у профиля на двенадцать наборов это 622 чтения по 112 байт, чтобы в итоге
- * отправить ровно то же, что и полчаса назад. Набор без единого выбитого
- * трофея разбирался целиком и не отправлялся вообще.
+ * Before, every pass opened TROPUSR.DAT of all sets and walked all the blocks:
+ * for a profile with twelve sets that is 622 reads of 112 bytes, only to
+ * send exactly the same thing as half an hour ago. A set with not a single earned
+ * trophy was parsed whole and not sent at all.
  *
- * Отметка — пара (размер, mtime) на момент последнего полного разбора. Совпало
- * с тем, что показывает cellFsStat, — файл не трогали, открывать нечего.
- * Своего флага «этот приз загружен» не заводим: состояние набора шлётся целиком
- * и диффует его сервер (см. trophy_upload.h), а пометки на каждом призе
- * потребовали бы хранить и согласовывать состояние на каждую пару
- * «набор + номер», ничего не сэкономив на разборе файла.
+ * A mark is a (size, mtime) pair at the moment of the last full parse. If it matches
+ * what cellFsStat shows, the file was not touched and there is nothing to open.
+ * We do not introduce our own "this trophy is uploaded" flag: the state of a set is sent whole
+ * and the server diffs it (see trophy_upload.h), while marks on every trophy
+ * would require storing and reconciling state for every
+ * "set + number" pair, saving nothing on parsing the file.
  *
- * Живёт только в памяти. После перезагрузки плагина таблица пуста, и стартовый
- * проход разбирает все наборы заново — он и так задуман полным, чтобы забрать
- * трофеи, выбитые пока плагин не работал.
+ * Lives in memory only. After a plugin reload the table is empty, and the startup
+ * pass parses all sets again: it is meant to be full anyway, to pick up
+ * trophies earned while the plugin was not running.
  *
- * Ключ — профиль и набор вместе: один и тот же setId бывает у разных профилей
- * и общая отметка выдала бы чужой набор за отправленный.
+ * The key is the profile and the set together: the same setId may belong to different profiles,
+ * and a shared mark would pass off someone else's set as sent.
  */
 
 #ifndef GOWITHME_TROPHY_CACHE_H
@@ -28,25 +28,25 @@
 
 #include "str.h"
 
-/* С запасом на несколько профилей, но так, чтобы таблица оставалась мелочью
- * на фоне буфера тела (8 КБ). */
+/* A margin for several profiles, but so that the table stays small
+ * next to the body buffer (8 KB). */
 #define GOWITHME_TROPHY_CACHE_MAX 128
 
-/* Отметку ставим, только если файл не трогали столько секунд.
+/* We set a mark only if the file was not touched for this many seconds.
  *
- * mtime на PS3 с точностью до секунды, а размер меняться не обязан. Значит
- * приз, выбитый в ту же секунду, в которую мы дочитали файл, дал бы ровно ту
- * же пару (размер, mtime) — и набор считался бы отправленным навсегда.
- * Свежий файл просто не отмечаем: перечитаем его следующим циклом. Цена —
- * один лишний разбор, зато щель закрыта целиком. */
+ * mtime on the PS3 is accurate to a second, and the size need not change. So
+ * a trophy earned in the same second in which we finished reading the file would give exactly the same
+ * (size, mtime) pair, and the set would be considered sent forever.
+ * A fresh file is simply not marked: we re-read it on the next cycle. The cost is
+ * one extra parse, but the gap is closed entirely. */
 #define GOWITHME_TROPHY_SETTLE_SEC 2
 
-/* "NPWR00331_00" — двенадцать символов, остальное запас. */
+/* "NPWR00331_00" is twelve characters, the rest is margin. */
 #define GOWITHME_TROPHY_SET_ID_MAX 20
 
 typedef struct
 {
-	int      user;                          /* номер профиля консоли */
+	int      user;                          /* console profile number */
 	char     set_id[GOWITHME_TROPHY_SET_ID_MAX];
 	uint64_t size;
 	int64_t  mtime;
@@ -58,8 +58,8 @@ typedef struct
 	uint32_t count;
 } gowithme_trophy_cache_t;
 
-/* Экземпляр живёт здесь же, а не рядом с выгрузкой: его читает ещё и
- * status.h, чтобы показать, сколько наборов уже разобрано. */
+/* The instance lives right here, not next to the upload: status.h reads it too,
+ * to show how many sets are already parsed. */
 static gowithme_trophy_cache_t gowithme_trophy_cache;
 
 static gowithme_trophy_mark_t *gowithme_trophy_cache_find(gowithme_trophy_cache_t *c,
@@ -72,7 +72,7 @@ static gowithme_trophy_mark_t *gowithme_trophy_cache_find(gowithme_trophy_cache_
 	return NULL;
 }
 
-/* 1 — набор в этом же состоянии уже разобран, открывать файл незачем. */
+/* 1 means the set in this same state is already parsed, no need to open the file. */
 static int gowithme_trophy_cache_seen(gowithme_trophy_cache_t *c, int user,
                                  const char *set_id, uint64_t size, int64_t mtime)
 {
@@ -81,16 +81,16 @@ static int gowithme_trophy_cache_seen(gowithme_trophy_cache_t *c, int user,
 	return m && m->size == size && m->mtime == mtime;
 }
 
-/* Отмечает набор разобранным. now — сырые часы консоли в секундах, те же,
- * в которых файловая система отдаёт mtime.
+/* Marks a set as parsed. now is the raw console clock in seconds, the same one
+ * in which the file system gives mtime.
  *
- * Возвращает 1, если отметка поставлена. 0 — файл слишком свежий (вернёмся
- * к нему позже) или таблица переполнена. Свежий — это записанный только что;
- * файл с mtime из будущего таким не считается. Так бывает, когда часы консоли
- * отстали от собственных файлов (сброс при севшей батарейке, ручная правка),
- * и без отметки такой набор разбирался и уезжал бы каждый цикл, вечно. Переполнение не вытесняет старые
- * записи: лишний набор просто продолжит разбираться каждый проход, как до
- * появления кэша, а уже отмеченные наборы от этого не пострадают. */
+ * Returns 1 if the mark was set. 0 means the file is too fresh (we will come back
+ * to it later) or the table is full. Fresh means just written;
+ * a file with an mtime from the future does not count as such. That happens when the console clock
+ * fell behind its own files (reset on a dead battery, manual edit),
+ * and without a mark such a set would be parsed and sent every cycle, forever. Overflow does not evict old
+ * entries: the extra set just keeps being parsed on every pass, as before
+ * the cache appeared, and the sets already marked do not suffer. */
 static int gowithme_trophy_cache_mark(gowithme_trophy_cache_t *c, int user,
                                  const char *set_id, uint64_t size,
                                  int64_t mtime, int64_t now)

@@ -57,7 +57,7 @@ PS3HEN или кастомной прошивкой и отправляет их
 Ни FTP, ни конфига. Для обновления установите новый `gowithme.club.pkg` и
 откройте его: он заменит плагин без перезагрузки. Установка версии до 1.1.0
 переедет так же, с настройками и неотправленными сессиями.
-Если что-то не так — [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+Если что-то не так — [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (на английском).
 
 ## Вопросы
 
@@ -97,7 +97,7 @@ PSID. Сам PSID не отправляется, IDPS плагин не чита
 **Как удалить?**
 Откройте **gowithme.club**, нажмите △ «Помощь», затем △ **«Удалить плагин»**.
 Его строка уйдёт из `autoexec.bat`, остальное в файле останется. Если после
-перезагрузки XMB не запускается — [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+перезагрузки XMB не запускается — [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) (на английском).
 
 ## Сборка из исходников
 
@@ -112,7 +112,7 @@ make sprx            # плагин
 make pkg             # установщик с плагином внутри
 ```
 
-Билд-хост, подпись и замеры на консоли: [docs/DEVELOPMENT.ru.md](docs/DEVELOPMENT.ru.md).
+Билд-хост, подпись и замеры на консоли (на английском): [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Другие платформы
 

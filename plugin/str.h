@@ -1,8 +1,8 @@
-/* Строковые примитивы.
+/* String primitives.
  *
- * libc в плагине нет: он собирается с -nodefaultlibs, и всё, что обычно берут
- * из <string.h>, приходится иметь своё. Вынесено в отдельный заголовок, чтобы
- * не зависеть от порядка включений — им пользуются почти все остальные.
+ * There is no libc in the plugin: it is built with -nodefaultlibs, and everything usually taken
+ * from <string.h> has to be our own. Moved into a separate header so as
+ * not to depend on include order: almost everything else uses it.
  */
 
 #ifndef GOWITHME_STR_H
@@ -40,19 +40,19 @@ static void gowithme_copy_str(char *dst, size_t dst_size, const char *src)
 	dst[i] = 0;
 }
 
-/* Убирает с конца строки символ UTF-8, оборванный границей буфера: название
- * игры и имя профиля режутся по байтам, а кириллица и иероглифы занимают
- * два-три. Половина символа в JSON — битая строка, в уведомлении — мусор.
- * end указывает на терминатор; возвращает новый конец строки. */
+/* Removes from the end of the string a UTF-8 character cut off by the buffer boundary: a game
+ * title and a profile name are cut by bytes, while Cyrillic and CJK characters take
+ * two or three. Half a character is a broken string in JSON and garbage in a notification.
+ * end points at the terminator; returns the new end of the string. */
 static char *gowithme_utf8_trim(char *s, char *end)
 {
 	char *p = end;
 	int tail = 0;
 
-	/* Байты продолжения (10xxxxxx) в хвосте — не больше трёх. */
+	/* Continuation bytes (10xxxxxx) at the end: no more than three. */
 	while(p > s && tail < 3 && ((unsigned char)p[-1] & 0xC0) == 0x80) { p--; tail++; }
 
-	/* Перед ними ничего нет: начала символа у них не было. */
+	/* Nothing before them: they never had a character start. */
 	if(p == s)
 	{
 		if(tail) *s = 0;
@@ -66,12 +66,12 @@ static char *gowithme_utf8_trim(char *s, char *end)
 
 	if(need < 0)
 	{
-		/* ASCII: продолжения за ним ничьи. Остальное не трогаем. */
+		/* ASCII: the continuations after it belong to nobody. We do not touch the rest. */
 		if(lead < 0x80 && tail) { *p = 0; return p; }
 		return end;
 	}
 
-	if(tail == need) return end; /* последний символ целый */
+	if(tail == need) return end; /* the last character is whole */
 
 	p[-1] = 0;
 	return p - 1;

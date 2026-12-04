@@ -1,13 +1,13 @@
-/* Хостовый тест разбора TROPUSR.DAT.
+/* Host test of parsing TROPUSR.DAT.
  *
- * Проверяется на файле, собранном здесь же по той же раскладке, что и настоящий.
- * Дополнительно можно скормить реальный файл с консоли:
+ * Checked on a file built right here with the same layout as a real one.
+ * A real file from the console can be fed in as well:
  *
  *   make test-host
- *   /tmp/gowithme_trophy_test путь/к/TROPUSR.DAT
+ *   /tmp/gowithme_trophy_test path/to/TROPUSR.DAT
  *
- * Эталон, на котором раскладка проверялась: NPWR00331_00 профиля SamplePlayer —
- * 51 трофей в сете, 6 выбитых.
+ * The reference the layout was checked against: NPWR00331_00 of the SamplePlayer profile,
+ * 51 trophies in the set, 6 unlocked.
  */
 
 #define GOWITHME_HOST_TEST 1
@@ -34,11 +34,11 @@ static void put64(uint8_t *p, uint64_t v)
 	put32(p + 4, (uint32_t)v);
 }
 
-/* Тик RTC: микросекунды от 0001-01-01. */
+/* An RTC tick: microseconds since 0001-01-01. */
 #define EPOCH_SEC 62135596800ULL
 static uint64_t tick_of(uint64_t unix_sec) { return (unix_sec + EPOCH_SEC) * 1000000ULL; }
 
-/* Собирает файл: 3 записи в таблице, блоки трофеев с заданным числом выбитых. */
+/* Builds a file: 3 entries in the table, trophy blocks with the given number of unlocked. */
 static size_t build_file(uint8_t *buf, size_t size, uint32_t trophies,
                          const uint32_t *unlocked_ids, uint32_t unlocked_count)
 {
@@ -49,7 +49,7 @@ static size_t build_file(uint8_t *buf, size_t size, uint32_t trophies,
 	put64(buf, 0x818F54AD00010000ULL);
 	put32(buf + 8, 3);
 
-	/* Две посторонние записи и одна нужная — чтобы проверить поиск. */
+	/* Two unrelated entries and one needed: to check the lookup. */
 	uint8_t *r = buf + GOWITHME_TROP_HEADER_SIZE;
 	put32(r, 1); put32(r + 4, 48); put32(r + 12, 1); put64(r + 16, 0x170);
 
@@ -69,14 +69,14 @@ static size_t build_file(uint8_t *buf, size_t size, uint32_t trophies,
 		put32(e, GOWITHME_TROP_TIME_BLOCK_ID);
 		put32(e + 4, GOWITHME_TROP_ENTRY_PAYLOAD);
 		put32(e + 8, i);
-		put32(e + 16, i);       /* номер трофея */
+		put32(e + 16, i);       /* trophy number */
 
 		for(uint32_t k = 0; k < unlocked_count; k++)
 			if(unlocked_ids[k] == i)
 			{
-				put32(e + 20, 1);                                  /* выбит */
-				put32(e + 24, 0x2000);                             /* состояние синка */
-				put64(e + 32, tick_of(1786000000ULL + i * 60));    /* время */
+				put32(e + 20, 1);                                  /* unlocked */
+				put32(e + 24, 0x2000);                             /* sync state */
+				put64(e + 32, tick_of(1786000000ULL + i * 60));    /* time */
 			}
 	}
 
@@ -89,18 +89,18 @@ static void scan_real_file(const char *path)
 	gowithme_trophy_block_t blk;
 
 	FILE *f = fopen(path, "rb");
-	if(!f) { printf("не открылся: %s\n", path); return; }
+	if(!f) { printf("could not open: %s\n", path); return; }
 
 	size_t got = fread(head, 1, sizeof(head), f);
 
 	if(!gowithme_trophy_find_block(head, got, &blk))
 	{
-		printf("блок трофеев не найден\n");
+		printf("trophy block not found\n");
 		fclose(f);
 		return;
 	}
 
-	printf("блок трофеев: смещение 0x%llx, записей %u\n",
+	printf("trophy block: offset 0x%llx, entries %u\n",
 	       (unsigned long long)blk.offset, blk.count);
 
 	int unlocked = 0;
@@ -119,7 +119,7 @@ static void scan_real_file(const char *path)
 		printf("  id=%-3u earnedAt=%llu\n", id, (unsigned long long)(tick / 1000000ULL - EPOCH_SEC));
 	}
 
-	printf("выбито: %d из %u\n", unlocked, blk.count);
+	printf("unlocked: %d of %u\n", unlocked, blk.count);
 	fclose(f);
 }
 
@@ -131,13 +131,13 @@ int main(int argc, char **argv)
 	const uint32_t unlocked_ids[] = {1, 26, 31, 34, 37, 44};
 	gowithme_trophy_block_t blk;
 
-	printf("разбор TROPUSR.DAT:\n");
+	printf("parsing TROPUSR.DAT:\n");
 
 	size_t len = build_file(buf, sizeof(buf), 51, unlocked_ids, 6);
 
 	if(gowithme_trophy_find_block(buf, len, &blk) && blk.count == 51)
-		printf("  ok   блок трофеев найден, записей 51\n");
-	else { printf("  FAIL блок не найден\n"); failures++; return 1; }
+		printf("  ok   trophy block found, entries 51\n");
+	else { printf("  FAIL block not found\n"); failures++; return 1; }
 
 	int found = 0, mismatch = 0;
 	for(uint32_t i = 0; i < blk.count; i++)
@@ -156,19 +156,19 @@ int main(int argc, char **argv)
 		found++;
 	}
 
-	if(found == 6 && !mismatch) printf("  ok   выбитые трофеи и времена совпали\n");
-	else { printf("  FAIL найдено %d, расхождений %d\n", found, mismatch); failures++; }
+	if(found == 6 && !mismatch) printf("  ok   unlocked trophies and times match\n");
+	else { printf("  FAIL found %d, mismatches %d\n", found, mismatch); failures++; }
 
-	/* Заблокированный трофей не должен попадать в выгрузку. */
+	/* A locked trophy must not end up in the upload. */
 	{
 		uint32_t id; uint64_t tick;
-		const uint8_t *locked = buf + blk.offset; /* id=0, он не в списке */
+		const uint8_t *locked = buf + blk.offset; /* id=0, not in the list */
 		if(!gowithme_trophy_decode(locked, &id, &tick))
-			printf("  ok   заблокированный трофей пропускается\n");
-		else { printf("  FAIL заблокированный трофей принят за выбитый\n"); failures++; }
+			printf("  ok   a locked trophy is skipped\n");
+		else { printf("  FAIL a locked trophy was taken for unlocked\n"); failures++; }
 	}
 
-	/* Битые данные не должны приниматься. */
+	/* Corrupt data must not be accepted. */
 	{
 		uint8_t junk[GOWITHME_TROP_HEADER_SIZE + 32];
 		gowithme_trophy_block_t b;
@@ -176,11 +176,11 @@ int main(int argc, char **argv)
 
 		if(!gowithme_trophy_find_block(junk, sizeof(junk), &b) &&
 		   !gowithme_trophy_find_block(buf, 8, &b))
-			printf("  ok   мусор и обрезанный файл отвергаются\n");
-		else { printf("  FAIL мусор принят\n"); failures++; }
+			printf("  ok   garbage and a truncated file are rejected\n");
+		else { printf("  FAIL garbage accepted\n"); failures++; }
 	}
 
-	if(failures) { printf("провалено: %d\n", failures); return 1; }
-	printf("все проверки прошли\n");
+	if(failures) { printf("failed: %d\n", failures); return 1; }
+	printf("all checks passed\n");
 	return 0;
 }

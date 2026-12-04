@@ -1,9 +1,9 @@
-/* Хостовый тест самопрописи в автозагрузку.
+/* Host test of the self-registration in the autostart.
  *
- * Плагин переписывает /dev_hdd0/autoexec.bat — файл, который ему не
- * принадлежит: там живут чужие плагины, и ошибка стоит человеку
- * автозагрузки целиком. Поэтому сборка нового содержимого проверяется
- * здесь, а не на консоли.
+ * The plugin rewrites /dev_hdd0/autoexec.bat, a file it does not own:
+ * other plugins live there, and a mistake costs the person their whole
+ * autostart. So building the new contents is checked here, not on the
+ * console.
  *
  *   make test-host
  */
@@ -23,7 +23,7 @@ static void check(const char *what, const char *got, const char *want)
 {
 	if(strcmp(got, want) == 0) { printf("  ok   %s\n", what); return; }
 
-	printf("  FAIL %s\n    получено:  «%s»\n    ожидалось: «%s»\n", what, got, want);
+	printf("  FAIL %s\n    got:      «%s»\n    expected: «%s»\n", what, got, want);
 	failures++;
 }
 
@@ -45,81 +45,81 @@ int main(void)
 {
 	char buf[GOWITHME_AUTOEXEC_MAX];
 
-	printf("файла нет:\n");
+	printf("no file:\n");
 
-	check("пишем полный блок с ожиданием XMB",
+	check("write the full block with the XMB wait",
 	      build(buf, sizeof(buf), ""),
 	      "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
 
-	printf("файл с чужими плагинами:\n");
+	printf("file with other plugins:\n");
 
-	check("дописываемся в конец, чужое на месте",
+	check("append at the end, others stay in place",
 	      build(buf, sizeof(buf),
 	            "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"),
 	      "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"
 	      "wait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
 
-	check("нет последнего перевода строки — добавляем свой",
+	check("no final newline: add our own",
 	      build(buf, sizeof(buf),
 	            "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx"),
 	      "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"
 	      "wait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
 
-	/* Без ожидания XMB команда может выполниться раньше, чем система готова,
-	 * а ранняя загрузка плагина роняет консоль. */
-	check("в чужом файле нет wait xmb — добавляем своё ожидание",
+	/* Without the XMB wait the command may run before the system is ready,
+	 * and loading a plugin too early crashes the console. */
+	check("no wait xmb in a foreign file: add our own wait",
 	      build(buf, sizeof(buf), "/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"),
 	      "/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"
 	      "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
 
-	printf("строка уже есть:\n");
+	printf("line already present:\n");
 
 	{
 		const char *same =
 			"wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n";
 
 		if(gowithme_autostart_build(buf, sizeof(buf), same, strlen(same)) == 0)
-			printf("  ok   второй раз не дописываемся\n");
-		else { printf("  FAIL продублировали строку\n"); failures++; }
+			printf("  ok   not appended a second time\n");
+		else { printf("  FAIL duplicated the line\n"); failures++; }
 	}
 
 	{
-		/* Закомментированная строка тоже считается: человек её выключил
-		 * намеренно, и возвращать её без спроса нельзя. */
+		/* A commented-out line counts too: the person turned it off
+		 * on purpose, and it must not be brought back without asking. */
 		const char *off = "# /loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n";
 
 		if(gowithme_autostart_build(buf, sizeof(buf), off, strlen(off)) == 0)
-			printf("  ok   выключенную строку не воскрешаем\n");
-		else { printf("  FAIL переписали выключенную строку\n"); failures++; }
+			printf("  ok   a disabled line is not resurrected\n");
+		else { printf("  FAIL rewrote a disabled line\n"); failures++; }
 	}
 
-	printf("переезд с gwm.sprx:\n");
+	printf("migration from gwm.sprx:\n");
 
-	check("старая строка получает новое имя на своём месте",
+	check("the old line gets the new name in place",
 	      build(buf, sizeof(buf),
 	            "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx\r\n"
 	            "wait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"),
 	      "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n"
 	      "wait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n");
 
-	check("выключенная старая строка остаётся выключенной",
+	check("a disabled old line stays disabled",
 	      build(buf, sizeof(buf), "# /loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx\r\n"),
 	      "# /loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
 
-	check("новая строка уже есть — старая выпадает",
+	check("the new line is already there: the old one drops out",
 	      build(buf, sizeof(buf),
 	            "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx\r\n"
 	            "wait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n"),
 	      "wait xmb\r\nwait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
 
-	check("последняя строка без перевода строки",
+	check("last line without a newline",
 	      build(buf, sizeof(buf), "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gwm.sprx"),
 	      "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx");
 
-	printf("удаление:\n");
+	printf("removal:\n");
 
 	{
-		/* Удаление возвращает файл ровно к тому, что было до нас. */
+		/* Removal returns the file exactly to what it was before us. */
 		const char *before[] = {
 			"wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n",
 			"/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n",
@@ -132,27 +132,27 @@ int main(void)
 		{
 			strip(after, build(buf, sizeof(buf), before[k]));
 
-			/* Без последнего перевода строки мы добавили свой — он остаётся. */
+			/* Without a final newline we added our own: it stays. */
 			char want[256];
 			snprintf(want, sizeof(want), "%s%s", before[k],
 			         before[k][strlen(before[k]) - 1] == '\n' ? "" : "\r\n");
-			check("добавили и убрали — файл как был", after, want);
+			check("added and removed: file as it was", after, want);
 		}
 	}
 
-	check("свой файл — пустой",
+	check("our own file is empty",
 	      strip(buf, "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n"),
 	      "");
 
-	check("чужое ожидание перед нашей строкой остаётся",
+	check("a foreign wait before our line stays",
 	      strip(buf, "wait 4\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n"),
 	      "wait 4\r\n");
 
-	printf("границы:\n");
+	printf("limits:\n");
 
 	{
-		/* Не влезаем — не трогаем вовсе: обрезанный autoexec.bat означает
-		 * потерю чужой автозагрузки. */
+		/* If it does not fit, do not touch it at all: a truncated autoexec.bat means
+		 * losing someone else's autostart. */
 		char big[GOWITHME_AUTOEXEC_MAX];
 		size_t fill = sizeof(big) - 40;
 
@@ -160,11 +160,11 @@ int main(void)
 		big[fill] = 0;
 
 		if(gowithme_autostart_build(buf, sizeof(buf), big, fill) == 0)
-			printf("  ok   слишком большой файл не переписываем\n");
-		else { printf("  FAIL обрезали чужой файл\n"); failures++; }
+			printf("  ok   a file that is too big is not rewritten\n");
+		else { printf("  FAIL truncated a foreign file\n"); failures++; }
 	}
 
-	if(failures) { printf("провалено: %d\n", failures); return 1; }
-	printf("все проверки прошли\n");
+	if(failures) { printf("failed: %d\n", failures); return 1; }
+	printf("all checks passed\n");
 	return 0;
 }

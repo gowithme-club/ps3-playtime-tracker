@@ -1,39 +1,39 @@
-/* Самопропись в автозагрузку.
+/* Self-registration in the autostart.
  *
- * Единственный пункт установки, где человеку приходилось править системный
- * файл руками, — строка в /dev_hdd0/autoexec.bat. Плагин живёт внутри vsh
- * и до этого файла дотягивается сам, так что дописывает себя туда.
+ * The only installation step where a person had to edit a system
+ * file by hand is the line in /dev_hdd0/autoexec.bat. The plugin lives inside vsh
+ * and can reach this file itself, so it appends itself there.
  *
- * Три правила, из которых всё остальное следует:
+ * Three rules, from which everything else follows:
  *
- * 1. **Прописываемся только после подтверждённой работы** — после первого
- *    ответа 200 от сервера. К этому моменту доказано, что плагин поднялся,
- *    токен верный и сеть есть. Прописать себя раньше значит рискнуть тем,
- *    что при каждой загрузке консоли будет подниматься заведомо бесполезный
- *    (а в худшем случае — роняющий XMB) модуль.
+ * 1. **Register only after confirmed operation**: after the first
+ *    200 response from the server. By then it is proven that the plugin came up,
+ *    the token is right and the network is there. Registering earlier risks
+ *    that on every console boot a useless (or, at worst, XMB-crashing)
+ *    module would start.
  *
- * 2. **Чужое не трогаем.** В файле обычно уже живут другие плагины; наша
- *    строка дописывается к ним в конец, а не вместо. Если своя строка уже
- *    есть — не делаем ничего, сколько бы раз ни перезапускались.
+ * 2. **Do not touch what is not ours.** The file usually already holds other plugins; our
+ *    line is appended to them at the end, not instead of them. If our own line is already
+ *    there, do nothing, however many times we restart.
  *
- * 3. **Не понимаем — не трогаем.** Файл больше буфера мы не переписываем
- *    вовсе: лучше не прописаться и оставить это человеку, чем обрезать
- *    чужую автозагрузку по границе буфера.
+ * 3. **If we do not understand, we do not touch.** A file larger than the buffer is not rewritten
+ *    at all: better not to register and leave it to the person than to cut off
+ *    someone else's autostart at the buffer boundary.
  *
- * Переводы строк — CRLF: именно так выглядит рабочий файл на консоли.
- * Запись идёт через временный файл с переименованием, как в queue.h, —
- * оборванная запись autoexec.bat стоила бы человеку автозагрузки целиком.
- * Если переименование всё же не прошло, старый файл к этому моменту уже
- * удалён, поэтому новое содержимое (в нём и чужие строки целиком) пишется
- * на место напрямую.
+ * Line breaks are CRLF: that is how a working file looks on the console.
+ * The write goes through a temporary file with a rename, as in queue.h:
+ * an interrupted write of autoexec.bat would cost the person the whole autostart.
+ * If the rename still fails, the old file is already
+ * deleted by then, so the new content (including other people's lines in full) is written
+ * in place directly.
  *
- * До 1.1.0 плагин назывался gwm.sprx. Его строку новая версия переписывает
- * на своё имя на том же месте — и выключенную (за решёткой) тоже, чтобы
- * она так и осталась выключенной. Это часть переезда (migrate.h) и уходит
- * вместе с ним.
+ * Before 1.1.0 the plugin was called gwm.sprx. The new version rewrites its line
+ * to its own name in the same place, and a disabled one (behind a #) too, so that
+ * it stays disabled. This is part of the move (migrate.h) and goes away
+ * with it.
  *
- * Сборка нового содержимого отделена от файловых операций и проверяется
- * хостовым тестом (tests/autostart_test.c).
+ * Building the new content is separate from file operations and is covered by a
+ * host test (tests/autostart_test.c).
  */
 
 #ifndef GOWITHME_AUTOSTART_H
@@ -52,10 +52,10 @@
 #define GOWITHME_LEGACY_PLUGIN_PATH "/dev_hdd0/plugins/gwm.sprx"
 #define GOWITHME_LOAD_LINE     "/loadprx.ps3?prx=" GOWITHME_PLUGIN_PATH
 
-/* Сколько готовы прочитать и переписать. Реальные файлы — сотни байт. */
+/* How much we are ready to read and rewrite. Real files are hundreds of bytes. */
 #define GOWITHME_AUTOEXEC_MAX  2048
 
-/* Есть ли подстрока. Своего strstr у нас нет — libc в плагине не линкуется. */
+/* Whether the substring is present. We have no strstr of our own: libc is not linked into the plugin. */
 static int gowithme_has_substr(const char *hay, size_t hay_len, const char *needle)
 {
 	size_t n = gowithme_strlen(needle);
@@ -68,9 +68,9 @@ static int gowithme_has_substr(const char *hay, size_t hay_len, const char *need
 	return 0;
 }
 
-/* Строки со старым именем: первая получает новое имя на своём месте,
- * остальные — и все, если новая строка уже есть, — выпадают. Чужие строки
- * копируются как были. Возвращает длину или 0, если не влезаем. */
+/* Lines with the old name: the first gets the new name in its place,
+ * the rest (and all of them, if the new line is already there) are dropped. Other people's lines
+ * are copied as they were. Returns the length or 0 if it does not fit. */
 static size_t gowithme_autostart_rename(char *out, size_t out_size,
                                    const char *existing, size_t existing_len)
 {
@@ -85,7 +85,7 @@ static size_t gowithme_autostart_rename(char *out, size_t out_size,
 	{
 		size_t start = i;
 		while(i < existing_len && existing[i] != '\n') i++;
-		if(i < existing_len) i++;          /* перевод строки — часть строки */
+		if(i < existing_len) i++;          /* the line break is part of the line */
 
 		const char *line = existing + start;
 		size_t len = i - start;
@@ -115,14 +115,14 @@ static size_t gowithme_autostart_rename(char *out, size_t out_size,
 	return (size_t)(p - out);
 }
 
-/* Собирает новое содержимое autoexec.bat. Возвращает его длину или 0, если
- * делать ничего не надо (строка уже есть) либо нельзя (не влезаем).
- * Строку со старым именем переписывает на новое (gowithme_autostart_rename).
+/* Builds the new content of autoexec.bat. Returns its length or 0 if
+ * there is nothing to do (the line is already there) or it cannot be done (does not fit).
+ * A line with the old name is rewritten to the new one (gowithme_autostart_rename).
  *
- * existing может быть пустым — это случай «файла нет». Тогда пишем полный
- * блок с ожиданием XMB. Если файл есть, но ожидания в нём нет, блок тоже
- * пишем целиком: без «wait xmb» команда может выполниться раньше, чем XMB
- * будет готов, а ранняя загрузка плагина роняет консоль.
+ * existing may be empty: that is the "no file" case. Then we write the full
+ * block with the XMB wait. If the file exists but has no wait in it, we also
+ * write the whole block: without "wait xmb" the command may run before the XMB
+ * is ready, and loading the plugin early crashes the console.
  */
 static size_t gowithme_autostart_build(char *out, size_t out_size,
                                   const char *existing, size_t existing_len)
@@ -139,7 +139,7 @@ static size_t gowithme_autostart_build(char *out, size_t out_size,
 
 	if(gowithme_has_substr(existing, existing_len, GOWITHME_PLUGIN_PATH)) return 0;
 
-	/* Считаем заранее: обрезанный autoexec.bat хуже неприписанного. */
+	/* Count ahead of time: a truncated autoexec.bat is worse than an unregistered one. */
 	size_t need = existing_len + gowithme_strlen(line) + 2;
 	need += gowithme_has_substr(existing, existing_len, "wait xmb") ? gowithme_strlen(gap)
 	                                                           : gowithme_strlen(head);
@@ -149,7 +149,7 @@ static size_t gowithme_autostart_build(char *out, size_t out_size,
 
 	if(existing_len)
 	{
-		/* Дописываемся с новой строки, чем бы ни кончался чужой файл. */
+		/* Append on a new line, whatever the other file ends with. */
 		if(p[-1] != '\n') { *p++ = '\r'; *p++ = '\n'; }
 
 		p = gowithme_lit(p, end, gowithme_has_substr(existing, existing_len, "wait xmb")
@@ -162,21 +162,21 @@ static size_t gowithme_autostart_build(char *out, size_t out_size,
 	return (size_t)(p - out);
 }
 
-/* Строка без перевода строки равна text. */
+/* A line without its line break equals text. */
 static int gowithme_line_is(const char *line, size_t len, const char *text)
 {
 	while(len && (line[len - 1] == '\n' || line[len - 1] == '\r')) len--;
 	return len == gowithme_strlen(text) && gowithme_strncmp(line, text, len) == 0;
 }
 
-/* Обратное gowithme_autostart_build: файл без нашей строки и без ожидания,
- * которое та поставила прямо перед ней («wait 3» или «wait xmb» с
- * «wait 5»). Чужие строки копируются как были. Строки только выпадают,
- * поэтому out не меньше existing. Возвращает длину. Нужно только установщику. */
+/* The inverse of gowithme_autostart_build: the file without our line and without the wait
+ * it put right before it ("wait 3" or "wait xmb" with
+ * "wait 5"). Other people's lines are copied as they were. Lines only drop out,
+ * so out is no smaller than existing. Returns the length. Needed only by the installer. */
 static __attribute__((unused)) size_t gowithme_autostart_strip(char *out, const char *existing, size_t existing_len)
 {
 	size_t n = 0, i = 0;
-	long last = -1, before = -1;       /* начала двух последних строк в out */
+	long last = -1, before = -1;       /* starts of the last two lines in out */
 
 	while(i < existing_len)
 	{
@@ -211,7 +211,7 @@ static __attribute__((unused)) size_t gowithme_autostart_strip(char *out, const 
 static char gowithme_autoexec_buf[GOWITHME_AUTOEXEC_MAX];
 static char gowithme_autoexec_new[GOWITHME_AUTOEXEC_MAX];
 
-/* Возвращает 1, если строка была дописана именно сейчас. */
+/* Returns 1 if the line was appended just now. */
 static int gowithme_autostart_ensure(void)
 {
 	int fd;
@@ -224,7 +224,7 @@ static int gowithme_autostart_ensure(void)
 
 		cellFsClose(fd);
 
-		/* Файл не поместился целиком — переписывать его нельзя. */
+		/* The file did not fit whole: it must not be rewritten. */
 		if(got >= sizeof(gowithme_autoexec_buf)) return 0;
 	}
 
@@ -239,7 +239,7 @@ static int gowithme_autostart_ensure(void)
 	int ret = cellFsWrite(fd, gowithme_autoexec_new, len, &put);
 	cellFsClose(fd);
 
-	/* Записалось не всё — оставляем автозагрузку как была. */
+	/* Not everything was written: leave the autostart as it was. */
 	if(ret != CELL_FS_SUCCEEDED || put != len)
 	{
 		cellFsUnlink(GOWITHME_AUTOEXEC_TMP);
@@ -251,9 +251,9 @@ static int gowithme_autostart_ensure(void)
 	if(cellFsRename(GOWITHME_AUTOEXEC_TMP, GOWITHME_AUTOEXEC_FILE) == CELL_FS_SUCCEEDED)
 		return 1;
 
-	/* Переименование не прошло, а старого файла уже нет. Новое содержимое
-	 * включает в себя и чужие строки целиком, поэтому кладём его на место
-	 * напрямую: остаться без autoexec.bat человек из-за нас не должен. */
+	/* The rename failed and the old file is already gone. The new content
+	 * includes other people's lines in full, so we put it in place
+	 * directly: we must not leave the person without autoexec.bat. */
 	if(cellFsOpen(GOWITHME_AUTOEXEC_FILE,
 	              CELL_FS_O_CREAT | CELL_FS_O_WRONLY | CELL_FS_O_TRUNC,
 	              &fd, NULL, 0) != CELL_FS_SUCCEEDED) return 0;

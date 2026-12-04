@@ -1,21 +1,21 @@
-/* Машина состояний сессий.
+/* Session state machine.
  *
- * На каждом опросе сравниваем, что запущено сейчас, с тем, что было. Закрытие
- * сессии кладёт в очередь готовый объект для POST /ingest/v1/sessions —
- * ровно в том виде, в каком он уйдёт на сервер, чтобы при отправке ничего
- * не пересобирать.
+ * On every poll we compare what is running now with what was. Closing a
+ * session puts into the queue a ready object for POST /ingest/v1/sessions,
+ * exactly in the form in which it will go to the server, so nothing has
+ * to be rebuilt on upload.
  *
- * Текущая незакрытая сессия в очередь не попадает: по документу она видна
- * серверу через heartbeat.
+ * The current unclosed session does not go into the queue: per the document the server
+ * sees it through the heartbeat.
  *
- * Длительность считается разностью тиков RTC, а не разностью дат: часы на
- * CFW-консолях нередко сбиты и могут скакнуть, а тик монотонен.
+ * Duration is computed as a difference of RTC ticks, not a difference of dates: the clock on
+ * CFW consoles is often off and may jump, while the tick is monotonic.
  *
- * Время сессии хранится **сырым тиком**, а не готовой меткой: поправка часов
- * появляется только после ответа сервера, и консоль, неделю простоявшая без
- * сети, иначе записала бы весь улов кривым временем навсегда. Метка собирается
- * в момент использования — в heartbeat с поправкой, в очередь без неё
- * (там её добавят при отправке).
+ * The session time is stored as a **raw tick**, not a ready stamp: the clock correction
+ * appears only after a server response, and a console that stood for a week without
+ * a network would otherwise record the whole haul with wrong time forever. The stamp is built
+ * at the moment of use: with the correction in the heartbeat, without it in the queue
+ * (it is added there on upload).
  */
 
 #ifndef GOWITHME_SESSION_H
@@ -32,20 +32,20 @@ typedef struct
 {
 	char     title_id[GOWITHME_TITLE_ID_LEN];
 	char     title[GOWITHME_TITLE_LEN];
-	/* Профиль запоминается на старте сессии: сменить его можно без
-	 * перезагрузки, и тогда закрывать сессию чужим именем нельзя. */
+	/* The profile is remembered at session start: it can be switched without
+	 * a reboot, and then the session must not be closed under someone else's name. */
 	char     account[GOWITHME_ACCOUNT_MAX];
-	/* Сырой тик начала, без поправки. */
+	/* Raw start tick, without correction. */
 	uint64_t start_tick;
 	int      active;
 } gowithme_session_t;
 
-/* Последняя закрытая сессия — только для уведомления в XMB.
+/* The last closed session, only for the XMB notification.
  *
- * Закрытие затирает сессию целиком (gowithme_session_init), а сообщение собирается
- * уже в цикле опроса, где ни названия, ни длительности к тому моменту нет.
- * Флаг снимает тот, кто прочитал: показывать по возвращаемому значению
- * gowithme_session_update нельзя, оно истинно ещё и на старте игры. */
+ * Closing wipes the whole session (gowithme_session_init), while the message is built
+ * later, in the poll loop, where by then there is neither a title nor a duration.
+ * Whoever read it clears the flag: it cannot be judged by the return value of
+ * gowithme_session_update, which is also true at game start. */
 typedef struct
 {
 	char     title[GOWITHME_TITLE_LEN];
@@ -64,10 +64,10 @@ static void gowithme_session_init(gowithme_session_t *s)
 	s->active = 0;
 }
 
-/* Строка очереди для сессии, закрытой на tick (сырой, как и start_tick),
- * вместе с переводом строки. Без correct метки сырые — так их ждёт очередь;
- * с ним поправлены, это нужно снимку (checkpoint.h). Длительность — всегда
- * разность сырых тиков. */
+/* A queue line for a session closed at tick (raw, like start_tick),
+ * with a newline. Without correct the stamps are raw, which is how the queue expects them;
+ * with it they are corrected, which the snapshot needs (checkpoint.h). Duration is always
+ * the difference of raw ticks. */
 static size_t gowithme_session_line(const gowithme_session_t *s, uint64_t tick, int correct,
                                char *line, size_t size)
 {
@@ -87,19 +87,19 @@ static size_t gowithme_session_line(const gowithme_session_t *s, uint64_t tick, 
 	return len;
 }
 
-/* tick — сырой, как и start_tick. Обе метки уходят в очередь без поправки. */
+/* tick is raw, like start_tick. Both stamps go into the queue without correction. */
 static void gowithme_session_close(gowithme_session_t *s, uint64_t tick)
 {
 	char line[GOWITHME_RECORD_MAX];
 
 	if(!s->active) return;
 
-	/* Часы переставили назад посреди сессии: разность тиков ушла бы в огромное
-	 * число, а конец оказался бы раньше начала, и сервер такую строку отверг
-	 * бы. Длительность не выдумываем. Последний снимок (checkpoint.h) писался,
-	 * пока часы шли вперёд, и измерен честно — он и уходит в очередь, тем же
-	 * путём, что после выключения посреди игры. Уведомления нет: сколько
-	 * длилась сессия, плагин не знает. */
+	/* The clock was set back in the middle of a session: the tick difference would turn into a huge
+	 * number, and the end would be before the start, and the server would reject such a line.
+	 * We do not invent a duration. The last snapshot (checkpoint.h) was written
+	 * while the clock was moving forward and is honestly measured: it is what goes into the queue, by the same
+	 * route as after a shutdown in the middle of a game. No notification: the plugin
+	 * does not know how long the session lasted. */
 	if(tick < s->start_tick)
 	{
 		gowithme_checkpoint_recover();
@@ -107,7 +107,7 @@ static void gowithme_session_close(gowithme_session_t *s, uint64_t tick)
 		return;
 	}
 
-	/* Название может не определиться — тогда в сообщении хотя бы title id. */
+	/* The title may fail to be determined: then the message has at least the title id. */
 	gowithme_copy_str(gowithme_last_closed.title, sizeof(gowithme_last_closed.title),
 	             s->title[0] ? s->title : s->title_id);
 	gowithme_last_closed.seconds = (uint32_t)((tick - s->start_tick) / 1000000ULL);
@@ -115,23 +115,23 @@ static void gowithme_session_close(gowithme_session_t *s, uint64_t tick)
 
 	gowithme_queue_append(line, gowithme_session_line(s, tick, 0, line, sizeof(line)));
 
-	/* Снимок удаляется после записи в очередь, не до: пропавшее между ними
-	 * питание даст сессию дважды с одним startedAt, а такой дубль сервер
-	 * отбрасывает сам. Наоборот — потерю. */
+	/* The snapshot is deleted after writing to the queue, not before: power lost between them
+	 * gives the session twice with the same startedAt, and the server
+	 * discards such a duplicate itself. The other way round it would be a loss. */
 	gowithme_checkpoint_clear();
 
 	gowithme_session_init(s);
 }
 
-/* Снимок открытой сессии, каждым циклом опроса (checkpoint.h). Пока не
- * набежало и секунды, писать нечего: такая сессия серверу не нужна. */
+/* Snapshot of the open session, every poll cycle (checkpoint.h). While not
+ * even a second has passed, there is nothing to write: the server does not need such a session. */
 static void gowithme_session_checkpoint(const gowithme_session_t *s)
 {
 	if(!s->active) return;
 
 	uint64_t tick = gowithme_tick_raw();
 
-	/* Часы переставили назад — разность тиков ушла бы в огромное число. */
+	/* The clock was set back: the tick difference would turn into a huge number. */
 	if(tick < s->start_tick + 1000000ULL) return;
 
 	int correct = gowithme_clock_synced;
@@ -144,15 +144,15 @@ static void gowithme_session_checkpoint(const gowithme_session_t *s)
 	gowithme_checkpoint_write(gowithme_checkpoint_buf, len + 1);
 }
 
-/* Вызывается на каждом опросе. Возвращает 1, если состояние изменилось. */
+/* Called on every poll. Returns 1 if the state changed. */
 static int gowithme_session_update(gowithme_session_t *s, const gowithme_game_t *game,
                               int playing, const char *account_override)
 {
 	uint64_t tick = gowithme_tick_raw();
 	const char *id = playing ? game->title_id : "";
 
-	if(s->active && gowithme_strcmp(s->title_id, id) == 0) return 0; /* та же игра */
-	if(!s->active && !playing) return 0;                        /* и раньше XMB */
+	if(s->active && gowithme_strcmp(s->title_id, id) == 0) return 0; /* same game */
+	if(!s->active && !playing) return 0;                        /* and before that the XMB */
 
 	gowithme_session_close(s, tick);
 

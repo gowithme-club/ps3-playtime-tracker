@@ -1,8 +1,8 @@
-/* Хостовый тест разбора gowithme.club.cfg.
+/* Host test of parsing gowithme.club.cfg.
  *
- * Конфиг правит человек в блокноте, а ошибку в нём видно только на консоли:
- * плагин молча уедет на чужой хост или выключит уведомления, которых никто
- * не просил выключать. Поэтому разбор проверяется здесь.
+ * The config is edited by a person in a text editor, and a mistake in it shows only on
+ * the console: the plugin would silently go to someone else's host or turn off
+ * notifications that nobody asked to turn off. So the parsing is checked here.
  *
  *   make test-host
  */
@@ -22,7 +22,7 @@ static void check_str(const char *what, const char *got, const char *want)
 {
 	if(strcmp(got, want) == 0) { printf("  ok   %s\n", what); return; }
 
-	printf("  FAIL %s: получено «%s», ожидалось «%s»\n", what, got, want);
+	printf("  FAIL %s: got «%s», expected «%s»\n", what, got, want);
 	failures++;
 }
 
@@ -30,11 +30,11 @@ static void check_int(const char *what, int got, int want)
 {
 	if(got == want) { printf("  ok   %s\n", what); return; }
 
-	printf("  FAIL %s: получено %d, ожидалось %d\n", what, got, want);
+	printf("  FAIL %s: got %d, expected %d\n", what, got, want);
 	failures++;
 }
 
-/* Гоняет строки конфига через разбор, как это делает gowithme_config_load. */
+/* Runs the config lines through the parser, the way gowithme_config_load does. */
 static void parse(gowithme_config_t *c, const char *text)
 {
 	char buf[512];
@@ -61,116 +61,116 @@ int main(void)
 {
 	gowithme_config_t c;
 
-	printf("умолчания:\n");
+	printf("defaults:\n");
 
 	gowithme_cfg_defaults(&c);
-	check_str("хост", c.host, "gowithme.club");
-	check_int("порт", c.port, 80);
-	check_int("уведомления включены", c.popups, 1);
-	check_int("самопропись включена", c.autostart, 1);
-	check_str("токена нет", c.token, "");
+	check_str("host", c.host, "gowithme.club");
+	check_int("port", c.port, 80);
+	check_int("notifications on", c.popups, 1);
+	check_int("self-registration on", c.autostart, 1);
+	check_str("no token", c.token, "");
 
-	printf("минимальный конфиг пользователя:\n");
+	printf("minimal user config:\n");
 
 	parse(&c, "token = abc123\n");
-	check_str("токен прочитан", c.token, "abc123");
-	check_str("хост остался умолчанием", c.host, "gowithme.club");
-	check_int("уведомления остались включены", c.popups, 1);
-	check_int("самопропись осталась включённой", c.autostart, 1);
+	check_str("token read", c.token, "abc123");
+	check_str("host stays the default", c.host, "gowithme.club");
+	check_int("notifications stay on", c.popups, 1);
+	check_int("self-registration stays on", c.autostart, 1);
 
 	printf("popups:\n");
 
 	parse(&c, "token = t\npopups = false\n");
-	check_int("false выключает", c.popups, 0);
+	check_int("false turns off", c.popups, 0);
 
 	parse(&c, "token = t\npopups = False\n");
-	check_int("регистр не важен", c.popups, 0);
+	check_int("case does not matter", c.popups, 0);
 
 	parse(&c, "token = t\npopups = 0\n");
-	check_int("ноль тоже выключает", c.popups, 0);
+	check_int("zero turns off too", c.popups, 0);
 
 	parse(&c, "token = t\npopups = off\n");
-	check_int("off выключает", c.popups, 0);
+	check_int("off turns off", c.popups, 0);
 
 	parse(&c, "token = t\npopups = true\n");
-	check_int("true включает", c.popups, 1);
+	check_int("true turns on", c.popups, 1);
 
-	/* Опечатка не должна молча выключать то, чего человек не просил. */
+	/* A typo must not silently turn off what the person did not ask to turn off. */
 	parse(&c, "token = t\npopups = fasle\n");
-	check_int("опечатка оставляет как было", c.popups, 1);
+	check_int("a typo leaves it as it was", c.popups, 1);
 
-	/* Этим ключом человек отказывается от автозагрузки — и им же не даёт
-	 * вернуть строку, убранную руками после падения XMB (TROUBLESHOOTING.md).
-	 * Молча не разобранный autostart стоил бы ему повторного падения. */
+	/* With this key the person opts out of the autostart, and with it prevents
+	 * the line removed by hand after an XMB crash from coming back (TROUBLESHOOTING.md).
+	 * An unparsed autostart would cost them another crash. */
 	printf("autostart:\n");
 
 	parse(&c, "token = t\nautostart = false\n");
-	check_int("false выключает", c.autostart, 0);
-	check_int("уведомления при этом не тронуты", c.popups, 1);
+	check_int("false turns off", c.autostart, 0);
+	check_int("notifications are not touched", c.popups, 1);
 
 	parse(&c, "token = t\nautostart = OFF\n");
-	check_int("off в верхнем регистре тоже", c.autostart, 0);
+	check_int("off in upper case too", c.autostart, 0);
 
 	parse(&c, "token = t\nautostart = 0\n");
-	check_int("ноль тоже выключает", c.autostart, 0);
+	check_int("zero turns off too", c.autostart, 0);
 
 	parse(&c, "token = t\nautostart = true\n");
-	check_int("true включает", c.autostart, 1);
+	check_int("true turns on", c.autostart, 1);
 
 	parse(&c, "token = t\nautostart = nope\n");
-	check_int("опечатка оставляет как было", c.autostart, 1);
+	check_int("a typo leaves it as it was", c.autostart, 1);
 
 	parse(&c, "token = t\npopups = false\n");
-	check_int("popups не выключает самопропись", c.autostart, 1);
+	check_int("popups does not turn off self-registration", c.autostart, 1);
 
-	printf("разное:\n");
+	printf("misc:\n");
 
-	parse(&c, "# комментарий\ntoken = \"t\"\n; ещё комментарий\nport = 8081\n");
-	check_str("кавычки снимаются", c.token, "t");
-	check_int("порт перекрыт", c.port, 8081);
+	parse(&c, "# comment\ntoken = \"t\"\n; another comment\nport = 8081\n");
+	check_str("quotes are stripped", c.token, "t");
+	check_int("port overridden", c.port, 8081);
 
 	parse(&c, "token = t\nport = 99999\n");
-	check_int("невозможный порт игнорируется", c.port, 80);
+	check_int("an impossible port is ignored", c.port, 80);
 
 	parse(&c, "  token   =   t   \r\naccount = SamplePlayer\r\n");
-	check_str("пробелы и CRLF", c.token, "t");
-	check_str("профиль", c.account, "SamplePlayer");
+	check_str("spaces and CRLF", c.token, "t");
+	check_str("profile", c.account, "SamplePlayer");
 
-	/* Файл перечитывается каждым циклом опроса; рабочий конфиг меняет только
-	 * другой токен. */
-	printf("конфиг сменился на ходу:\n");
+	/* The file is re-read on every poll cycle; a working config changes only
+	 * to a different token. */
+	printf("config changed on the fly:\n");
 	{
 		gowithme_config_t held, fresh;
 
 		parse(&held, "");
 		parse(&fresh, "token = first\naccount = SamplePlayer\npopups = false\n");
-		check_int("токен появился — перенят", gowithme_cfg_adopt(&held, &fresh), 1);
-		check_str("токен", held.token, "first");
-		check_str("профиль", held.account, "SamplePlayer");
-		check_int("уведомления", held.popups, 0);
-		check_int("конфиг с токеном", held.valid, 1);
+		check_int("token appeared: adopted", gowithme_cfg_adopt(&held, &fresh), 1);
+		check_str("token", held.token, "first");
+		check_str("profile", held.account, "SamplePlayer");
+		check_int("notifications", held.popups, 0);
+		check_int("config with a token", held.valid, 1);
 
 		parse(&fresh, "token = first\npopups = true\n");
-		check_int("тот же токен — ничего не меняется", gowithme_cfg_adopt(&held, &fresh), 0);
-		check_int("уведомления прежние", held.popups, 0);
+		check_int("same token: nothing changes", gowithme_cfg_adopt(&held, &fresh), 0);
+		check_int("notifications unchanged", held.popups, 0);
 
-		/* Файл стёрли или как раз переписывают: прочитано без токена. */
+		/* The file was erased or is being rewritten right now: read without a token. */
 		parse(&fresh, "");
-		check_int("пустой файл — ничего не меняется", gowithme_cfg_adopt(&held, &fresh), 0);
-		check_str("токен прежний", held.token, "first");
-		check_str("профиль прежний", held.account, "SamplePlayer");
+		check_int("empty file: nothing changes", gowithme_cfg_adopt(&held, &fresh), 0);
+		check_str("token unchanged", held.token, "first");
+		check_str("profile unchanged", held.account, "SamplePlayer");
 
 		parse(&fresh, "token = second\nhost = 192.168.1.2\nport = 8081\nautostart = false\n");
-		check_int("другой токен — перенят", gowithme_cfg_adopt(&held, &fresh), 1);
-		check_str("новый токен", held.token, "second");
-		check_str("профиль из нового файла, а не прежний", held.account, "");
-		check_str("хост", held.host, "192.168.1.2");
-		check_int("порт", held.port, 8081);
-		check_int("уведомления из нового файла", held.popups, 1);
-		check_int("самопропись", held.autostart, 0);
+		check_int("different token: adopted", gowithme_cfg_adopt(&held, &fresh), 1);
+		check_str("new token", held.token, "second");
+		check_str("profile from the new file, not the old one", held.account, "");
+		check_str("host", held.host, "192.168.1.2");
+		check_int("port", held.port, 8081);
+		check_int("notifications from the new file", held.popups, 1);
+		check_int("self-registration", held.autostart, 0);
 	}
 
-	if(failures) { printf("провалено: %d\n", failures); return 1; }
-	printf("все проверки прошли\n");
+	if(failures) { printf("failed: %d\n", failures); return 1; }
+	printf("all checks passed\n");
 	return 0;
 }

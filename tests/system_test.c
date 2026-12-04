@@ -1,4 +1,4 @@
-/* Хостовый тест строки «что стоит на консоли» для heartbeat.
+/* Host test of the "what is installed on the console" string for the heartbeat.
  *
  *   make test-host
  */
@@ -18,7 +18,7 @@ static void check(const char *what, const char *got, const char *want)
 {
 	if(strcmp(got, want) == 0) { printf("  ok   %s\n", what); return; }
 
-	printf("  FAIL %s\n    получено:  «%s»\n    ожидалось: «%s»\n", what, got, want);
+	printf("  FAIL %s\n    got:      «%s»\n    expected: «%s»\n", what, got, want);
 	failures++;
 }
 
@@ -26,14 +26,14 @@ int main(void)
 {
 	char buf[24];
 
-	printf("прошивка:\n");
+	printf("firmware:\n");
 	gowithme_firmware_text(buf, sizeof(buf), 0x04092000); check("4.92", buf, "4.92");
 	gowithme_firmware_text(buf, sizeof(buf), 0x04090000); check("4.90", buf, "4.90");
 	gowithme_firmware_text(buf, sizeof(buf), 0x04081000); check("4.81", buf, "4.81");
-	gowithme_firmware_text(buf, sizeof(buf), 0);          check("ноль — пусто", buf, "");
+	gowithme_firmware_text(buf, sizeof(buf), 0);          check("zero: empty", buf, "");
 
-	printf("пейлоад:\n");
-	/* HEN_REV из исходников PS3HEN: 0x0MmP. */
+	printf("payload:\n");
+	/* HEN_REV from the PS3HEN sources: 0x0MmP. */
 	gowithme_payload_text(buf, sizeof(buf), 1, 0, 0x0350); check("PS3HEN 3.5.0", buf, "PS3HEN 3.5.0");
 	gowithme_payload_text(buf, sizeof(buf), 1, 0, 0x0311); check("PS3HEN 3.1.1", buf, "PS3HEN 3.1.1");
 	gowithme_payload_text(buf, sizeof(buf), 1, 0, 0x0360); check("PS3HEN 3.6.0", buf, "PS3HEN 3.6.0");
@@ -43,10 +43,10 @@ int main(void)
 	{
 		char tiny[8];
 		gowithme_payload_text(tiny, sizeof(tiny), 1, 0, 0x0350);
-		check("не вылезаем за буфер", tiny, "PS3HEN ");
+		check("does not run past the buffer", tiny, "PS3HEN ");
 	}
 
-	if(failures) { printf("провалено: %d\n", failures); return 1; }
-	printf("все проверки прошли\n");
+	if(failures) { printf("failed: %d\n", failures); return 1; }
+	printf("all checks passed\n");
 	return 0;
 }

@@ -1,10 +1,10 @@
-/* Экраны установщика, нарисованные на компьютере, на обоих языках: снимки
- * PPM для проверки вёрстки глазами, без консоли и эмулятора.
+/* The installer screens drawn on a computer, in both languages: PPM snapshots
+  * to check the layout by eye, without a console or an emulator.
  *
- *   make preview FONTS=<каталог шрифтов прошивки>
+  *   make preview FONTS=<firmware fonts directory>
  *
- * Шрифты — системные шрифты PS3 (dev_flash/data/font), те же, что
- * установщик читает на консоли.
+  * The fonts are the PS3 system fonts (dev_flash/data/font), the same ones the
+  * installer reads on the console.
  */
 
 #include <stdio.h>
@@ -16,7 +16,7 @@
 static unsigned char *slurp(const char *path, unsigned long *size)
 {
 	FILE *f = fopen(path, "rb");
-	if(!f) { fprintf(stderr, "нет файла %s\n", path); exit(1); }
+	if(!f) { fprintf(stderr, "no file %s\n", path); exit(1); }
 	fseek(f, 0, SEEK_END);
 	long n = ftell(f);
 	fseek(f, 0, SEEK_SET);
@@ -53,7 +53,7 @@ static void save(const canvas_t *c, const char *dir, const char *name)
 
 int main(int argc, char **argv)
 {
-	if(argc < 4) { fprintf(stderr, "preview <шрифты> <assets> <снимки> [ширина высота]\n"); return 2; }
+	if(argc < 4) { fprintf(stderr, "preview <fonts> <assets> <out> [width height]\n"); return 2; }
 
 	const char *fonts = argv[1], *assets_dir = argv[2], *out = argv[3];
 	const int width = argc > 5 ? atoi(argv[4]) : 1920, height = argc > 5 ? atoi(argv[5]) : 1080;

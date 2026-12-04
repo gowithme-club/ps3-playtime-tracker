@@ -1,8 +1,8 @@
-# Сборка VSH-плагина. Запускается внутри образа ps3-playtime-cellsdk, где win32-бинарники
-# Cell SDK обёрнуты в wine (см. docker/cellsdk-entrypoint.sh).
+# Builds the VSH plugin. Runs inside the ps3-playtime-cellsdk image, where the win32 binaries
+# of the Cell SDK are wrapped in wine (see docker/cellsdk-entrypoint.sh).
 #
-# Схема сборки повторяет webMAN MOD: там она проверена годами, а любые отличия
-# в CRT или флагах на PS3 вылезают не ошибкой компиляции, а фризом консоли.
+# The build scheme repeats webMAN MOD's: it has been proven there for years, and any difference
+# in the CRT or flags shows up on the PS3 as a console freeze, not a compile error.
 
 CELL_MK_DIR = $(CELL_SDK)/samples/mk
 include $(CELL_MK_DIR)/sdk.makedef.mk
@@ -21,21 +21,21 @@ PPU_PRX_LDLIBS      = -lfs_stub -lrtc_stub -lnet_stub
 PPU_PRX_TARGET      = gowithme_club.prx
 PPU_PRX_STRIP_FLAGS = -s
 
-# По умолчанию спеки gcc уводят линковку на ps3ppuld — линкер SN Systems из
-# ProDG, которого в офлайн-установщике SDK нет ни в одном пакете. Ключ
-# -mno-sn-ld переключает на GNU-линкер ppu-lv2-ld, который в тулчейне есть.
+# By default the gcc specs send linking to ps3ppuld, the SN Systems linker from
+# ProDG, which is in no package of the offline SDK installer. The -mno-sn-ld
+# flag switches to the GNU linker ppu-lv2-ld, which the toolchain does have.
 #
-# webMAN добавляет здесь ещё --strip-unused-data, но это опция линкера SN:
-# GNU-линкер её не знает и падает. Ценой чуть большего размера обходимся без неё.
+# webMAN also adds --strip-unused-data here, but that is an SN linker option:
+# the GNU linker does not know it and fails. We do without it, at the cost of a slightly larger size.
 PPU_PRX_LDFLAGS    += -mno-sn-ld
 
 PPU_CFLAGS += -Os -ffunction-sections -fdata-sections \
               -fno-builtin-printf -nodefaultlibs -std=gnu99 \
               -Wno-shadow -Wno-unused-parameter
 
-# Здесь собирается только .prx. Подпись — отдельным шагом снаружи
-# (scetool на хосте, см. корневой Makefile, цель sprx): make_fself даёт
-# fake self, а плагин должен быть подписан ключами, как это делает webMAN.
+# Only the .prx is built here. Signing is a separate step outside
+# (scetool on the host, see the root Makefile, target sprx): make_fself gives
+# a fake self, but the plugin must be signed with keys, as webMAN does.
 all:
 	$(MAKE) $(PPU_OBJS_DEPENDS)
 	$(PPU_PRX_STRIP) --strip-debug --strip-section-header $(PPU_PRX_TARGET)

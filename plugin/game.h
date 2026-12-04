@@ -1,11 +1,11 @@
-/* Определение запущенной игры.
+/* Detecting the running game.
  *
- * Работает через интерфейс vsh-плагина game_plugin: он отдаёт и Title ID,
- * и человекочитаемое название, то есть PARAM.SFO разбирать не нужно.
- * Раскладка структуры и NID'ы взяты из webMAN MOD (GPLv3).
+ * Works through the interface of the vsh plugin game_plugin: it returns both the Title ID
+ * and a human-readable name, so PARAM.SFO does not need parsing.
+ * The struct layout and NIDs are taken from webMAN MOD (GPLv3).
  *
- * Ничего из этого не линкуется статически — адреса ищутся в рантайме,
- * см. getNIDfunc в main.c.
+ * None of this is linked statically: addresses are looked up at runtime,
+ * see getNIDfunc in main.c.
  */
 
 #ifndef GOWITHME_GAME_H
@@ -16,11 +16,11 @@
 
 #include "str.h"
 
-#define GOWITHME_TITLE_ID_LEN 10 /* 9 символов + терминатор */
+#define GOWITHME_TITLE_ID_LEN 10 /* 9 characters + terminator */
 #define GOWITHME_TITLE_LEN    64
 
-/* Буфер, который заполняет gameInfo: 0x114 байт,
- * +0x04 — Title ID, +0x14 — название. */
+/* Buffer filled by gameInfo: 0x114 bytes,
+ * +0x04 is the Title ID, +0x14 is the name. */
 #define GOWITHME_GAMEINFO_SIZE   0x114
 #define GOWITHME_GAMEINFO_ID_OFF 0x04
 #define GOWITHME_GAMEINFO_TT_OFF 0x14
@@ -31,21 +31,22 @@ typedef struct
 	char title[GOWITHME_TITLE_LEN];
 } gowithme_game_t;
 
-/* Индекс gameInfo в таблице методов game_plugin_interface. */
+/* Index of gameInfo in the game_plugin_interface method table. */
 #define GOWITHME_GAMEINFO_VTABLE_INDEX 8
 
-/* Наши собственные программы — экран состояния (app/) и установщик
- * (installer/) — такой же homebrew, и детект видит их ровно как игру. Без
- * этого исключения человек, открывший одну из них, чтобы проверить, работает
- * ли плагин, получил бы на сервере сессию с игрой «gowithme.club» — и тем
- * длиннее, чем дольше он в неё смотрит.
+/* Our own programs, the installer (installer/) and the old status app
+ * (title id GWMSTATS0, removed in 1.1.0 but possibly still installed on consoles),
+ * are homebrew like any other, and detection sees them exactly as a game. Without
+ * this exception a person who opened one of them to check whether the plugin
+ * works would get a session on the server with the game "gowithme.club", as long
+ * as they keep looking at it.
  *
- * Значения обязаны совпадать с APPID из app/Makefile и TITLE_ID из
- * installer/app/Makefile. */
+ * GOWITHME_INSTALLER_TITLE_ID must match TITLE_ID in
+ * installer/build.sh. */
 #define GOWITHME_OWN_TITLE_ID       "GWMSTATS0"
 #define GOWITHME_INSTALLER_TITLE_ID "GOWITHME0"
 
-/* Возвращает 1, если игра запущена, и заполняет out. */
+/* Returns 1 if a game is running, and fills out. */
 static int gowithme_get_game(gowithme_game_t *out)
 {
 	int (*GetCurrentRunningMode)(void);
@@ -57,8 +58,8 @@ static int gowithme_get_game(gowithme_game_t *out)
 	GetCurrentRunningMode = getNIDfunc("vshmain", 0xEB757101);
 	if(!GetCurrentRunningMode) return 0;
 
-	/* 0 — мы на XMB. Проверка обязательна: во время установки PKG
-	 * game_plugin тоже находится, и без неё детект даёт ложное срабатывание. */
+	/* 0 means we are on the XMB. The check is required: while a PKG is being installed
+	 * game_plugin is also found, and without it detection gives a false positive. */
 	if(GetCurrentRunningMode() == 0) return 0;
 
 	View_Find = getNIDfunc("paf", 0xF21655F3);
@@ -82,11 +83,11 @@ static int gowithme_get_game(gowithme_game_t *out)
 	gowithme_copy_str(out->title_id, sizeof(out->title_id), info + GOWITHME_GAMEINFO_ID_OFF);
 	gowithme_copy_str(out->title,    sizeof(out->title),    info + GOWITHME_GAMEINFO_TT_OFF);
 
-	/* Длинное название режется по байтам — не оставляем в хвосте половину
-	 * символа: она ушла бы и на сервер, и в уведомление. */
+	/* A long name is cut by bytes, leaving no half a
+	 * character at the end: it would go both to the server and into the notification. */
 	gowithme_utf8_trim(out->title, out->title + gowithme_strlen(out->title));
 
-	/* Свои программы игрой не считаем — отвечаем так же, как на XMB. */
+	/* Our own programs do not count as a game: answer as for the XMB. */
 	if(gowithme_strcmp(out->title_id, GOWITHME_OWN_TITLE_ID) == 0 ||
 	   gowithme_strcmp(out->title_id, GOWITHME_INSTALLER_TITLE_ID) == 0)
 	{

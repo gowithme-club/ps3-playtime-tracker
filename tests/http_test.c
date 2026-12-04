@@ -1,6 +1,6 @@
-/* Хостовый тест HTTP-клиента: сборка запроса и разбор строки статуса.
+/* Host test of the HTTP client: building a request and parsing the status line.
  *
- * Сверяется с сырым примером из docs/ingest-api-v1-client.md.
+ * Checked against the raw example in docs/ingest-api-v1-client.md.
  *
  *   make test-host
  */
@@ -20,7 +20,7 @@ static void check(const char *what, const char *got, const char *want)
 {
 	if(strcmp(got, want) == 0) { printf("  ok   %s\n", what); return; }
 
-	printf("  FAIL %s\n    получено:\n%s\n    ожидалось:\n%s\n", what, got, want);
+	printf("  FAIL %s\n    got:\n%s\n    expected:\n%s\n", what, got, want);
 	failures++;
 }
 
@@ -28,7 +28,7 @@ static void check_int(const char *what, int got, int want)
 {
 	if(got == want) { printf("  ok   %s\n", what); return; }
 
-	printf("  FAIL %s: получено %d, ожидалось %d\n", what, got, want);
+	printf("  FAIL %s: got %d, expected %d\n", what, got, want);
 	failures++;
 }
 
@@ -36,11 +36,11 @@ int main(void)
 {
 	char buf[GOWITHME_HTTP_HEAD_MAX];
 
-	printf("сборка запроса:\n");
+	printf("building a request:\n");
 
 	gowithme_build_request(buf, sizeof(buf), "/ingest/v1/heartbeat", "gowithme.club",
 	                  80, "dev_7f3a_secret", 187);
-	check("пример из документа", buf,
+	check("example from the document", buf,
 	      "POST /ingest/v1/heartbeat HTTP/1.1\r\n"
 	      "Host: gowithme.club\r\n"
 	      "Authorization: Bearer dev_7f3a_secret\r\n"
@@ -52,7 +52,7 @@ int main(void)
 
 	gowithme_build_request(buf, sizeof(buf), "/ingest/v1/sessions", "192.168.1.10",
 	                  8080, "tok", 42);
-	check("нестандартный порт попадает в Host", buf,
+	check("a non-standard port goes into Host", buf,
 	      "POST /ingest/v1/sessions HTTP/1.1\r\n"
 	      "Host: 192.168.1.10:8080\r\n"
 	      "Authorization: Bearer tok\r\n"
@@ -62,9 +62,9 @@ int main(void)
 	      "Content-Length: 42\r\n"
 	      "Connection: close\r\n\r\n");
 
-	/* Требование сервера: значение ≤ 32 символов и только печатаемый ASCII,
-	 * иначе оно будет порезано и в UI попадёт мусор. Проверяем саму строку,
-	 * а не то, как мы её вписали. */
+	/* A server requirement: the value is at most 32 characters and printable ASCII only,
+	 * otherwise it gets cut and garbage lands in the UI. We check the string itself,
+	 * not how we put it in. */
 	{
 		const char *id = GOWITHME_CLIENT_ID;
 		size_t n = strlen(id);
@@ -73,23 +73,23 @@ int main(void)
 		for(size_t i = 0; i < n; i++)
 			if(id[i] < 0x20 || id[i] > 0x7E) printable = 0;
 
-		check_int("значение X-Client-Version не длиннее 32 символов", n <= 32, 1);
-		check_int("и состоит только из печатаемого ASCII", printable, 1);
+		check_int("the X-Client-Version value is no longer than 32 characters", n <= 32, 1);
+		check_int("and consists of printable ASCII only", printable, 1);
 	}
 
-	printf("разбор ответа:\n");
+	printf("parsing a reply:\n");
 
 	check_int("200", gowithme_parse_status("HTTP/1.1 200 OK\r\n\r\n", 19), 200);
 	check_int("401", gowithme_parse_status("HTTP/1.1 401 Unauthorized\r\n", 27), 401);
 	check_int("429", gowithme_parse_status("HTTP/1.1 429 Too Many Requests\r\n", 32), 429);
 	check_int("500", gowithme_parse_status("HTTP/1.0 500 Internal Server Error\r\n", 36), 500);
 
-	check_int("мусор вместо ответа", gowithme_parse_status("nonsense", 8), GOWITHME_HTTP_ERR_PARSE);
-	check_int("обрезанный ответ", gowithme_parse_status("HTTP/1.1", 8), GOWITHME_HTTP_ERR_PARSE);
-	check_int("пустой ответ", gowithme_parse_status("", 0), GOWITHME_HTTP_ERR_PARSE);
-	check_int("код не из трёх цифр", gowithme_parse_status("HTTP/1.1 20 OK\r\n", 16), GOWITHME_HTTP_ERR_PARSE);
+	check_int("garbage instead of a reply", gowithme_parse_status("nonsense", 8), GOWITHME_HTTP_ERR_PARSE);
+	check_int("truncated reply", gowithme_parse_status("HTTP/1.1", 8), GOWITHME_HTTP_ERR_PARSE);
+	check_int("empty reply", gowithme_parse_status("", 0), GOWITHME_HTTP_ERR_PARSE);
+	check_int("code not of three digits", gowithme_parse_status("HTTP/1.1 20 OK\r\n", 16), GOWITHME_HTTP_ERR_PARSE);
 
-	/* Заголовки не должны вылезать за буфер при длинном токене. */
+	/* Headers must not run past the buffer with a long token. */
 	{
 		enum { LIMIT = 80, GUARD = 8 };
 		char small[LIMIT + GUARD];
@@ -106,16 +106,16 @@ int main(void)
 		for(int i = LIMIT; i < LIMIT + GUARD; i++) if(small[i] != 0x7F) guard_ok = 0;
 
 		if(n < LIMIT && guard_ok && small[n] == 0)
-			printf("  ok   не пишет за границу буфера\n");
-		else { printf("  FAIL вышли за буфер: n=%zu\n", n); failures++; }
+			printf("  ok   does not write past the buffer\n");
+		else { printf("  FAIL ran past the buffer: n=%zu\n", n); failures++; }
 	}
 
-	printf("конец ответа:\n");
+	printf("end of the reply:\n");
 
 	{
-		/* Ответ через Cloudflare идёт кусками; последний — «0» и пустая
-		 * строка. По нему чтение кончается, не дожидаясь закрытия
-		 * соединения. */
+		/* A reply through Cloudflare comes in chunks; the last one is "0" and an empty
+		 * line. Reading ends on it, without waiting for the connection
+		 * to close. */
 		static const char whole[] = "HTTP/1.1 200 OK\r\n\r\n2b\r\n{\"accepted\":1}\r\n0\r\n\r\n";
 		static const char part[]  = "HTTP/1.1 200 OK\r\n\r\n2b\r\n{\"accepted\":1}\r\n";
 		static const char zero[]  = "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
@@ -124,11 +124,11 @@ int main(void)
 		   !gowithme_http_reply_done(part, sizeof(part) - 1) &&
 		   !gowithme_http_reply_done(zero, sizeof(zero) - 1) &&
 		   !gowithme_http_reply_done("0\r\n", 3))
-			printf("  ok   последний кусок тела узнаётся, середина — нет\n");
-		else { printf("  FAIL конец ответа определён неверно\n"); failures++; }
+			printf("  ok   the last body chunk is recognised, the middle one is not\n");
+		else { printf("  FAIL the end of the reply was determined wrongly\n"); failures++; }
 	}
 
-	if(failures) { printf("провалено: %d\n", failures); return 1; }
-	printf("все проверки прошли\n");
+	if(failures) { printf("failed: %d\n", failures); return 1; }
+	printf("all checks passed\n");
 	return 0;
 }

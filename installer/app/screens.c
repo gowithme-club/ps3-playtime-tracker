@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Тёмная тема сайта (src/public/tokens.css в репозитории сервера). */
+/* The site's dark theme (src/public/tokens.css in the server repository). */
 #define BACKGROUND 0x16181Au
 #define TEXT       0xF2F3F4u
 #define MUTED      0x9A9EA3u
@@ -17,8 +17,8 @@
 #define LEAD_BASELINE   266
 #define LEAD_SIZE       26
 #define FOOTER_BASELINE 668
-/* Все QR-коды стоят на этой линии, какого бы размера ни были: коды и
- * подписи под ними не прыгают от экрана к экрану. */
+/* All QR codes stand on this line, whatever their size: the codes and
+  * the captions under them do not jump from screen to screen. */
 #define QR_BOTTOM       516
 
 typedef struct
@@ -32,7 +32,7 @@ static const char *say(const screen_state_t *s, const char *ru, const char *en)
 	return s->ru ? ru : en;
 }
 
-/* Кнопки подтверждения и отмены: на японских консолях они поменяны местами. */
+/* The confirm and cancel buttons: on Japanese consoles they are swapped. */
 static int confirm_button(const screen_state_t *s) { return s->circle_enter ? BUTTON_CIRCLE : BUTTON_CROSS; }
 static int back_button(const screen_state_t *s) { return s->circle_enter ? BUTTON_CROSS : BUTTON_CIRCLE; }
 
@@ -43,7 +43,7 @@ static void draw_header(canvas_t *c, const assets_t *a, const screen_state_t *s)
 	draw_text(c, &a->regular, s->version, RIGHT - width, 102, 22, MUTED);
 }
 
-/* Одна строка в полях: не влезающий в 44 px заголовок набирается мельче. */
+/* One line in the margins: a title that does not fit in 44 px is set smaller. */
 static void draw_title(canvas_t *c, const assets_t *a, const char *title)
 {
 	float size = 44;
@@ -57,7 +57,7 @@ static int draw_lead(canvas_t *c, const assets_t *a, const char *text, float max
 	return draw_paragraph(c, &a->regular, text, LEFT, LEAD_BASELINE, max_width, LEAD_SIZE, 36, color);
 }
 
-/* Кнопки и что они делают, по правому краю внизу. */
+/* The buttons and what they do, at the bottom right. */
 static void draw_hints(canvas_t *c, const assets_t *a, const hint_t *hints, int count)
 {
 	float x = RIGHT;
@@ -110,7 +110,7 @@ static void draw_pairing(canvas_t *c, const assets_t *a, const screen_state_t *s
 	draw_hints(c, a, hints, 2);
 }
 
-/* Одна строка не шире max_width: не влезающая набирается мельче, до 18 px. */
+/* One line no wider than max_width: one that does not fit is set smaller, down to 18 px. */
 static float fit_size(const font_t *font, const char *text, float size, float max_width)
 {
 	int width = text_width(font, text, size);
@@ -125,7 +125,7 @@ static void draw_centered(canvas_t *c, const font_t *font, const char *text, flo
 	draw_text(c, font, text, centre - text_width(font, text, size) / 2.0f, baseline, size, color);
 }
 
-/* QR-код с подписью, куда он ведёт, по центру centre. */
+/* A QR code with a caption saying where it leads, centered on centre. */
 static void draw_labelled_qr(canvas_t *c, const assets_t *a, const char *url, float centre, float top, float size,
                              const image_t *icon, const char *name, color_t name_color, const char *detail,
                              float max_width)
@@ -144,15 +144,15 @@ static void draw_labelled_qr(canvas_t *c, const assets_t *a, const char *url, fl
 	draw_centered(c, &a->regular, detail, centre, name_baseline + 30, 20, max_width, MUTED);
 }
 
-/* Ник в конце адреса страницы владельца (".../player/Fire"). */
+/* The nickname at the end of the owner's page address (".../player/Fire"). */
 static const char *profile_nick(const char *url)
 {
 	const char *slash = strrchr(url, '/');
 	return slash ? slash + 1 : "";
 }
 
-/* Стрелка от конца строки к тому, что строка называет: уходит от текста на
- * уровне строчных букв и четвертью оборота опускается на tip_x, tip_y. */
+/* An arrow from the end of a line to what the line names: it leaves the text at
+  * the level of lowercase letters and turns a quarter turn down to tip_x, tip_y. */
 static void draw_turn_arrow(canvas_t *c, float from_x, float from_y, float tip_x, float tip_y, color_t color)
 {
 	const float arm = 14, spread = 0.62f;
@@ -174,9 +174,9 @@ static void draw_turn_arrow(canvas_t *c, float from_x, float from_y, float tip_x
 	stroke_path(c, xy, n, 3, color);
 }
 
-/* Чей профиль: страница владельца QR-кодом и его ник под ним, справа, под
- * вводной строкой, которая кончается на «профиль»; стрелка от этого слова к
- * коду. Пока страница неизвестна, строка говорит «ваш профиль» и кода нет. */
+/* Whose profile: the owner's page as a QR code and the nickname under it, on the right, under
+  * the lead line that ends with "profile"; an arrow from that word to the
+  * code. While the page is unknown, the line says "your profile" and there is no code. */
 static void draw_linked(canvas_t *c, const assets_t *a, const screen_state_t *s)
 {
 	const char *nick = profile_nick(s->profile_url);
@@ -204,8 +204,8 @@ static void draw_linked(canvas_t *c, const assets_t *a, const screen_state_t *s)
 		                       "The plugin runs in the background: games and hours go to the profile");
 		const int baseline = draw_lead(c, a, lead, RIGHT - LEFT, MUTED);
 		const int width = 260, qr_centre = RIGHT - width / 2;
-		/* Стрелка опускается на середину кода или так близко к ней, как
-		 * позволяет строка; строка в две строки обходится без неё. */
+		/* The arrow comes down to the middle of the code or as close to it as
+		  * the line allows; a two-line lead goes without it. */
 		const int from = LEFT + text_width(&a->regular, lead, LEAD_SIZE) + 16;
 		const int tip = from + 40 > qr_centre ? from + 40 : qr_centre;
 		if(baseline == LEAD_BASELINE && tip <= qr_centre + qr_size / 2 - 20)
@@ -227,11 +227,11 @@ int help_manages(const screen_state_t *s)
 	return s->help_from == SCREEN_LINKED;
 }
 
-/* Куда писать — QR-кодами, которые откроет телефон: контакты поддержки
- * сайта (src/public/brand.js в репозитории сервера) и этот репозиторий. С
- * экрана привязанной консоли помощь ещё и место, где привязывают заново и
- * удаляют плагин: то, что нужно редко, не стоит на экране, который видят
- * каждый раз. */
+/* Where to write, as QR codes a phone can open: the site's support contacts
+  * (src/public/brand.js in the server repository) and this repository. From the
+  * linked-console screen, help is also where one pairs again and
+  * removes the plugin: what is needed rarely does not stand on the screen seen
+  * every time. */
 static void draw_help(canvas_t *c, const assets_t *a, const screen_state_t *s)
 {
 	struct { const char *url; const image_t *icon; const char *name, *detail; } contacts[] = {
@@ -300,15 +300,15 @@ static void draw_failed(canvas_t *c, const assets_t *a, const screen_state_t *s)
 	draw_hints(c, a, hints, 3);
 }
 
-/* Какая это страница знакомства — точками у кнопок. */
+/* Which intro page this is, shown as dots by the buttons. */
 static void draw_page_dots(canvas_t *c, const screen_state_t *s)
 {
 	for(int page = 0; page < WELCOME_PAGES; page++)
 		fill_circle(c, LEFT + 6 + page * 22, FOOTER_BASELINE - 8, 5, page == s->welcome_page ? BRAND : MUTED);
 }
 
-/* Что видит тот, кто нашёл программу, не зная сайта: что такое
- * gowithme.club словами главной страницы, потом три шага отсюда. */
+/* What someone sees who found the program without knowing the site: what
+  * gowithme.club is, in the words of the home page, then three steps from here. */
 static void draw_welcome(canvas_t *c, const assets_t *a, const screen_state_t *s)
 {
 	if(s->welcome_page == 0)

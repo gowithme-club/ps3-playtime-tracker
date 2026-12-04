@@ -1,24 +1,24 @@
-/* Тексты уведомлений XMB.
+/* XMB notification texts.
  *
- * Вынесено из main.c отдельным заголовком по одной причине: это единственная
- * часть плагина, которую читает человек у телевизора, а проверка её на
- * консоли стоит перезагрузки. Здесь только сборка строк, без vsh, — значит
- * формат ловится хостовым тестом (tests/msg_test.c), а на консоль уезжает
- * уже проверенным.
+ * Moved out of main.c into a separate header for one reason: it is the only
+ * part of the plugin that a person reads at the TV, and checking it on a
+ * console costs a reboot. Here are only string builders, without vsh, so the
+ * format is caught by the host test (tests/msg_test.c), and goes to the console
+ * already verified.
  *
- * Формат — две-три короткие строки: кто говорит или о какой игре речь,
- * что произошло, чем кончилось. Системный тост переносит текст по '\n' и
- * растягивает коробку под содержимое, но строку длиннее 28 символов ломает
- * сам — по пробелу, а без него посреди слова. Поэтому строки разбиты здесь,
- * и каждая, кроме названия игры, не длиннее GOWITHME_TOAST_COLS: её длину
- * сторожит тест.
+ * Format: two or three short lines: who is speaking or which game is meant,
+ * what happened, how it ended. The system toast wraps text at '\n' and
+ * stretches the box to fit the content, but a line longer than 28 characters it breaks
+ * itself, at a space, or mid-word if there is none. So the lines are split here,
+ * and each one, except the game title, is no longer than GOWITHME_TOAST_COLS: the test
+ * guards its length.
  *
- * Язык — русский на русской консоли, английский на остальных (lang.h).
- * Формулировки общие с PS5- и Switch-клиентами: «Записано 47 мин»,
- * «Всего 12 ч».
+ * Language: Russian on a Russian console, English on the others (lang.h).
+ * The wording is shared with the PS5 and Switch clients: "Записано 47 мин",
+ * "Всего 12 ч".
  *
- * Причина отказа печатается словом и числом сразу: слово нужно человеку у
- * телевизора, число — когда он придёт с этим в поддержку.
+ * The reason for a refusal is printed as a word and a number together: the word is for a person at the
+ * TV, the number is for when they come to support with it.
  */
 
 #ifndef GOWITHME_MSG_H
@@ -33,30 +33,30 @@
 #include "lang.h"
 #include "version.h"
 
-/* Самое длинное сообщение — русское: название игры (63 байта) и хвост про
- * доставку с причиной, где буква занимает два байта, — около 190 байт. */
+/* The longest message is the Russian one: a game title (63 bytes) and the tail about
+ * delivery with a reason, where a letter takes two bytes: about 190 bytes. */
 #define GOWITHME_MSG_MAX 256
 
-/* Сколько символов в строке тост показывает, не перенося её сам. Замерено 28;
- * держимся на символ короче. */
+/* How many characters per line the toast shows without wrapping it itself. Measured 28;
+ * we stay one character shorter. */
 #define GOWITHME_TOAST_COLS 27
 
-/* Вместо кода ответа в gowithme_msg_session: сервер ответил 200, но эту
- * сессию не взял. Не код HTTP и не код транспорта (те — -1..-6). */
+/* In place of a response code in gowithme_msg_session: the server answered 200, but did not take
+ * this session. Not an HTTP code and not a transport code (those are -1..-6). */
 #define GOWITHME_MSG_REFUSED (-100)
 
 #define GOWITHME_BRAND "gowithme.club"
 
-/* « · » — точка посередине (U+00B7) с пробелами. */
+/* " · " is a middle dot (U+00B7) with spaces. */
 #define GOWITHME_DOT " \xC2\xB7 "
 
-/* Причина словом. NULL — названия нет, печатаем код как есть.
+/* The reason as a word. NULL means there is no name, we print the code as is.
  *
- * Отрицательные коды наши собственные и занимают весь диапазон -1..-6
- * (http.h), так что перевести их в слова можно без остатка. Из положительных
- * названы те, где число само по себе ничего не объясняет: 401 — самый
- * частый реальный отказ, 404 обычно значит, что host с портом указывают
- * на чужой сервер. */
+ * The negative codes are our own and fill the whole range -1..-6
+ * (http.h), so they can be turned into words with no remainder. Of the positive ones
+ * we name those where the number explains nothing by itself: 401 is the most
+ * common real refusal, 404 usually means the host and port point
+ * at someone else's server. */
 static const char *gowithme_code_word(int code)
 {
 	switch(code)
@@ -81,7 +81,7 @@ static const char *gowithme_code_word(int code)
 	return NULL;
 }
 
-/* Число со знаком: коды самого плагина отрицательные. */
+/* A signed number: the plugin's own codes are negative. */
 static char *gowithme_code_number(char *p, const char *end, int code)
 {
 	if(code < 0)
@@ -93,7 +93,7 @@ static char *gowithme_code_number(char *p, const char *end, int code)
 	return gowithme_u64(p, end, (uint64_t)code);
 }
 
-/* «токен не принят (401)», «нет связи (-3)» или «код 418», если слова нет. */
+/* "токен не принят (401)", "нет связи (-3)" or "код 418" if there is no word. */
 static char *gowithme_code_text(char *p, const char *end, int code)
 {
 	const char *word = gowithme_code_word(code);
@@ -111,8 +111,8 @@ static char *gowithme_code_text(char *p, const char *end, int code)
 	return gowithme_lit(p, end, ")");
 }
 
-/* Первая буква — заглавной: причина, с которой начинается строка. Латиница
- * и кириллица в UTF-8: а–п лежат в D0 B0..BF, р–я — в D1 80..8F, ё — D1 91. */
+/* The first letter capitalized: a reason that starts a line. Latin
+ * and Cyrillic in UTF-8: а-п lie in D0 B0..BF, р-я in D1 80..8F, ё is D1 91. */
 static void gowithme_cap_first(char *s)
 {
 	unsigned char a = (unsigned char)s[0];
@@ -124,9 +124,9 @@ static void gowithme_cap_first(char *s)
 	else if(a == 0xD1 && b == 0x91)              { s[0] = (char)0xD0; s[1] = (char)0x81; }
 }
 
-/* Длительность словами, как у PS5-клиента: «< 1 мин», «47 мин», «2 ч 17 мин».
- * Ровный час — без нулевых минут: «12 ч». Меньше минуты до нуля не округляем:
- * «0 мин» читается как потерянная сессия. */
+/* A duration in words, as in the PS5 client: "< 1 мин", "47 мин", "2 ч 17 мин".
+ * A round hour has no zero minutes: "12 ч". Less than a minute is not rounded to zero:
+ * "0 мин" reads like a lost session. */
 static char *gowithme_dur_text(char *p, const char *end, uint32_t seconds)
 {
 	const char *min = GOWITHME_TR(" min", " мин");
@@ -155,11 +155,11 @@ static char *gowithme_dur_text(char *p, const char *end, uint32_t seconds)
 	return gowithme_lit(p, end, min);
 }
 
-/* Название игры или имя профиля в одну строку. В PARAM.SFO живёт настоящий
- * перенос строки — PS3 так укладывает длинное имя в две строки на XMB
- * («Uncharted 3: Drake's Deception\nGame of the Year»), — и в тосте он
- * растащил бы сообщение на три. Раскладкой распоряжаемся мы, а не редактор
- * PARAM.SFO. Та же причина, что у чистки значений в status.h. */
+/* A game title or profile name on one line. PARAM.SFO holds a real
+ * line break: the PS3 lays a long name in two lines on the XMB this way
+ * ("Uncharted 3: Drake's Deception\nGame of the Year"), and in a toast it
+ * would stretch the message to three. We control the layout, not the PARAM.SFO
+ * editor. The same reason as for cleaning values in status.h. */
 static char *gowithme_title_text(char *p, const char *end, const char *title)
 {
 	while(*title && p < end - 1)
@@ -172,13 +172,13 @@ static char *gowithme_title_text(char *p, const char *end, const char *title)
 	return p;
 }
 
-/* Конец сборки: если буфер кончился посреди символа, половину убираем. */
+/* End of the build: if the buffer ended in the middle of a character, we drop the half. */
 static size_t gowithme_msg_done(char *out, char *p)
 {
 	return (size_t)(gowithme_utf8_trim(out, p) - out);
 }
 
-/* Причина отдельной строкой, с заглавной буквы. */
+/* The reason on a separate line, capitalized. */
 static char *gowithme_reason_line(char *p, const char *end, int code)
 {
 	p = gowithme_lit(p, end, "\n");
@@ -190,8 +190,8 @@ static char *gowithme_reason_line(char *p, const char *end, int code)
 	return p;
 }
 
-/* Плагин загрузился: версия и чей профиль он видит. Без токена — что его
- * нет: тогда плагин ведёт сессии, но ничего не отправляет. */
+/* The plugin has loaded: the version and whose profile it sees. Without a token, that there is
+ * none: then the plugin tracks sessions but sends nothing. */
 static size_t gowithme_msg_started(char *out, size_t out_size, int net_ready,
                                    const char *account)
 {
@@ -217,8 +217,8 @@ static size_t gowithme_msg_started(char *out, size_t out_size, int net_ready,
 	return gowithme_msg_done(out, p);
 }
 
-/* Первый heartbeat после загрузки не прошёл. Удачу отдельно не показываем:
- * о ней уже сказало «запущен». */
+/* The first heartbeat after loading did not go through. We do not show success separately:
+ * "запущен" already said it. */
 static size_t gowithme_msg_offline(char *out, size_t out_size, int code)
 {
 	char *p = out;
@@ -231,9 +231,9 @@ static size_t gowithme_msg_offline(char *out, size_t out_size, int code)
 	return gowithme_msg_done(out, p);
 }
 
-/* Старый плагин ещё в памяти (migrate.h, gowithme_legacy_loaded). После
- * удаления и перезагрузки сам не загрузится никто — старая строка в
- * autoexec.bat ведёт в никуда, — поэтому четвёртая строка обязательна. */
+/* The old plugin is still in memory (migrate.h, gowithme_legacy_loaded). After
+ * deletion and a reboot nobody loads by itself: the old line in
+ * autoexec.bat leads nowhere, so the fourth line is mandatory. */
 static const char *gowithme_msg_legacy(void)
 {
 	return GOWITHME_TR(GOWITHME_BRAND " isn't running\n"
@@ -246,33 +246,33 @@ static const char *gowithme_msg_legacy(void)
 	                   "и загрузите плагин снова");
 }
 
-/* Плагин прописался в автозагрузку. */
+/* The plugin registered itself in the autostart. */
 static const char *gowithme_msg_autostart(void)
 {
 	return GOWITHME_TR(GOWITHME_BRAND "\nStarts with the console",
 	                   GOWITHME_BRAND "\nЗапускается с консолью");
 }
 
-/* Токен появился в конфиге уже после загрузки плагина. */
+/* The token appeared in the config after the plugin loaded. */
 static const char *gowithme_msg_token_found(void)
 {
 	return GOWITHME_TR(GOWITHME_BRAND " started\nToken found",
 	                   GOWITHME_BRAND " запущен\nТокен найден");
 }
 
-/* Сообщение о закрытой сессии: название игры, затем что с ней стало.
- * Возвращает длину.
+/* A message about a closed session: the game title, then what became of it.
+ * Returns the length.
  *
- * net_ready == 0 — токена нет, отправки не было вовсе. Иначе code: 200 —
- * записано; 400 и 413 — очередь очищена, но сервер данные не взял, их больше
- * нет нигде; остальное осталось в очереди и уедет позже (upload.h). 0 —
- * отправлять было нечего или очередь разошлась не вся.
- * GOWITHME_MSG_REFUSED — ответ 200, но именно эту сессию сервер отверг
- * (reply.h); кода у такого отказа нет.
+ * net_ready == 0 means there is no token, nothing was sent at all. Otherwise code: 200 is
+ * recorded; 400 and 413: the queue was cleared, but the server did not take the data, and it is no longer
+ * anywhere; the rest stayed in the queue and will go later (upload.h). 0 means
+ * there was nothing to send or the queue did not drain fully.
+ * GOWITHME_MSG_REFUSED: a 200 response, but this very session was rejected by the server
+ * (reply.h); such a refusal has no code.
  *
- * total_seconds — сколько человек наиграл в эту игру всего, из ответа
- * сервера (reply.h); 0 — сервер не сказал. Равное самой сессии не
- * показываем: «Записано 47 мин / Всего 47 мин» ничего не добавляет. */
+ * total_seconds is how much the person has played this game in all, from the server's
+ * response (reply.h); 0 means the server did not say. A value equal to the session itself is not
+ * shown: "Записано 47 мин / Всего 47 мин" adds nothing. */
 static size_t gowithme_msg_session(char *out, size_t out_size, const char *title,
                                    uint32_t seconds, uint32_t total_seconds,
                                    int net_ready, int code)
@@ -309,8 +309,8 @@ static size_t gowithme_msg_session(char *out, size_t out_size, const char *title
 		                                     " не записано\nСервер не принял сессию"));
 	else if(code == 400 || code == 413)
 	{
-		/* Разница важная: здесь данных больше нет нигде, ниже — лежат на
-		 * диске и поедут снова. */
+		/* The difference is important: here the data is no longer anywhere, below it lies on
+		 * disk and will go again. */
 		p = gowithme_lit(p, end, GOWITHME_TR(" not recorded", " не записано"));
 		p = gowithme_reason_line(p, end, code);
 	}
@@ -323,9 +323,9 @@ static size_t gowithme_msg_session(char *out, size_t out_size, const char *title
 	return gowithme_msg_done(out, p);
 }
 
-/* Сообщение об отправке трофейного набора. Названий трофеев у нас нет —
- * TROPUSR.DAT отдаёт только числовые id, а setId вида NPWR01234_00 человеку
- * ничего не говорит, — поэтому сообщается сам факт отправки. */
+/* A message about sending a trophy set. We have no trophy names:
+ * TROPUSR.DAT gives only numeric ids, and a setId like NPWR01234_00 tells a person
+ * nothing, so the fact of sending itself is reported. */
 static size_t gowithme_msg_trophies(char *out, size_t out_size, int code)
 {
 	char *p = out;

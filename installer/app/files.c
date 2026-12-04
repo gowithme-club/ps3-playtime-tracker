@@ -20,8 +20,8 @@
 
 #define CONFIG_MAX 2048
 
-/* Файл целиком в буфер из malloc, с нулём в конце. NULL — файла нет или он
- * больше limit. */
+/* The whole file into a malloc buffer, with a zero at the end. NULL: no file or it is
+  * larger than limit. */
 static char *file_load(const char *path, size_t limit, size_t *size)
 {
 	CellFsStat st;
@@ -44,8 +44,8 @@ static char *file_load(const char *path, size_t limit, size_t *size)
 	return data;
 }
 
-/* Запись через временный файл: оборванная запись не должна оставить на месте
- * половину файла. */
+/* Writing through a temporary file: an interrupted write must not leave
+  * half a file in place. */
 static int file_replace(const char *path, const char *tmp, const char *data, size_t size)
 {
 	int fd;
@@ -101,7 +101,7 @@ int plugin_copy(int *changed)
 	return code;
 }
 
-/* Строка конфига с ключом token: так её читает plugin/config.h. */
+/* The config line with the token key: this is how plugin/config.h reads it. */
 static int is_token_line(const char *line, size_t len)
 {
 	size_t i = 0;
@@ -144,8 +144,8 @@ int autostart_add(void)
 	return gowithme_autostart_ensure();
 }
 
-/* Только ли ожидания и пустые строки остались: такой файл мы сами и
- * создавали. */
+/* Whether only wait lines and blank lines are left: we created such a file
+  * ourselves. */
 static int only_waits(const char *text, size_t size)
 {
 	for(size_t i = 0; i < size; )
@@ -194,8 +194,8 @@ void profile_write(const char *url)
 	file_replace(PROFILE_FILE, PROFILE_FILE ".tmp", url, strlen(url));
 }
 
-/* Каталог плагина — очередь сессий, статус, кэш трофеев — без подкаталогов:
- * их плагин не заводит. */
+/* The plugin's directory (session queue, status, trophy cache) without subdirectories:
+  * the plugin does not create them. */
 static void data_dir_remove(void)
 {
 	int fd;

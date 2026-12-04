@@ -1,11 +1,11 @@
-/* Хостовый тест снимка открытой сессии.
+/* Host test of the open-session snapshot.
  *
- * Снимок читается при загрузке после выключения посреди игры — то есть
- * ровно тогда, когда запись могла оборваться на полуслове. Битый снимок
- * в очередь попасть не должен: сервер отбракует весь батч, а с ним и
- * соседние целые сессии. Проверяется здесь же и перевод исправленного
- * времени в сырое время нового запуска: туда и обратно метки обязаны
- * вернуться байт в байт.
+ * The snapshot is read at boot after a shutdown in the middle of a game, that is,
+ * exactly when the write could have been cut off mid-way. A corrupt snapshot
+ * must not get into the queue: the server rejects the whole batch, and with it
+ * the neighbouring whole sessions. Also checked here is the conversion of the
+ * corrected time to the raw time of the new boot: there and back, the stamps
+ * must come back byte for byte.
  *
  *   make test-host
  */
@@ -42,13 +42,13 @@ int main(void)
 {
 	char marker = 0;
 
-	printf("разбор снимка:\n");
+	printf("snapshot parsing:\n");
 	{
 		size_t len = parse("c" LINE, &marker);
-		ok(len == strlen(LINE) && marker == 'c', "исправленный снимок: строка целиком");
+		ok(len == strlen(LINE) && marker == 'c', "corrected snapshot: whole line");
 
 		len = parse("r" LINE, &marker);
-		ok(len == strlen(LINE) && marker == 'r', "сырой снимок: строка целиком");
+		ok(len == strlen(LINE) && marker == 'r', "raw snapshot: whole line");
 	}
 
 	{
@@ -56,42 +56,42 @@ int main(void)
 
 		strcpy(cut, "c" LINE);
 		cut[strlen(cut) - 1] = 0;
-		ok(!parse(cut, &marker), "без перевода строки — запись оборвалась");
+		ok(!parse(cut, &marker), "no newline: the write was cut off");
 
 		strcpy(cut, "c" LINE);
 		cut[40] = 0;
-		ok(!parse(cut, &marker), "обрезан посередине");
+		ok(!parse(cut, &marker), "cut in the middle");
 	}
 
-	ok(!parse("", &marker), "пустой файл");
-	ok(!parse("x" LINE, &marker), "неизвестный признак");
-	ok(!parse(LINE, &marker), "строка без признака");
-	ok(!parse("c" LINE LINE, &marker), "две строки вместо одной");
+	ok(!parse("", &marker), "empty file");
+	ok(!parse("x" LINE, &marker), "unknown marker");
+	ok(!parse(LINE, &marker), "line without a marker");
+	ok(!parse("c" LINE LINE, &marker), "two lines instead of one");
 
 	{
-		/* Нули вместо хвоста — так выглядит файл, место под который
-		 * выделили, а записать не успели. */
+		/* Zeros instead of the tail: this is what a file looks like when space was
+		 * allocated for it but the write did not finish. */
 		char buf[] = "c{\"account\":\"x\"\0\0\0}\n";
-		ok(!gowithme_checkpoint_parse(buf, sizeof(buf) - 1, &marker), "нули посреди строки");
+		ok(!gowithme_checkpoint_parse(buf, sizeof(buf) - 1, &marker), "zeros in the middle of the line");
 	}
 
-	printf("время между запусками:\n");
+	printf("time between boots:\n");
 	{
 		char line[] = LINE;
-		const int64_t offset = -90LL * 1000000LL; /* часы спешили на полторы минуты */
+		const int64_t offset = -90LL * 1000000LL; /* the clock was a minute and a half fast */
 
-		/* Восстановление: из исправленного времени в сырое нового запуска… */
+		/* Restore: from the corrected time to the raw time of the new boot… */
 		gowithme_times_shift(line, strlen(line), -offset);
 		ok(strstr(line, "\"startedAt\":\"2026-10-11T12:47:23Z\"") != NULL &&
 		   strstr(line, "\"endedAt\":\"2026-10-11T15:39:37Z\"") != NULL,
-		   "в очередь ложится сырое время нового запуска");
-		ok(strstr(line, "\"seconds\":10334}") != NULL, "длительность не тронута");
+		     "the raw time of the new boot goes into the queue");
+		ok(strstr(line, "\"seconds\":10334}") != NULL, "duration untouched");
 
-		/* …а отправка добавляет поправку обратно. */
+		/* …and sending adds the correction back. */
 		gowithme_times_shift(line, strlen(line), offset);
-		ok(strcmp(line, LINE) == 0, "на сервер уходит то же, что было в снимке");
+		ok(strcmp(line, LINE) == 0, "the server gets the same thing that was in the snapshot");
 	}
 
-	printf(failures ? "ЕСТЬ ПРОВАЛЫ\n" : "снимок сессии: OK\n");
+	printf(failures ? "FAILURES\n" : "session snapshot: OK\n");
 	return failures;
 }

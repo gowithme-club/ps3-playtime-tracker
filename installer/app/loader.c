@@ -3,7 +3,7 @@
 
 #include <sys/syscall.h>
 
-#include "autostart.h"   /* пути плагина, нового и старого */
+#include "autostart.h"   /* paths of the plugin, new and old */
 
 #include "loader.h"
 
@@ -19,13 +19,13 @@
 #define ERROR_NOENT     ((int)0x80010006)
 #define ERROR_KRESOURCE ((int)0x80010011)
 
-/* Ядро копирует имя без завершающего нуля, поэтому буферы обнуляются перед
- * каждым вопросом. Размеры — те, что ждёт пейлоад. */
+/* The kernel copies the name without a trailing zero, so buffers are zeroed before
+  * each query. The sizes are the ones the payload expects. */
 static char slot_name[32];
 static char slot_file[256];
 
-/* 0 — слот занят и slot_file говорит чем, ERROR_NOENT — свободен, иначе
- * пейлоад не отвечает. */
+/* 0: the slot is taken and slot_file says by what, ERROR_NOENT: free, otherwise
+  * the payload does not answer. */
 static int slot_info(int slot)
 {
 	memset(slot_name, 0, sizeof(slot_name));
@@ -60,8 +60,8 @@ static int unload(int slot)
 	return (int)(int32_t)p1;
 }
 
-/* Свободный слот берётся с первого: нулевой webMAN не видит, и его команды
- * выгрузки по имени нашли бы плагин только в слотах 1–6. */
+/* A free slot is taken from the first: webMAN does not see slot zero, and its
+  * unload-by-name commands would find the plugin only in slots 1–6. */
 int plugin_start(void)
 {
 	if(plugin_slot() >= 0) return 0;

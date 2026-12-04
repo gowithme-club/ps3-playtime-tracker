@@ -1,34 +1,34 @@
-/* Плагин в памяти XMB: работает ли он, запустить, остановить — без
- * перезагрузки консоли.
+/* The plugin in XMB memory: whether it runs, start it, stop it, without
+  * rebooting the console.
  *
- * Плагины XMB живут в семи слотах, которые ведёт пейлоад (PS3HEN или Cobra),
- * и он же грузит и выгружает их по syscall 8 из любого процесса, в том числе
- * из нашего. webMAN для этого не нужен: его команды загрузки зависят от
- * издания и версии, а syscall отвечает настоящим кодом ошибки.
+  * XMB plugins live in seven slots kept by the payload (PS3HEN or Cobra),
+  * and it also loads and unloads them via syscall 8 from any process, including
+  * ours. webMAN is not needed for this: its load commands depend on the
+  * edition and version, while the syscall answers with a real error code.
  *
- * Опкоды и коды ошибок — из исходников PS3HEN 3.5.0 (payload/syscall8.h,
- * payload/modulespatch.c) и Cobra 8.5, там они совпадают.
+  * Opcodes and error codes are from the PS3HEN 3.5.0 sources (payload/syscall8.h,
+  * payload/modulespatch.c) and Cobra 8.5, where they match.
  */
 
 #ifndef GOWITHME_LOADER_H
 #define GOWITHME_LOADER_H
 
-/* Отвечает ли пейлоад на вопросы о слотах. Без него плагин запустится только
- * при следующей загрузке консоли. */
+/* Whether the payload answers slot queries. Without it the plugin starts only
+  * at the next console boot. */
 int loader_available(void);
 
-/* Слот, в котором стоит наш плагин, или -1. */
+/* The slot where our plugin sits, or -1. */
 int plugin_slot(void);
 
-/* 0 — плагин работает (уже работал или только что запущен), иначе код ошибки
- * пейлоада. */
+/* 0: the plugin is running (already was or was just started), otherwise the payload's
+  * error code. */
 int plugin_start(void);
 
-/* 0 — плагина в памяти больше нет, иначе код ошибки. */
+/* 0: the plugin is no longer in memory, otherwise an error code. */
 int plugin_stop(void);
 
-/* То же для плагина до 1.1.0 (gwm.sprx): он уступает место новому. Уходит
- * вместе с plugin/migrate.h. */
+/* The same for the plugin before 1.1.0 (gwm.sprx): it makes way for the new one. Goes away
+  * together with plugin/migrate.h. */
 int legacy_stop(void);
 
 #endif /* GOWITHME_LOADER_H */

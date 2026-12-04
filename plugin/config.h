@@ -1,20 +1,20 @@
-/* Конфигурация плагина.
+/* Plugin configuration.
  *
- * Лежит рядом с самим плагином: /dev_hdd0/plugins/gowithme.club.cfg
+ * Lives next to the plugin itself: /dev_hdd0/plugins/gowithme.club.cfg
  *
  *   token   = ...
- *   account = Player      # если имя на сервере должно отличаться от профиля
- *   popups  = true        # уведомления в XMB; false — работать молча
- *   autostart = true      # сам пропишется в autoexec.bat; false — не трогать
+ *   account = Player      # if the name on the server must differ from the profile
+ *   popups  = true        # notifications in the XMB; false: work silently
+ *   autostart = true      # registers itself in autoexec.bat; false: leave it alone
  *   host    = gowithme.club
  *   port    = 80
  *
- * Без файла или без токена плагин не делает ни одного сетевого запроса —
- * это важное свойство для штуки, которая раздаётся комьюнити: пока человек
- * сам не вписал токен, наружу не уходит вообще ничего.
+ * Without the file or without a token the plugin makes no network requests at all:
+ * an important property for something distributed by the community: until the person
+ * enters a token themselves, nothing leaves the console at all.
  *
- * Разбор строк отделён от файловых операций и проверяется хостовым тестом;
- * чтение самого файла под GOWITHME_HOST_TEST не собирается.
+ * Parsing of lines is separate from file operations and is covered by a host test;
+ * reading the file itself is not built under GOWITHME_HOST_TEST.
  */
 
 #ifndef GOWITHME_CONFIG_H
@@ -37,12 +37,12 @@ typedef struct
 	char     account[GOWITHME_ACCOUNT_MAX];
 	char     host[GOWITHME_HOST_MAX];
 	uint16_t port;
-	/* Показывать ли уведомления в XMB. По умолчанию да: человек, поставивший
-	 * плагин, должен увидеть, что тот жив, не заглядывая в status.txt. */
+	/* Whether to show notifications in the XMB. Yes by default: a person who installed
+	 * the plugin should see that it is alive without looking into status.txt. */
 	int      popups;
-	/* Дописывать ли себя в autoexec.bat после первого успешного ответа
-	 * сервера. Кому автозагрузка не нужна или у кого свой порядок загрузки
-	 * плагинов — ставит false, и файл остаётся нетронутым. */
+	/* Whether to append itself to autoexec.bat after the first successful response
+	 * from the server. Whoever does not need autostart or has their own plugin load
+	 * order sets false, and the file stays untouched. */
 	int      autostart;
 	int      valid;
 } gowithme_config_t;
@@ -58,7 +58,7 @@ static void gowithme_cfg_defaults(gowithme_config_t *c)
 	c->valid = 0;
 }
 
-/* Обрезка пробелов и кавычек по краям значения. */
+/* Trimming spaces and quotes at the edges of a value. */
 static void gowithme_trim(char *s)
 {
 	char *b = s;
@@ -73,7 +73,7 @@ static void gowithme_trim(char *s)
 	if(b != s) { char *d = s; while(*b) *d++ = *b++; *d = 0; }
 }
 
-/* Сравнение без учёта регистра: в конфиге пишут и true, и True, и TRUE. */
+/* Case-insensitive comparison: people write true, True and TRUE in a config. */
 static int gowithme_strcmp_ci(const char *a, const char *b)
 {
 	for(;; a++, b++)
@@ -88,8 +88,8 @@ static int gowithme_strcmp_ci(const char *a, const char *b)
 	}
 }
 
-/* true/false, yes/no, on/off, 1/0. Непонятное значение оставляет как было:
- * опечатка в конфиге не должна молча выключать то, чего человек не просил. */
+/* true/false, yes/no, on/off, 1/0. An unclear value leaves things as they were:
+ * a typo in the config must not silently turn off what the person did not ask for. */
 static int gowithme_cfg_bool(const char *val, int fallback)
 {
 	if(gowithme_strcmp_ci(val, "true") == 0 || gowithme_strcmp_ci(val, "yes") == 0 ||
@@ -101,7 +101,7 @@ static int gowithme_cfg_bool(const char *val, int fallback)
 	return fallback;
 }
 
-/* Разбор одной строки вида "ключ = значение". Комментарии с # и ; игнорируются. */
+/* Parsing one line of the form "key = value". Comments with # and ; are ignored. */
 static void gowithme_cfg_line(gowithme_config_t *c, char *line)
 {
 	while(*line == ' ' || *line == '\t') line++;
@@ -130,17 +130,17 @@ static void gowithme_cfg_line(gowithme_config_t *c, char *line)
 	}
 }
 
-/* Перенимает конфиг, только что прочитанный из файла, если в нём другой
- * токен. Возвращает 1, если перенял.
+/* Adopts a config just read from the file if it has a different
+ * token. Returns 1 if adopted.
  *
- * Файл перечитывается каждым циклом опроса (main.c): токен вписывают уже
- * после загрузки плагина, а новая привязка заменяет его другим. Прочитанное
- * без токена — файла нет, он пуст, его как раз переписывают — рабочий конфиг
- * не трогает. Тот же токен тоже ничего не меняет: по нему и видно, что файл
- * прежний.
+ * The file is re-read every poll cycle (main.c): the token is entered after
+ * the plugin has loaded, and a new binding replaces it with another. A read
+ * without a token (no file, empty, being rewritten right now) does not touch the working
+ * config. The same token changes nothing either: that is how we see that the file
+ * is the same as before.
  *
- * Поля копируются по одному: присваивание структуры целиком компилятор
- * превращает в memcpy, а libc в плагин не линкуется. */
+ * Fields are copied one by one: the compiler turns whole-struct assignment
+ * into memcpy, and libc is not linked into the plugin. */
 static int gowithme_cfg_adopt(gowithme_config_t *held, const gowithme_config_t *fresh)
 {
 	if(!fresh->token[0] || gowithme_strcmp(fresh->token, held->token) == 0) return 0;
@@ -195,7 +195,7 @@ static int gowithme_config_load(gowithme_config_t *c)
 	return c->valid;
 }
 
-/* Перечитывает файл и перенимает его, если токен в нём другой. */
+/* Re-reads the file and adopts it if the token in it is different. */
 static int gowithme_config_refresh(gowithme_config_t *held)
 {
 	gowithme_config_t fresh;

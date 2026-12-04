@@ -1,14 +1,14 @@
-/* Время в формате ISO 8601 — его ждёт сервер (docs/ingest-api-v1-client.md).
+/* Time in ISO 8601, which the server expects (docs/ingest-api-v1-client.md).
  *
- * Форматирование отделено от RTC намеренно: gowithme_iso_format работает с обычными
- * числами и потому проверяется хостовым тестом, а тонкая обёртка над
- * cellRtcSetTick живёт отдельно и на хосте не собирается.
+ * Formatting is deliberately separate from the RTC: gowithme_iso_format works with plain
+ * numbers and so is covered by a host test, while the thin wrapper over
+ * cellRtcSetTick lives separately and is not built on the host.
  *
- * Ниже есть ещё и обратное преобразование — из метки обратно в тик, целиком
- * на целочисленной арифметике. Оно нужно, чтобы сдвигать уже записанные
- * в очередь метки на поправку часов, выученную позже (см. upload.h).
- * Собирается и на хосте, поэтому проверяется тестом на настоящих значениях,
- * снятых с консоли.
+ * Below there is also the reverse conversion, from a stamp back to a tick, entirely
+ * in integer arithmetic. It is needed to shift stamps already written
+ * to the queue by a clock correction learned later (see upload.h).
+ * It is built on the host too, so it is tested on real values
+ * taken from a console.
  */
 
 #ifndef GOWITHME_ISOTIME_H
@@ -19,7 +19,7 @@
 
 #include "str.h"
 
-/* "2026-07-05T18:30:00Z" + терминатор */
+/* "2026-07-05T18:30:00Z" + terminator */
 #define GOWITHME_ISO_LEN 21
 
 static void gowithme_pad2(char *out, unsigned v)
@@ -28,7 +28,7 @@ static void gowithme_pad2(char *out, unsigned v)
 	out[1] = (char)('0' + v % 10);
 }
 
-/* Часы консоли отдают UTC, поэтому суффикс всегда Z. */
+/* The console clock returns UTC, so the suffix is always Z. */
 static void gowithme_iso_format(char out[GOWITHME_ISO_LEN],
                            unsigned year, unsigned month, unsigned day,
                            unsigned hour, unsigned minute, unsigned second)
@@ -51,15 +51,15 @@ static void gowithme_iso_format(char out[GOWITHME_ISO_LEN],
 	out[20] = 0;
 }
 
-/* Тик RTC — микросекунды от 0001-01-01. Суток от этой даты до 1970-01-01
- * ровно 719162, отсюда и константа: 719162 * 86400 = 62135596800 секунд.
- * Проверено на настоящих трофейных метках с консоли, см. хостовый тест. */
+/* An RTC tick is microseconds since 0001-01-01. From that date to 1970-01-01 there are
+ * exactly 719162 days, hence the constant: 719162 * 86400 = 62135596800 seconds.
+ * Verified on real trophy stamps from a console, see the host test. */
 #define GOWITHME_DAYS_0001_TO_1970 719162
 #define GOWITHME_USEC_PER_SEC      1000000ULL
 #define GOWITHME_SEC_PER_DAY       86400ULL
 
-/* Дней от 1970-01-01 до y-m-d в пролептическом григорианском календаре.
- * Алгоритм Хиннанта: без таблиц и без циклов по годам. */
+/* Days from 1970-01-01 to y-m-d in the proleptic Gregorian calendar.
+ * Hinnant's algorithm: no tables and no loops over years. */
 static int64_t gowithme_days_from_civil(int64_t y, unsigned m, unsigned d)
 {
 	y -= (m <= 2);
@@ -72,7 +72,7 @@ static int64_t gowithme_days_from_civil(int64_t y, unsigned m, unsigned d)
 	return era * 146097 + (int64_t)doe - 719468;
 }
 
-/* Обратное преобразование, тот же алгоритм. */
+/* The reverse conversion, same algorithm. */
 static void gowithme_civil_from_days(int64_t z, int64_t *y, unsigned *m, unsigned *d)
 {
 	z += 719468;
@@ -88,8 +88,8 @@ static void gowithme_civil_from_days(int64_t z, int64_t *y, unsigned *m, unsigne
 	*y = (int64_t)yoe + era * 400 + (*m <= 2);
 }
 
-/* Разбирает нашу же метку. Формат фиксированный, поэтому читаем по смещениям
- * и проверяем разделители — мусор в очереди сдвигать нельзя. */
+/* Parses our own stamp. The format is fixed, so we read by offsets
+ * and check the separators: garbage in the queue must not be shifted. */
 static int gowithme_iso_parse(const char *s, unsigned out[6])
 {
 	static const int pos[6] = { 0, 5, 8, 11, 14, 17 };
@@ -116,7 +116,7 @@ static int gowithme_iso_parse(const char *s, unsigned out[6])
 	return 1;
 }
 
-/* Метка → тик. Возвращает 0, если метка не разобралась. */
+/* Stamp to tick. Returns 0 if the stamp did not parse. */
 static uint64_t gowithme_tick_from_iso(const char *s)
 {
 	unsigned f[6];
@@ -132,7 +132,7 @@ static uint64_t gowithme_tick_from_iso(const char *s)
 	return secs * GOWITHME_USEC_PER_SEC;
 }
 
-/* Тик → метка, без обращения к RTC. */
+/* Tick to stamp, without touching the RTC. */
 static void gowithme_iso_from_tick_pure(char out[GOWITHME_ISO_LEN], uint64_t tick)
 {
 	uint64_t secs = tick / GOWITHME_USEC_PER_SEC;
@@ -147,13 +147,13 @@ static void gowithme_iso_from_tick_pure(char out[GOWITHME_ISO_LEN], uint64_t tic
 	gowithme_iso_format(out, (unsigned)y, m, d, rem / 3600, (rem / 60) % 60, rem % 60);
 }
 
-/* Сдвигает метку на месте. Ширина метки от сдвига не меняется, поэтому
- * правка идёт прямо в буфере. Возвращает 0, если метка не разобралась —
- * тогда буфер остаётся нетронутым.
+/* Shifts a stamp in place. The stamp width does not change with the shift, so
+ * the edit goes right in the buffer. Returns 0 if the stamp did not parse,
+ * and then the buffer stays untouched.
  *
- * Метка может стоять посреди чужой строки (в JSON за ней идёт кавычка),
- * а форматтер дописывает терминатор двадцать первым байтом. Поэтому байт
- * за меткой сохраняется и возвращается на место. */
+ * The stamp may sit in the middle of someone else's line (in JSON a quote follows it),
+ * and the formatter writes the terminator as the twenty-first byte. So the byte
+ * after the stamp is saved and put back. */
 static int gowithme_iso_shift(char *iso, int64_t usec)
 {
 	uint64_t tick = gowithme_tick_from_iso(iso);
@@ -170,14 +170,14 @@ static int gowithme_iso_shift(char *iso, int64_t usec)
 	return 1;
 }
 
-/* Сдвигает на usec все метки startedAt и endedAt в куске строк сессий.
+/* Shifts by usec all startedAt and endedAt stamps in a chunk of session lines.
  *
- * Ширина метки фиксирована (20 символов), поэтому правка идёт на месте, без
- * пересборки строки и без разбора JSON: ищем имя поля, сдвигаем то, что за ним.
- * Обрезанная или мусорная метка остаётся как есть.
+ * The stamp width is fixed (20 characters), so the edit happens in place, without
+ * rebuilding the line and without parsing JSON: we find the field name and shift what follows it.
+ * A truncated or garbage stamp stays as is.
  *
- * Пользуются двое: отправка очереди (поправка часов к сырому времени,
- * upload.h) и снимок открытой сессии (обратно в сырое время, checkpoint.h). */
+ * Used by two: sending the queue (clock correction applied to raw time,
+ * upload.h) and the snapshot of an open session (back to raw time, checkpoint.h). */
 static void gowithme_times_shift(char *buf, size_t len, int64_t usec)
 {
 	static const char *keys[2] = { "\"startedAt\":\"", "\"endedAt\":\"" };
@@ -196,7 +196,7 @@ static void gowithme_times_shift(char *buf, size_t len, int64_t usec)
 
 			gowithme_iso_shift(buf + i + kl, usec);
 
-			i += kl + GOWITHME_ISO_LEN - 2; /* цикл добавит ещё единицу */
+			i += kl + GOWITHME_ISO_LEN - 2; /* the loop will add one more */
 			break;
 		}
 	}
@@ -206,8 +206,8 @@ static void gowithme_times_shift(char *buf, size_t len, int64_t usec)
 
 #include <cell/rtc.h>
 
-/* Сырые часы консоли. Пользоваться напрямую не надо: они могут врать на годы,
- * поправку по времени сервера добавляет clock.h. */
+/* The raw console clock. Not to be used directly: it can be off by years,
+ * the correction from the server's time is added by clock.h. */
 static uint64_t gowithme_tick_raw(void)
 {
 	CellRtcTick t;

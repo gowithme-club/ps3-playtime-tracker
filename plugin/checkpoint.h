@@ -1,33 +1,33 @@
-/* Снимок открытой сессии на диске.
+/* Snapshot of the open session on disk.
  *
- * Сессия попадает в очередь только при выходе из игры в XMB (session.h).
- * Если консоль выключили прямо из игры, перехода в XMB плагин не застаёт,
- * и сессия, жившая только в памяти, пропадала целиком.
- * На сервере такие вечера видны лишь по live-статусу, который гаснет через
- * пять минут тишины, — трофеи за вечер есть, наигранного времени нет.
+ * A session goes into the queue only when the game exits to the XMB (session.h).
+ * If the console is switched off right from the game, the plugin never sees the
+ * transition to the XMB, and a session that lived only in memory was lost entirely.
+ * On the server such evenings show only in the live status, which goes out after
+ * five minutes of silence: trophies for the evening are there, played time is not.
  *
- * Поэтому каждым циклом опроса открытая сессия пишется сюда — готовой строкой
- * очереди, закрытой «сейчас». Обычное закрытие файл удаляет. Если же при
- * загрузке плагина файл на месте, прошлый запуск кончился посреди игры: строка
- * уходит в очередь как есть, с концом на последнем снимке. Потеря — не больше
- * одного цикла опроса, и длительность остаётся измеренной, а не выдуманной.
+ * So every poll cycle the open session is written here, as a ready queue
+ * line closed "now". A normal close deletes the file. If the file is in place
+ * when the plugin loads, the previous run ended in the middle of a game: the line
+ * goes into the queue as is, ending at the last snapshot. The loss is at most
+ * one poll cycle, and the duration stays measured, not invented.
  *
- * Время. Очередь хранит сырое время консоли, а поправка добавляется при
- * отправке (queue.h). Снимок же всегда переживает перезагрузку, и если часы
- * при отключении питания сбросились (севшая CR2032), сырые метки прошлого
- * запуска к поправке нового отношения не имеют. Поэтому снимок пишется
- * исправленным временем, если поправка в том запуске была выучена, — первым
- * байтом стоит 'c', иначе 'r' и сырое время. При восстановлении исправленная
- * строка переводится в сырое время нового запуска, и отправка вернёт её
- * ровно на место. Если новый запуск поправку ещё не выучил, строка ложится
- * как есть: ошибка тогда — разница поправок, на живых часах это секунды.
+ * Time. The queue keeps raw console time, and the correction is added on
+ * upload (queue.h). The snapshot always survives a reboot, and if the clock
+ * was reset on power loss (a dead CR2032), the raw stamps of the previous
+ * run have nothing to do with the new run's correction. So the snapshot is written
+ * with corrected time if the correction was learned in that run: the first
+ * byte is 'c', otherwise 'r' and raw time. On restore a corrected
+ * line is converted to the new run's raw time, and the upload puts it back
+ * exactly in place. If the new run has not learned the correction yet, the line is stored
+ * as is: the error is then the difference of the corrections, seconds on a live clock.
  *
- * Запись идёт через временный файл. Окно между удалением старого снимка и
- * переименованием нового восстановление закрывает, читая временный файл,
- * когда основного нет или он битый.
+ * The write goes through a temporary file. The window between deleting the old snapshot and
+ * renaming the new one is closed by restore, which reads the temporary file
+ * when the main one is missing or broken.
  *
- * Разбор прочитанного отделён от файловых операций и проверяется хостовым
- * тестом (tests/checkpoint_test.c).
+ * Parsing of what was read is separate from file operations and is covered by the host
+ * test (tests/checkpoint_test.c).
  */
 
 #ifndef GOWITHME_CHECKPOINT_H
@@ -39,10 +39,10 @@
 #define GOWITHME_CHECKPOINT_RAW       'r'
 #define GOWITHME_CHECKPOINT_CORRECTED 'c'
 
-/* Проверяет прочитанный снимок: байт-признак, затем одна строка-объект,
- * заканчивающаяся переводом строки. Возвращает длину строки вместе с
- * переводом (она начинается с buf + 1) или 0, если снимок битый, — например,
- * питание пропало посреди записи. */
+/* Validates a snapshot that was read: a marker byte, then one object line
+ * ending with a newline. Returns the line length including the
+ * newline (it starts at buf + 1) or 0 if the snapshot is broken, for example
+ * if power was lost in the middle of the write. */
 static size_t gowithme_checkpoint_parse(const char *buf, size_t len, char *marker)
 {
 	if(len < 4) return 0;
@@ -66,8 +66,8 @@ static size_t gowithme_checkpoint_parse(const char *buf, size_t len, char *marke
 #define GOWITHME_CHECKPOINT_FILE GOWITHME_QUEUE_DIR "/open.jsonl"
 #define GOWITHME_CHECKPOINT_TMP  GOWITHME_QUEUE_DIR "/open.tmp"
 
-/* Признак, строка сессии с переводом строки и байт запаса: прочитанное
- * целиком заполнение буфера значит «файл длиннее, чем мы пишем». */
+/* Marker, session line with newline and a spare byte: a read that
+ * fills the buffer completely means "the file is longer than what we write". */
 static char gowithme_checkpoint_buf[GOWITHME_RECORD_MAX + 2];
 
 static void gowithme_checkpoint_clear(void)
@@ -76,13 +76,13 @@ static void gowithme_checkpoint_clear(void)
 	cellFsUnlink(GOWITHME_CHECKPOINT_TMP);
 }
 
-/* Пишет снимок целиком: признак уже стоит в buf[0]. */
+/* Writes the whole snapshot: the marker is already in buf[0]. */
 static void gowithme_checkpoint_write(const char *buf, size_t len)
 {
 	int fd;
 	uint64_t put = 0;
 
-	cellFsMkdir(GOWITHME_QUEUE_DIR, 0777); /* уже есть — вернёт ошибку, это нормально */
+	cellFsMkdir(GOWITHME_QUEUE_DIR, 0777); /* already exists: returns an error, that is fine */
 
 	if(cellFsOpen(GOWITHME_CHECKPOINT_TMP,
 	              CELL_FS_O_CREAT | CELL_FS_O_WRONLY | CELL_FS_O_TRUNC,
@@ -92,7 +92,7 @@ static void gowithme_checkpoint_write(const char *buf, size_t len)
 	int ret = cellFsWrite(fd, buf, len, &put);
 	cellFsClose(fd);
 
-	/* Недописанный снимок не должен вытеснить прошлый целый. */
+	/* An incomplete snapshot must not displace the previous whole one. */
 	if(ret != CELL_FS_SUCCEEDED || put != len)
 	{
 		cellFsUnlink(GOWITHME_CHECKPOINT_TMP);
@@ -103,10 +103,10 @@ static void gowithme_checkpoint_write(const char *buf, size_t len)
 	cellFsRename(GOWITHME_CHECKPOINT_TMP, GOWITHME_CHECKPOINT_FILE);
 }
 
-/* Вызывается при загрузке, до первого снимка нового запуска, и после первого
- * heartbeat — чтобы поправка часов уже была выучена. И ещё при закрытии
- * сессии, посреди которой часы переставили назад (session.h). Возвращает 1,
- * если сессия из снимка легла в очередь. */
+/* Called at load, before the first snapshot of the new run, and after the first
+ * heartbeat, so that the clock correction is already learned. Also on closing
+ * a session during which the clock was set back (session.h). Returns 1
+ * if the session from the snapshot went into the queue. */
 static int gowithme_checkpoint_recover(void)
 {
 	static const char *paths[2] = { GOWITHME_CHECKPOINT_FILE, GOWITHME_CHECKPOINT_TMP };
@@ -131,8 +131,8 @@ static int gowithme_checkpoint_recover(void)
 
 		char *line = gowithme_checkpoint_buf + 1;
 
-		/* Метки поправлены ещё прошлым запуском, а очередь ждёт сырое время
-		 * этого: отправка добавит текущую поправку обратно. */
+		/* The stamps were corrected by the previous run, and the queue waits for the raw time
+		 * of this one: the upload will add the current correction back. */
 		if(marker == GOWITHME_CHECKPOINT_CORRECTED && gowithme_clock_synced)
 			gowithme_times_shift(line, len, -gowithme_clock_offset);
 

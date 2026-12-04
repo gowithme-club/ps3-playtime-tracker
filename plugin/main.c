@@ -1,13 +1,13 @@
-/* gowithme.club для PS3 — резидентный VSH-плагин.
+/* gowithme.club for PS3: a resident VSH plugin.
  *
- * Опрашивает, что запущено, собирает закрытые сессии в очередь на диске
- * и отправляет их на сервер, плюс heartbeat раз в минуту.
- * Протокол: docs/ingest-api-v1-client.md.
+ * Polls what is running, collects closed sessions into a queue on disk
+ * and sends them to the server, plus a heartbeat once a minute.
+ * Protocol: docs/ingest-api-v1-client.md.
  *
- * Каркас модуля повторяет wm_vsh_menu из webMAN MOD (GPLv3) буквально.
- * Это не стилистика, а требование: module_start исполняется как поток внутри
- * vsh и обязан завершить себя через _sys_ppu_thread_exit. Если просто вернуть
- * значение, XMB зависает намертво.
+ * The module skeleton repeats wm_vsh_menu from webMAN MOD (GPLv3) literally.
+ * This is not style but a requirement: module_start runs as a thread inside
+ * vsh and must end itself through _sys_ppu_thread_exit. If it simply returns
+ * a value, the XMB hangs for good.
  */
 
 #include <sys/syscall.h>
@@ -31,42 +31,42 @@ int gowithme_stop(void);
 #define GOWITHME_THREAD_NAME      "gowithme_club_thread"
 #define GOWITHME_STOP_THREAD_NAME "gowithme_club_stop_thread"
 
-/* Приоритет и стек — как у poll_thread в webMAN, а не как у vsh_menu.
- * Это принципиально: gameInfo уходит вглубь paf, и на 8 КБ стека,
- * которых хватает оверлею vsh_menu, консоль виснет на первом же опросе.
- * webMAN на тот же вызов отводит 48 КБ. */
+/* Priority and stack are as for poll_thread in webMAN, not as for vsh_menu.
+ * This matters: gameInfo goes deep into paf, and on the 8 KB of stack
+ * that is enough for the vsh_menu overlay, the console hangs on the very first poll.
+ * webMAN gives the same call 48 KB. */
 #define GOWITHME_THREAD_PRIO   0xA00
 #define GOWITHME_THREAD_STACK  0xC000
 
-/* Стоп-поток ничего тяжёлого не делает, ему хватает малого стека. */
+/* The stop thread does nothing heavy, a small stack is enough for it. */
 #define GOWITHME_STOP_STACK    0x2000
 
-/* Ждём, пока поднимется XMB: слишком раннее уведомление не покажется.
- * Десяти секунд хватает — autoexec.bat грузит плагин уже после «wait xmb». */
+/* Wait for the XMB to come up: a notification that is too early will not show.
+ * Ten seconds is enough: autoexec.bat loads the plugin after "wait xmb". */
 #define GOWITHME_BOOT_DELAY_SEC 10
 
-/* Как часто спрашиваем, что запущено. */
+/* How often we ask what is running. */
 #define GOWITHME_POLL_SEC 10
 
-/* Heartbeat раз в 60 секунд, как просит документ сервера. */
+/* Heartbeat once in 60 seconds, as the server document asks. */
 #define GOWITHME_HEARTBEAT_POLLS 6
 
-/* В заголовках SDK такой константы нет, vsh_menu определяет её у себя. */
+/* This constant is not in the SDK headers, vsh_menu defines it itself. */
 #define GOWITHME_THREAD_NONE ((sys_ppu_thread_t)-1)
 
 static sys_ppu_thread_t gowithme_tid = GOWITHME_THREAD_NONE;
 static volatile int gowithme_running = 0;
 
-/* Рабочий поток выставляет это последним действием. Нужен, чтобы не
- * освобождать память модуля, пока в ней ещё исполняется код: join сам по себе
- * доверия не заслуживает, если tid успел устареть. */
+/* The worker thread sets this as its last action. Needed so as not to
+ * free the module's memory while code in it is still executing: join by itself
+ * cannot be trusted if the tid has gone stale. */
 static volatile int gowithme_thread_done = 0;
 
-/* Сколько ждём подтверждения выхода, прежде чем сдаться и всё равно
- * освобождать память: висеть в выгрузке вечно хуже, чем рискнуть. */
+/* How long we wait for the exit confirmation before giving up and freeing
+ * the memory anyway: hanging in unload forever is worse than taking the risk. */
 #define GOWITHME_STOP_WAIT_SEC 5
 
-/* Выход из потока напрямую сисколлом — так делает vsh_menu. */
+/* Exiting the thread directly with a syscall, as vsh_menu does. */
 static inline void _sys_ppu_thread_exit(uint64_t val)
 {
 	system_call_1(41, val);
@@ -78,8 +78,8 @@ static inline sys_prx_id_t prx_get_module_id_by_address(void *addr)
 	return (int32_t)p1;
 }
 
-/* Таблица экспортов vsh лежит по фиксированному адресу внутри процесса vsh.self.
- * Идём по ней, находим модуль по имени и функцию по её NID. */
+/* The vsh export table lies at a fixed address inside the vsh.self process.
+ * We walk it, find the module by name and the function by its NID. */
 static void *getNIDfunc(const char *vsh_module, uint32_t fnid)
 {
 	uint32_t table = (*(uint32_t *)0x1008C) + 0x984;
@@ -89,8 +89,8 @@ static void *getNIDfunc(const char *vsh_module, uint32_t fnid)
 		uint32_t *export_stru_ptr = (uint32_t *)*(uint32_t *)table;
 		const char *lib_name_ptr = (const char *)*(uint32_t *)((char *)export_stru_ptr + 0x10);
 
-		/* Сравниваем имя целиком: у wm_proxy тут strncmp по длине найденного
-		 * имени, и более короткое имя может совпасть с чужим модулем. */
+		/* We compare the whole name: wm_proxy does strncmp here by the length of the found
+		 * name, and a shorter name may match someone else's module. */
 		if(gowithme_strcmp(vsh_module, lib_name_ptr) == 0)
 		{
 			uint32_t lib_fnid_ptr = *(uint32_t *)((char *)export_stru_ptr + 0x14);
@@ -108,11 +108,11 @@ static void *getNIDfunc(const char *vsh_module, uint32_t fnid)
 	return NULL;
 }
 
-/* Показывать ли уведомления. Выставляется из конфига (popups), до его чтения
- * считаем, что да: молчащий по умолчанию плагин выглядит как неработающий. */
+/* Whether to show notifications. Set from the config; until it is read
+ * we assume yes: a plugin that is silent by default looks like one that does not work. */
 static int gowithme_popups = 1;
 
-/* vshtask: уведомление в правом верхнем углу XMB */
+/* vshtask: a notification in the top right corner of the XMB */
 static void show_msg(const char *msg)
 {
 	if(!gowithme_popups) return;
@@ -131,30 +131,30 @@ static void show_msg(const char *msg)
 #include "msg.h"
 #include "trophy_upload.h"
 
-/* Сон дольками по секунде с проверкой флага.
+/* Sleep in one-second slices, checking the flag.
  *
- * Одним куском спать нельзя: выгрузка ждёт выхода рабочего потока, а поток
- * замечает флаг только когда просыпается. Десятисекундный сон превращал
- * unloadprx в десятисекундную паузу внутри vsh — и это ещё лучший случай. */
+ * We must not sleep in one piece: unload waits for the worker thread to exit, and the thread
+ * notices the flag only when it wakes up. A ten-second sleep turned
+ * unloadprx into a ten-second pause inside vsh, and that is the best case. */
 static void gowithme_sleep(unsigned seconds)
 {
 	for(unsigned i = 0; i < seconds && gowithme_running; i++) sys_timer_sleep(1);
 }
 
-/* Отложенное уведомление о закрытой сессии: текст готов, показать его надо
- * следующим циклом, когда XMB уже нарисован. */
+/* A deferred notification about a closed session: the text is ready, it must be shown
+ * on the next cycle, when the XMB is already drawn. */
 static int  gowithme_notify_pending = 0;
 static char gowithme_notify_msg[GOWITHME_MSG_MAX];
 
-/* Пропись в автозагрузку — при первом же успешном ответе сервера, в какой бы
- * момент он ни случился. Не только на старте: сеть на консоли может подняться
- * позже плагина, а токен — появиться в конфиге уже после загрузки, и тогда
- * единственная попытка на старте не состоялась бы вовсе.
+/* Registering in the autostart happens on the very first successful server response, at whatever
+ * moment it comes. Not only at startup: the network on the console may come up
+ * later than the plugin, and the token may appear in the config after loading, and then
+ * the single attempt at startup would not happen at all.
  *
- * Попытка одна на запуск. Ответ 200 означает, что плагин поднялся, токен
- * верный и сеть есть, — раньше этого прописываться нельзя. А после — файл
- * под нами не меняется: строку либо дописали, либо она там уже была, либо мы
- * сознательно не тронули файл. Перечитывать его каждую минуту незачем.
+ * One attempt per run. A 200 response means the plugin came up, the token is
+ * right and the network is there; registering earlier than that is not allowed. After it the file
+ * does not change under us: the line was either appended, or was already there, or we
+ * deliberately left the file alone. There is no need to re-read it every minute.
  */
 static int gowithme_autostart_pending = 1;
 
@@ -167,10 +167,10 @@ static void gowithme_autostart_try(int code, const gowithme_config_t *cfg)
 	gowithme_autostart_pending = 0;
 }
 
-/* Первый запрос с токеном — на старте и когда токен появился или сменился на
- * ходу. Его ответ приносит поправку часов. Удачу не показываем: о ней уже
- * сказало уведомление перед запросом. Отказ показываем словами — с ним
- * человек пойдёт в настройки или в поддержку. */
+/* The first request with a token: at startup and when the token appeared or changed
+ * on the fly. Its response brings the clock correction. We do not show success: the notification
+ * before the request already said it. We show a refusal in words, because with it
+ * a person will go to the settings or to support. */
 static void gowithme_first_heartbeat(const gowithme_config_t *cfg, const gowithme_session_t *session)
 {
 	int code = gowithme_send_heartbeat(cfg, session);
@@ -198,15 +198,15 @@ static void gowithme_thread(uint64_t arg)
 
 	gowithme_session_init(&session);
 
-	/* Выгрузили, пока мы ждали XMB, — уходим не начиная работу: иначе
-	 * впереди ещё конфиг, уведомление и heartbeat со своими таймаутами. */
+	/* We were unloaded while waiting for the XMB: we leave without starting work, or
+	 * the config, the notification and the heartbeat with their timeouts are still ahead. */
 	if(!gowithme_running) { gowithme_thread_done = 1; sys_ppu_thread_exit(0); }
 
-	/* Язык уведомлений — до первого из них (lang.h). */
+	/* Notification language, before the first notification (lang.h). */
 	gowithme_lang_read();
 
-	/* Плагин до 1.1.0 ещё в памяти — рядом с ним не работаем (migrate.h):
-	 * говорим, что делать, и уходим тем же путём, что и при выгрузке. */
+	/* A plugin from before 1.1.0 is still in memory: we do not work next to it (migrate.h):
+	 * we say what to do and leave the same way as on unload. */
 	if(gowithme_legacy_loaded())
 	{
 		show_msg(gowithme_msg_legacy());
@@ -214,25 +214,25 @@ static void gowithme_thread(uint64_t arg)
 		sys_ppu_thread_exit(0);
 	}
 
-	/* Конфиг и очередь со старыми именами — до первого чтения (migrate.h). */
+	/* Config and queue under the old names, before the first read (migrate.h). */
 	gowithme_migrate_legacy();
 
-	/* Замена очереди, оборванная выключением (queue.h). */
+	/* A queue replacement interrupted by a shutdown (queue.h). */
 	gowithme_queue_recover();
 
-	/* Прошивка и пейлоад — для скобок у консоли на сайте (system.h). */
+	/* Firmware and payload, for the parentheses next to the console on the site (system.h). */
 	gowithme_system_read();
 
-	/* Анонимный идентификатор консоли — для heartbeat (console_id.h). */
+	/* Anonymous console identifier, for the heartbeat (console_id.h). */
 	gowithme_console_id_read();
 
 	int net_ready = gowithme_config_load(&cfg);
 	gowithme_popups = cfg.popups;
 
-	/* Имя профиля определяется на старте каждой сессии, а не один раз.
-	 * Здесь — только для уведомления о загрузке: кого плагин видит текущим
-	 * в эту секунду. Дальше по коду этот снимок не расходится, статус
-	 * перечитывает имя сам каждым циклом (см. status.h). */
+	/* The profile name is determined at the start of every session, not once.
+	 * Here only for the load notification: whom the plugin sees as current
+	 * at this second. Further on in the code this snapshot does not diverge: status
+	 * re-reads the name itself every cycle (see status.h). */
 	if(cfg.account[0]) gowithme_copy_str(account, sizeof(account), cfg.account);
 	else gowithme_account_detect(account, sizeof(account));
 
@@ -243,20 +243,20 @@ static void gowithme_thread(uint64_t arg)
 		show_msg(msg);
 	}
 
-	/* Момент старта в статусе: по нему видно, пережил ли плагин перезагрузку
-	 * консоли и когда его последний раз поднимали. Тик сырой — поправку
-	 * status.h добавит при выводе, когда она будет выучена. */
+	/* Start moment in the status: it shows whether the plugin survived a console
+	 * reboot and when it was last brought up. The tick is raw: status.h
+	 * adds the correction on output, when it is learned. */
 	gowithme_status.started_tick = gowithme_tick_raw();
 
-	/* Синхронизируем часы до входа в цикл: иначе сессия, закрывшаяся в первые
-	 * полминуты, уедет с некорректированными метками. Ответ на этот запрос
-	 * и приносит поправку. */
+	/* We synchronize the clock before entering the loop: otherwise a session that closed in the first
+	 * half minute would go out with uncorrected stamps. The response to this request
+	 * brings the correction. */
 	if(net_ready) gowithme_first_heartbeat(&cfg, &session);
 
-	/* Прошлый запуск мог кончиться посреди игры — консоль выключили, не
-	 * выходя в XMB. Его сессия лежит снимком (checkpoint.h) и уходит в
-	 * очередь здесь: после heartbeat, чтобы поправка часов уже была, и до
-	 * цикла, где первый же снимок нового запуска её затёр бы. */
+	/* The previous run may have ended in the middle of a game: the console was switched off without
+	 * exiting to the XMB. Its session lies in a snapshot (checkpoint.h) and goes into the
+	 * queue here: after the heartbeat, so that the clock correction is already there, and before the
+	 * cycle in which the first snapshot of the new run would overwrite it. */
 	if(gowithme_checkpoint_recover() && net_ready && gowithme_running)
 		gowithme_upload_sessions(&cfg, NULL, NULL);
 
@@ -264,8 +264,8 @@ static void gowithme_thread(uint64_t arg)
 
 	while(gowithme_running)
 	{
-		/* Секунда сверху к паузе цикла: перехода игра→XMB десяти секунд
-		 * хватает не всегда, а тост, попавший в заставку, теряется целиком. */
+		/* One extra second on top of the cycle pause: ten seconds are not always enough for the game to XMB
+		 * transition, and a toast that lands in the splash is lost entirely. */
 		if(gowithme_notify_pending)
 		{
 			sys_timer_sleep(1);
@@ -284,34 +284,34 @@ static void gowithme_thread(uint64_t arg)
 
 			if(net_ready && gowithme_running)
 			{
-				/* Закрытая сессия уже в очереди — отправляем сразу. Ответ
-				 * приносит итог за игру для уведомления. */
+				/* The closed session is already in the queue: we send at once. The response
+				 * brings the game total for the notification. */
 				code = gowithme_upload_sessions(&cfg, &outcome, &total);
 
-				/* И сразу же heartbeat: иначе дашборд узнает о смене игры
-				 * только через минуту. Приём из Switch-клиента. */
+				/* And a heartbeat right away: otherwise the dashboard learns of a game change
+				 * only a minute later. A technique from the Switch client. */
 				gowithme_send_heartbeat(&cfg, &session);
 
-				/* «Отправлено» — только если очередь после этого пуста.
-				 * Батч ограничен четырьмя килобайтами (upload.h), и при
-				 * накопленном офлайне закрытая только что сессия могла
-				 * в него не попасть: код 200 тогда про чужие записи. */
+				/* "Sent" only if the queue is empty after that.
+				 * The batch is limited to four kilobytes (upload.h), and with
+				 * offline accumulation the session just closed might not
+				 * have fit in it: a 200 code is then about other records. */
 				if(code == 200 && gowithme_queue_size()) code = 0;
 			}
 
-			/* Уведомление не показывается здесь, а откладывается на
-			 * следующий цикл: показ в момент закрытия сессии проигрывает
-			 * гонку с чёрной заставкой перехода игра→XMB, и тост пропадает
-			 * незамеченным.
+			/* The notification is not shown here but deferred to the
+			 * next cycle: showing at the moment a session closes loses the
+			 * race with the black splash of the game to XMB transition, and the toast vanishes
+			 * unnoticed.
 			 *
-			 * По возвращаемому значению gowithme_session_update показывать нельзя,
-			 * оно истинно и на старте игры; признак закрытия ставит сама
-			 * сессия (session.h). */
+			 * The return value of gowithme_session_update must not be used for showing,
+			 * it is also true at game start; the closed flag is set by the
+			 * session itself (session.h). */
 			if(gowithme_last_closed.valid)
 			{
-				/* Ответ 200 — ещё не «записано»: эту сессию сервер мог и не
-				 * взять (reply.h). Утилиту, которую он не считает игрой,
-				 * провожаем молча: говорить о ней нечего. */
+				/* A 200 response is not yet "recorded": the server may not have
+				 * taken this session (reply.h). A utility that it does not count as a game
+				 * we see off silently: there is nothing to say about it. */
 				if(code == 200 && outcome == GOWITHME_REPLY_REFUSED) code = GOWITHME_MSG_REFUSED;
 
 				if(!(code == 200 && outcome == GOWITHME_REPLY_NOT_GAME))
@@ -332,41 +332,41 @@ static void gowithme_thread(uint64_t arg)
 		{
 			gowithme_autostart_try(gowithme_send_heartbeat(&cfg, &session), &cfg);
 
-			/* Очередь могла не уехать раньше из-за сети — пробуем снова. */
+			/* The queue may not have gone earlier because of the network: we try again. */
 			if(gowithme_queue_size()) gowithme_upload_sessions(&cfg, NULL, NULL);
 
 			polls_since_hb = 0;
 		}
 
-		/* Трофеи проверяем каждый цикл: круг по неизменившимся наборам — это
-		 * один cellFsStat на набор, дешевле одного heartbeat. Отдельного
-		 * расписания больше нет, и «контрольный проход раз в полчаса» тоже:
-		 * при таком опросе выбитый трофей уезжает за десяток секунд, а не
-		 * ждёт своей очереди. Дорогая часть по-прежнему одна за цикл. */
+		/* Trophies are checked every cycle: a round over unchanged sets is
+		 * one cellFsStat per set, cheaper than one heartbeat. There is no separate
+		 * schedule anymore, nor a "control pass once in half an hour":
+		 * with this polling an earned trophy goes out within ten seconds instead of
+		 * waiting its turn. The expensive part is still one per cycle. */
 		if(net_ready && gowithme_running) gowithme_trophy_scan(&cfg);
 
-		/* Статус пишется каждым циклом и без сети тоже: без токена он —
-		 * единственный способ понять, что плагин вообще поднялся. Поле
-		 * updated и есть признак жизни. */
+		/* The status is written every cycle, offline too: without a token it is the
+		 * only way to tell that the plugin came up at all. The
+		 * updated field is the sign of life. */
 		gowithme_status_write(&cfg, &session, net_ready);
 
-		/* Снимок открытой сессии — тем же циклом, что и статус: потеря при
-		 * выключении посреди игры не больше одного опроса. И без сети тоже:
-		 * очередь копится и офлайн. */
+		/* A snapshot of the open session, in the same cycle as the status: the loss on
+		 * a shutdown in the middle of a game is no more than one poll. Offline too:
+		 * the queue piles up offline as well. */
 		gowithme_session_checkpoint(&session);
 
-		/* Конфиг перечитывается каждым циклом: токен вписывают уже после
-		 * загрузки плагина, а новая привязка заменяет его другим, и
-		 * перезагрузки консоли ни то ни другое требовать не должно. Меняет
-		 * что-то только другой токен из целого файла (config.h). */
+		/* The config is re-read every cycle: the token is entered after the
+		 * plugin loads, and a new binding replaces it with another, and
+		 * neither should require a console reboot. Only a different token from the whole file
+		 * changes anything (config.h). */
 		if(gowithme_running && gowithme_config_refresh(&cfg))
 		{
 			net_ready = 1;
 			gowithme_popups = cfg.popups;
 			show_msg(gowithme_msg_token_found());
 
-			/* С новым токеном сервер может видеть другое устройство: трофеи
-			 * уходят ему заново, а о консоли сайт узнаёт сразу. */
+			/* With a new token the server may see a different device: trophies
+			 * go to it again, and the site learns of the console at once. */
 			gowithme_trophy_restart();
 			gowithme_first_heartbeat(&cfg, &session);
 			polls_since_hb = 0;
@@ -388,16 +388,16 @@ static void gowithme_stop_thread(uint64_t arg)
 	uint64_t exit_code;
 	if(gowithme_tid != GOWITHME_THREAD_NONE) sys_ppu_thread_join(gowithme_tid, &exit_code);
 
-	/* Join мог вернуться и по устаревшему tid. Ждём подтверждения от самого
-	 * потока, но не бесконечно: зависшая выгрузка вешает vsh так же надёжно,
-	 * как всё остальное. */
+	/* Join may have returned on a stale tid too. We wait for confirmation from the
+	 * thread itself, but not forever: a hung unload hangs vsh as reliably
+	 * as everything else. */
 	for(int i = 0; i < GOWITHME_STOP_WAIT_SEC && !gowithme_thread_done; i++)
 		sys_timer_sleep(1);
 
 	sys_ppu_thread_exit(0);
 }
 
-/* Освобождение памяти модуля перед выгрузкой. */
+/* Freeing the module's memory before unload. */
 static void finalize_module(void)
 {
 	uint64_t meminfo[5];
@@ -418,7 +418,7 @@ int gowithme_start(uint64_t arg)
 	sys_ppu_thread_create(&gowithme_tid, gowithme_thread, arg,
 	                      GOWITHME_THREAD_PRIO, GOWITHME_THREAD_STACK, 1, GOWITHME_THREAD_NAME);
 
-	/* Обязательно: этот поток должен завершиться сам, иначе vsh встаёт колом. */
+	/* Required: this thread must end by itself, or vsh locks up solid. */
 	_sys_ppu_thread_exit(0);
 	return SYS_PRX_RESIDENT;
 }
@@ -432,10 +432,10 @@ int gowithme_stop(void)
 	                                0, GOWITHME_STOP_STACK, 1, GOWITHME_STOP_THREAD_NAME);
 	if(ret == 0) sys_ppu_thread_join(t, &exit_code);
 
-	/* Между sys_ppu_thread_exit рабочего потока и фактическим освобождением
-	 * его стека проходит ненулевое время, а finalize_module отдаёт память
-	 * модуля — вместе с кодом, который в этот момент ещё доисполняется.
-	 * Секунда паузы стоит дёшево, отладка зависшего XMB — дорого. */
+	/* Between the worker thread's sys_ppu_thread_exit and the actual freeing of
+	 * its stack a non-zero time passes, and finalize_module gives back the module's
+	 * memory, together with code that is still finishing execution at that moment.
+	 * A second's pause is cheap, debugging a hung XMB is expensive. */
 	sys_timer_sleep(1);
 
 	finalize_module();

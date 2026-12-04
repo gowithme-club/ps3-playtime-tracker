@@ -1,21 +1,21 @@
-/* Анонимный идентификатор консоли — поле consoleId в heartbeat.
+/* Anonymous console identifier: the consoleId field in the heartbeat.
  *
- * Счёт на сервере ведётся по устройству. Консоль, которую подключили заново
- * — после переустановки плагина, сброса или отвязки на сайте, — сервер по
- * этому полю узнаёт и возвращает ей прежнее устройство с историей, а не
- * заводит второе, где те же вечера посчитались бы ещё раз.
+ * The server counts per device. A console that was connected again
+ * (after reinstalling the plugin, a reset or unlinking on the site) is recognized by this
+ * field, and the server returns its previous device with its history instead of
+ * creating a second one, where the same evenings would be counted again.
  *
- * Источник — open PSID: системный вызов 872, шестнадцать байт, как читает
- * его webMAN MOD (include/feat/idps.h). На сервер уходит не он, а первые
- * шестнадцать байт SHA-256 от строки с постоянным префиксом — 32 строчных
- * шестнадцатеричных символа, как у трекеров PS5 и Switch. Сам PSID консоль
- * не покидает, и по хешу его не восстановить. IDPS плагин не читает вовсе.
+ * The source is the open PSID: syscall 872, sixteen bytes, as webMAN MOD
+ * reads it (include/feat/idps.h). What goes to the server is not the PSID but the first
+ * sixteen bytes of SHA-256 of a string with a fixed prefix: 32 lowercase
+ * hex characters, like the PS5 and Switch trackers. The PSID itself never
+ * leaves the console, and cannot be recovered from the hash. The plugin does not read the IDPS at all.
  *
- * Не прочитали или пришли одни нули — поля в heartbeat нет. В status.txt
- * идентификатор не пишется.
+ * If it could not be read or came back all zeros, there is no field in the heartbeat. The identifier is
+ * not written to status.txt.
  *
- * Строка из PSID считается отдельно от системного вызова и проверяется
- * хостовым тестом (tests/console_id_test.c).
+ * The string from the PSID is computed separately from the syscall and is covered by a
+ * host test (tests/console_id_test.c).
  */
 
 #ifndef GOWITHME_CONSOLE_ID_H
@@ -28,15 +28,15 @@
 
 #define GOWITHME_PSID_SIZE 16
 
-/* 32 символа и терминатор. */
+/* 32 characters and a terminator. */
 #define GOWITHME_CONSOLE_ID_LEN 33
 
-/* Менять нельзя: с другим префиксом все консоли станут для сервера новыми. */
+/* Must not change: with another prefix every console becomes new to the server. */
 #define GOWITHME_CONSOLE_ID_SEED "gowithme.club/ps3-console/v1:"
 
-/* PSID берётся побайтно, в том порядке, в каком он лежит в памяти: от
- * порядка байтов в слове строка зависеть не должна. Возвращает 1, если
- * идентификатор получен; иначе out — пустая строка. */
+/* The PSID is taken byte by byte, in the order it lies in memory: the string
+ * must not depend on the byte order in a word. Returns 1 if the
+ * identifier was obtained; otherwise out is an empty string. */
 static int gowithme_console_id_text(char out[GOWITHME_CONSOLE_ID_LEN],
                                     const uint8_t psid[GOWITHME_PSID_SIZE])
 {
@@ -77,11 +77,11 @@ static int gowithme_console_id_text(char out[GOWITHME_CONSOLE_ID_LEN],
 
 static char gowithme_console_id[GOWITHME_CONSOLE_ID_LEN];
 
-/* Один раз на старте: за время работы идентификатор не меняется. */
+/* Once at startup: the identifier does not change while running. */
 static void gowithme_console_id_read(void)
 {
-	/* Два слова, как у webMAN: ядро пишет шестнадцать байт по этому адресу.
-	 * Массив статический — без инициализатора на стеке, как в system.h. */
+	/* Two words, as in webMAN: the kernel writes sixteen bytes to this address.
+	 * The array is static: no initializer on the stack, as in system.h. */
 	static uint64_t psid[2];
 
 	system_call_1(872, (uint64_t)(uint32_t)psid);

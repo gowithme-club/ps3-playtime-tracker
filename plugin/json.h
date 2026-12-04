@@ -1,10 +1,10 @@
-/* Примитивы сборки JSON.
+/* Primitives for building JSON.
  *
- * Намеренно без файлов и сокетов: чистая работа со строками, которую можно
- * гонять обычным clang на хосте (tests/), а не проверять на консоли, где цикл
- * отладки стоит перезагрузки.
+ * Deliberately without files and sockets: pure string handling that can be
+ * run with plain clang on the host (tests/), instead of being checked on a console, where a debug
+ * cycle costs a reboot.
  *
- * libc в плагине нет, поэтому snprintf взять неоткуда — всё вручную.
+ * There is no libc in the plugin, so there is nowhere to get snprintf: everything is by hand.
  */
 
 #ifndef GOWITHME_JSON_H
@@ -27,8 +27,8 @@ static char *gowithme_u64(char *dst, const char *end, uint64_t v)
 	return dst;
 }
 
-/* Экранирование по JSON. Названия игр приходят из PARAM.SFO и вполне могут
- * содержать кавычки — без этого сервер получит битую строку. */
+/* JSON escaping. Game names come from PARAM.SFO and may well
+ * contain quotes: without this the server gets a broken string. */
 static char *gowithme_json_str(char *dst, const char *end, const char *src)
 {
 	while(*src && dst < end - 7)
@@ -45,7 +45,7 @@ static char *gowithme_json_str(char *dst, const char *end, const char *src)
 			*dst++ = '\\'; *dst++ = 'u'; *dst++ = '0'; *dst++ = '0';
 			*dst++ = hex[(c >> 4) & 0xF]; *dst++ = hex[c & 0xF];
 		}
-		else *dst++ = (char)c;  /* UTF-8 пропускаем как есть */
+		else *dst++ = (char)c;  /* UTF-8 passes through as is */
 	}
 	*dst = 0;
 	return dst;
@@ -58,7 +58,7 @@ static char *gowithme_lit(char *dst, const char *end, const char *src)
 	return dst;
 }
 
-/* Пара «"ключ":"значение"» с экранированием значения. */
+/* A "key":"value" pair with the value escaped. */
 static char *gowithme_json_kv(char *dst, const char *end, const char *key, const char *val)
 {
 	dst = gowithme_lit(dst, end, "\"");

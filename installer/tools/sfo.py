@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""PARAM.SFO: разбор и сборка.
+"""PARAM.SFO: parsing and building.
 
-  sfo.py dump  PARAM.SFO                  — что внутри
-  sfo.py check PARAM.SFO                  — разобрать, собрать заново, сравнить побайтно
-  sfo.py make  PARAM.SFO KEY=VALUE ...    — собрать из набора по умолчанию и правок
+    sfo.py dump  PARAM.SFO                  — what is inside
+    sfo.py check PARAM.SFO                  — parse, rebuild, compare byte for byte
+    sfo.py make  PARAM.SFO KEY=VALUE ...    — build from the default set and the edits
 
-Формат: заголовок (сигнатура, версия, начало таблицы ключей, начало данных,
-число записей), записи по 16 байт, ключи через нулевой байт по алфавиту,
-данные — каждое значение в поле своей максимальной длины. Числа little-endian.
-Сборка сверена с PARAM.SFO из примера hddgame в Cell SDK: `check` на нём даёт
-совпадение байт в байт.
+Format: a header (signature, version, start of the key table, start of the data,
+number of entries), entries of 16 bytes, keys separated by a zero byte, alphabetical,
+data: each value in a field of its maximum length. Numbers are little-endian.
+The build was checked against PARAM.SFO from the Cell SDK hddgame sample: `check` on it gives
+a byte-for-byte match.
 """
 
 import struct
@@ -17,11 +17,11 @@ import sys
 
 MAGIC = b"\x00PSF"
 VERSION = 0x101
-FMT_TEXT = 0x0204   # строка UTF-8 с нулём на конце
-FMT_INT = 0x0404    # 32-битное целое
+FMT_TEXT = 0x0204   # UTF-8 string with a terminating zero
+FMT_INT = 0x0404    # 32-bit integer
 
-# Поля программы, которая ставится на диск и запускается из колонки «Игра».
-# Набор и длины — как в примере hddgame; у каждого поля (тип, максимум, значение).
+# Fields of a program installed on disk and launched from the "Game" column.
+# The set and lengths are as in the hddgame sample; each field is (type, maximum, value).
 DEFAULTS = {
     "APP_VER":        (FMT_TEXT, 8, "01.00"),
     "BOOTABLE":       (FMT_INT, 4, 1),
@@ -38,10 +38,10 @@ DEFAULTS = {
 
 
 def parse(data):
-    """Список записей (ключ, тип, длина, максимум, сырые байты поля)."""
+    """A list of entries (key, type, length, maximum, raw bytes of the field)."""
     magic, version, key_start, data_start, count = struct.unpack_from("<4sIIII", data, 0)
     if magic != MAGIC:
-        raise ValueError("не PARAM.SFO")
+        raise ValueError("not a PARAM.SFO")
     entries = []
     for i in range(count):
         key_off, fmt, length, maximum, data_off = struct.unpack_from("<HHIII", data, 20 + i * 16)
@@ -53,7 +53,7 @@ def parse(data):
 
 
 def build(entries, version=VERSION):
-    """entries — (ключ, тип, длина, максимум, сырые байты поля), по алфавиту."""
+    """entries: (key, type, length, maximum, raw bytes of the field), alphabetical."""
     keys = b""
     key_offsets = []
     for key, *_ in entries:
@@ -79,7 +79,7 @@ def entry(key, fmt, maximum, value):
         return (key, fmt, 4, 4, struct.pack("<I", int(value)))
     raw = str(value).encode("utf-8") + b"\x00"
     if len(raw) > maximum:
-        raise ValueError("%s: %d байт при максимуме %d" % (key, len(raw), maximum))
+        raise ValueError("%s: %d bytes with a maximum of %d" % (key, len(raw), maximum))
     return (key, fmt, len(raw), maximum, raw)
 
 
@@ -87,7 +87,7 @@ def make(overrides):
     fields = dict(DEFAULTS)
     for key, value in overrides.items():
         if key not in fields:
-            raise ValueError("неизвестное поле %s" % key)
+            raise ValueError("unknown field %s" % key)
         fmt, maximum, _ = fields[key]
         fields[key] = (fmt, maximum, value)
     return build([entry(k, *fields[k]) for k in sorted(fields)])
@@ -109,10 +109,10 @@ def main(argv):
     if len(argv) >= 3 and argv[1] == "check":
         data = open(argv[2], "rb").read()
         version, entries = parse(data)
-        # Поле пишется как есть: хвост за длиной значения в примере нулевой,
-        # но проверка не должна на это полагаться.
+        # The field is written as is: the tail after the value length is zero in the sample,
+        # but the check must not rely on that.
         same = build(entries, version) == data
-        print("совпадает" if same else "расходится")
+        print("matches" if same else "differs")
         return 0 if same else 1
     if len(argv) >= 3 and argv[1] == "make":
         overrides = dict(arg.split("=", 1) for arg in argv[3:])

@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
-"""Пакет PS3 (.pkg) без подписи магазина — тот, что ставится через
-«Install Package Files» на консоли с CFW или HEN.
+"""A PS3 package (.pkg) without a store signature, the kind installed through
+"Install Package Files" on a console with CFW or HEN.
 
-  pkg.py list    FILE.pkg                 — заголовок и список файлов
-  pkg.py extract FILE.pkg DIR             — распаковать
-  pkg.py build   CONTENT_ID DIR FILE.pkg  — собрать из каталога
-  pkg.py check   FILE.pkg DIR             — собрать из каталога заново и сравнить побайтно
+    pkg.py list    FILE.pkg                 — header and file list
+    pkg.py extract FILE.pkg DIR             — unpack
+    pkg.py build   CONTENT_ID DIR FILE.pkg  — build from a directory
+    pkg.py check   FILE.pkg DIR             — rebuild from the directory and compare byte for byte
 
-Устройство файла:
+File layout:
 
-  0x000  заголовок, 0x80 байт: сигнатура, тип, смещение и размер блока
-         сведений, число записей, размер файла, смещение и размер данных,
-         идентификатор содержимого, дайджест данных, зашифрованный K_licensee
-  0x080  отпечаток заголовка и 0x30 байт, зашифрованных от него
-  0x0C0  блок сведений, 0x40 байт: вид DRM, вид содержимого, размер данных
-  0x100  отпечаток блока сведений и 0x30 байт, зашифрованных от него
-  0x140  данные: таблица записей по 0x20 байт, имена, содержимое файлов —
-         всё выровнено на 16 байт и зашифровано
-  конец  0x60 нулевых байт
+    0x000  header, 0x80 bytes: signature, type, offset and size of the info
+                  block, number of entries, file size, offset and size of the data,
+                  content id, data digest, encrypted K_licensee
+    0x080  header fingerprint and 0x30 bytes encrypted from it
+    0x0C0  info block, 0x40 bytes: DRM type, content type, data size
+    0x100  info block fingerprint and 0x30 bytes encrypted from it
+    0x140  data: a table of entries of 0x20 bytes each, names, file contents —
+                  all aligned to 16 bytes and encrypted
+    end    0x60 zero bytes
 
-Шифр данных — поток: блок номер N складывается по модулю два с первыми
-шестнадцатью байтами SHA-1 от 64-байтного контекста, в котором половины
-дайджеста повторены дважды, а последние восемь байт — номер блока.
+The data cipher is a stream: block number N is XORed with the first
+sixteen bytes of SHA-1 over a 64-byte context in which the digest halves
+are repeated twice, and the last eight bytes are the block number.
 """
 
 import hashlib
@@ -70,9 +70,9 @@ def read(path):
     (magic, kind, info_off, info_count, head_size, count, size, data_off, data_size,
      content_id, digest, licensee) = struct.unpack_from(HEADER, raw, 0)
     if magic != MAGIC:
-        raise ValueError("не пакет PS3")
+        raise ValueError("not a PS3 package")
     if kind != 1:
-        raise ValueError("пакет с подписью магазина (тип %#x) — не разбираем" % kind)
+        raise ValueError("package with a store signature (type %#x), not handled" % kind)
 
     data = crypt(digest, raw[data_off:data_off + data_size])
     files = []
@@ -94,7 +94,7 @@ def read(path):
 
 
 def walk(folder):
-    """Записи в порядке обхода: имена по алфавиту, за каталогом — его содержимое."""
+    """Entries in walk order: names alphabetical, a directory's contents follow it."""
     out = []
 
     def visit(rel):
@@ -113,15 +113,15 @@ def walk(folder):
 
 
 def stored_size(flags, body):
-    """Размер, с которым файл записан в таблице. У EBOOT.BIN он дополнен так,
-    чтобы без первых 0x30 байт делиться на 64; остальные — как есть."""
+    """The size with which the file is written in the table. For EBOOT.BIN it is padded
+    so that without the first 0x30 bytes it is divisible by 64; the others are as is."""
     if flags == TYPE_NPDRM:
         return ((len(body) - 0x30 + 63) & ~63) + 0x30
     return len(body)
 
 
 def build(content_id, entries):
-    """entries — (имя, флаги, содержимое) в том порядке, в каком лягут в пакет."""
+    """entries: (name, flags, content) in the order they will lie in the package."""
     table_size = 0x20 * len(entries)
     names = b""
     name_offsets = []
@@ -146,8 +146,8 @@ def build(content_id, entries):
                            data_off + len(data) + 0x60, data_off, len(data),
                            cid, digest, licensee)
 
-    # Дайджест: содержимое файлов без дополнения, затем заголовок, в котором
-    # идентификатор, дайджест и ключ ещё нулевые, затем таблица с именами.
+    # Digest: file contents without padding, then the header in which
+    # the id, digest and key are still zero, then the table with names.
     digest = hashlib.sha1(b"".join(body for _, _, body in entries) +
                           header(b"", bytes(16), bytes(16)) + table + names).digest()[:16]
 
@@ -168,8 +168,8 @@ def main(argv):
     if len(argv) == 3 and argv[1] == "list":
         pkg = read(argv[2])
         print("content id:", pkg["content_id"])
-        print("заголовок:", [hex(v) if isinstance(v, int) else v.hex() for v in pkg["header"]][:9])
-        print("сведения: ", [hex(v) for v in pkg["meta"]])
+        print("header:", [hex(v) if isinstance(v, int) else v.hex() for v in pkg["header"]][:9])
+        print("info:  ", [hex(v) for v in pkg["meta"]])
         for name, flags, body, off in pkg["files"]:
             print("  %08x  %8d  @%06x  %s" % (flags, len(body), off, name))
         return 0
@@ -199,9 +199,9 @@ def main(argv):
         if not same:
             n = min(len(again), len(pkg["raw"]))
             first = next((i for i in range(n) if again[i] != pkg["raw"][i]), n)
-            print("расходится: размер %d против %d, первое отличие на %#x" % (len(again), len(pkg["raw"]), first))
+            print("differs: size %d vs %d, first difference at %#x" % (len(again), len(pkg["raw"]), first))
         else:
-            print("совпадает байт в байт (%d)" % len(again))
+            print("matches byte for byte (%d)" % len(again))
         return 0 if same else 1
 
     print(__doc__)

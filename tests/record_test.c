@@ -1,7 +1,7 @@
-/* Хостовый тест сборки тел запросов и форматирования времени.
+/* Host test of building request bodies and formatting time.
  *
- * Сверяется с примерами из docs/ingest-api-v1-client.md — если сервер
- * поменяет контракт, ломаться должно здесь, а не на консоли.
+ * Checked against the examples in docs/ingest-api-v1-client.md: if the server
+ * changes the contract, it must break here, not on the console.
  *
  *   make test-host
  */
@@ -21,7 +21,7 @@ static void check(const char *what, const char *got, const char *want)
 {
 	if(strcmp(got, want) == 0) { printf("  ok   %s\n", what); return; }
 
-	printf("  FAIL %s\n    получено:  %s\n    ожидалось: %s\n", what, got, want);
+	printf("  FAIL %s\n    got:      %s\n    expected: %s\n", what, got, want);
 	failures++;
 }
 
@@ -33,42 +33,42 @@ int main(void)
 	printf("ISO 8601:\n");
 
 	gowithme_iso_format(iso, 2026, 7, 5, 18, 30, 0);
-	check("пример из документа", iso, "2026-07-05T18:30:00Z");
+	check("example from the document", iso, "2026-07-05T18:30:00Z");
 
 	gowithme_iso_format(iso, 2026, 12, 31, 23, 59, 59);
-	check("конец года", iso, "2026-12-31T23:59:59Z");
+	check("end of the year", iso, "2026-12-31T23:59:59Z");
 
 	gowithme_iso_format(iso, 2026, 1, 2, 3, 4, 5);
-	check("однозначные значения", iso, "2026-01-02T03:04:05Z");
+	check("single-digit values", iso, "2026-01-02T03:04:05Z");
 
-	printf("сессия:\n");
+	printf("session:\n");
 
 	gowithme_build_session(buf, sizeof(buf), "SamplePlayer", "BLES01138", "Demon's Souls",
 	                  "2026-07-04T21:00:00Z", "2026-07-04T23:12:30Z", 7950);
-	check("пример из документа", buf,
+	check("example from the document", buf,
 	      "{\"account\":\"SamplePlayer\",\"titleId\":\"BLES01138\",\"title\":\"Demon's Souls\","
 	      "\"platform\":\"ps3\",\"startedAt\":\"2026-07-04T21:00:00Z\","
 	      "\"endedAt\":\"2026-07-04T23:12:30Z\",\"seconds\":7950}");
 
-	/* Реальный случай с нашей консоли: кириллица и кавычка в названии. */
+	/* A real case from our console: Cyrillic and a quote in the title. */
 	gowithme_build_session(buf, sizeof(buf), "Player", "BLES00951",
 	                  "DRIVER \"Сан-Франциско\"",
 	                  "2026-08-16T21:20:03Z", "2026-08-16T21:25:03Z", 300);
-	check("кириллица и кавычки", buf,
+	check("Cyrillic and quotes", buf,
 	      "{\"account\":\"Player\",\"titleId\":\"BLES00951\","
 	      "\"title\":\"DRIVER \\\"Сан-Франциско\\\"\",\"platform\":\"ps3\","
 	      "\"startedAt\":\"2026-08-16T21:20:03Z\",\"endedAt\":\"2026-08-16T21:25:03Z\","
 	      "\"seconds\":300}");
 
-	/* Тоже реальный случай, и куда опаснее кавычки: PS3 переносит длинное имя
-	 * в PARAM.SFO, чтобы оно легло в две строки на XMB, и в названии живёт
-	 * настоящий 0x0A. Сырой перенос внутри строки — невалидный JSON, сервер
-	 * ответил бы 400, а 400 у нас выбрасывает батч: сессии исчезли бы молча.
-	 * Имя приводится как есть, нормализацией занимается сервер. */
+	/* Another real case, and much more dangerous than a quote: the PS3 wraps a long name
+	 * in PARAM.SFO so that it fits on two lines on the XMB, and the title holds
+	 * a real 0x0A. A raw line break inside a string is invalid JSON, the server
+	 * would answer 400, and we drop the batch on 400: the sessions would vanish silently.
+	 * The name is passed as is, normalisation is the server's business. */
 	gowithme_build_session(buf, sizeof(buf), "SamplePlayer", "BCES01670",
 	                  "Uncharted 3: Drake's Deception™\nGame of the Year",
 	                  "2026-08-17T11:48:57Z", "2026-08-17T11:53:57Z", 300);
-	check("перенос строки в названии игры", buf,
+	check("line break in the game title", buf,
 	      "{\"account\":\"SamplePlayer\",\"titleId\":\"BCES01670\","
 	      "\"title\":\"Uncharted 3: Drake's Deception™\\nGame of the Year\","
 	      "\"platform\":\"ps3\",\"startedAt\":\"2026-08-17T11:48:57Z\","
@@ -78,36 +78,36 @@ int main(void)
 
 	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 1, "SamplePlayer",
 	                    "BLES01138", "Demon's Souls", "2026-07-05T17:58:11Z", "4.92", "PS3HEN 3.5", "");
-	check("в игре", buf,
+	check("in a game", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[{\"account\":\"SamplePlayer\","
 	      "\"titleId\":\"BLES01138\",\"titleName\":\"Demon's Souls\",\"platform\":\"ps3\","
 	      "\"startedAt\":\"2026-07-05T17:58:11Z\"}],"
 	      "\"system\":{\"firmware\":\"4.92\",\"cfw\":\"PS3HEN 3.5\"}}");
 
 	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "", "4.92", "", "");
-	check("никто не играет, пейлоад не прочитан", buf,
+	check("nobody is playing, payload not read", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[],\"system\":{\"firmware\":\"4.92\"}}");
 
 	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "", "", "", "");
-	check("ничего не прочитано — без system", buf,
+	check("nothing read: no system", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[]}");
 
 	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "",
 	                    "4.92", "PS3HEN 3.5.0", "af4d54b7f8800d998d404dd27bd1a21d");
-	check("идентификатор консоли — на уровне тела", buf,
+	check("console identifier at the body level", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[],"
 	      "\"system\":{\"firmware\":\"4.92\",\"cfw\":\"PS3HEN 3.5.0\"},"
 	      "\"consoleId\":\"af4d54b7f8800d998d404dd27bd1a21d\"}");
 
 	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "",
 	                    "", "", "af4d54b7f8800d998d404dd27bd1a21d");
-	check("идентификатор без system", buf,
+	check("identifier without system", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[],"
 	      "\"consoleId\":\"af4d54b7f8800d998d404dd27bd1a21d\"}");
 
-	/* Худший случай по длине: имя профиля и название игры во всю длину поля
-	 * и целиком из управляющих символов, каждый из которых в JSON занимает
-	 * шесть байт. Тело обязано закрыться — обрезанное сервер отвергнет. */
+	/* The worst case by length: the profile name and the game title at the full field length
+	 * and made entirely of control characters, each of which takes six bytes in JSON.
+	 * The body must still close: the server rejects a truncated one. */
 	{
 		static const char tail[] = ",\"consoleId\":\"af4d54b7f8800d998d404dd27bd1a21d\"}";
 		char hb[GOWITHME_HEARTBEAT_MAX];
@@ -122,11 +122,11 @@ int main(void)
 		                               "af4d54b7f8800d998d404dd27bd1a21d");
 
 		if(n > sizeof(tail) - 1 && strcmp(hb + n - (sizeof(tail) - 1), tail) == 0)
-			printf("  ok   самое длинное тело закрыто (%zu из %zu байт)\n", n, sizeof(hb));
-		else { printf("  FAIL самое длинное тело обрезано: n=%zu\n", n); failures++; }
+			printf("  ok   the longest body is closed (%zu of %zu bytes)\n", n, sizeof(hb));
+		else { printf("  FAIL the longest body is truncated: n=%zu\n", n); failures++; }
 	}
 
-	printf("батч из очереди:\n");
+	printf("batch from the queue:\n");
 	{
 		static const char whole[] =
 			"{\"account\":\"A\",\"titleId\":\"BLES00001\",\"seconds\":60}\n"
@@ -135,43 +135,43 @@ int main(void)
 		size_t len = 0;
 
 		int count = gowithme_batch_build(whole, sizeof(whole) - 1, body, sizeof(body), &len);
-		check("две целые строки", body,
+		check("two whole lines", body,
 		      "{\"sessions\":[{\"account\":\"A\",\"titleId\":\"BLES00001\",\"seconds\":60},"
 		      "{\"account\":\"B\",\"titleId\":\"BLES00002\",\"seconds\":90}]}");
-		if(count != 2) { printf("  FAIL сессий в батче: %d\n", count); failures++; }
+		if(count != 2) { printf("  FAIL sessions in the batch: %d\n", count); failures++; }
 
-		/* Питание пропало посреди дозаписи: обрывок без перевода строки, и
-		 * следующая сессия легла прямо за ним. Обрывок выпадает, обе целые
-		 * сессии уходят. */
+		/* The power went out in the middle of an append: a fragment without a newline, and
+		 * the next session lies right behind it. The fragment drops out, both whole
+		 * sessions go out. */
 		static const char torn[] =
 			"{\"account\":\"A\",\"titleId\":\"BLES0"
 			"{\"account\":\"B\",\"titleId\":\"BLES00002\",\"seconds\":90}\n"
 			"{\"account\":\"C\",\"titleId\":\"BLES00003\",\"seconds\":30}\n";
 
 		count = gowithme_batch_build(torn, sizeof(torn) - 1, body, sizeof(body), &len);
-		check("обрывок перед целой сессией выпадает", body,
+		check("a fragment before a whole session drops out", body,
 		      "{\"sessions\":[{\"account\":\"B\",\"titleId\":\"BLES00002\",\"seconds\":90},"
 		      "{\"account\":\"C\",\"titleId\":\"BLES00003\",\"seconds\":30}]}");
-		if(count != 2) { printf("  FAIL сессий после обрывка: %d\n", count); failures++; }
+		if(count != 2) { printf("  FAIL sessions after the fragment: %d\n", count); failures++; }
 
-		/* Кавычки в названии экранированы, поэтому начало объекта в нём
-		 * за начало сессии не принимается. */
+		/* Quotes in the title are escaped, so the start of an object inside it
+		 * is not taken for the start of a session. */
 		static const char quoted[] =
 			"{\"account\":\"A\",\"title\":\"x {\\\"account\\\":\\\"y\",\"seconds\":5}\n";
 
 		count = gowithme_batch_build(quoted, sizeof(quoted) - 1, body, sizeof(body), &len);
-		check("начало объекта внутри названия — не начало сессии", body,
+		check("the start of an object inside a title is not the start of a session", body,
 		      "{\"sessions\":[{\"account\":\"A\",\"title\":\"x {\\\"account\\\":\\\"y\",\"seconds\":5}]}");
 
-		/* Одни обрывки: батча нет, вызывающий выбросит прочитанное. */
+		/* Fragments only: no batch, the caller will discard what it read. */
 		static const char junk[] = "{\"account\":\"A\",\"titleId\n\n}garbage\n";
 
 		count = gowithme_batch_build(junk, sizeof(junk) - 1, body, sizeof(body), &len);
-		if(count == 0) printf("  ok   одни обрывки — ни одной сессии\n");
-		else { printf("  FAIL из обрывков собрано сессий: %d\n", count); failures++; }
+		if(count == 0) printf("  ok   fragments only: no sessions\n");
+		else { printf("  FAIL sessions built from fragments: %d\n", count); failures++; }
 	}
 
-	printf("трофеи:\n");
+	printf("trophies:\n");
 	{
 		size_t n = gowithme_trophies_begin(buf, sizeof(buf), "SamplePlayer",
 		                              "NPWR00331_00", "DRIVER Сан-Франциско");
@@ -179,24 +179,24 @@ int main(void)
 		n = gowithme_trophies_add(buf, sizeof(buf), n, 0, 1,  "2026-08-16T21:32:22Z");
 		gowithme_trophies_end(buf, sizeof(buf), n);
 
-		check("состояние сета", buf,
+		check("set state", buf,
 		      "{\"account\":\"SamplePlayer\",\"platform\":\"ps3\","
 		      "\"setId\":\"NPWR00331_00\",\"title\":\"DRIVER Сан-Франциско\","
 		      "\"trophies\":[{\"id\":44,\"earnedAt\":\"2026-08-16T21:20:32Z\"},"
 		      "{\"id\":1,\"earnedAt\":\"2026-08-16T21:32:22Z\"}]}");
 	}
 	{
-		/* Название неизвестно — поле просто не включается. */
+		/* The title is unknown: the field is simply not included. */
 		size_t n = gowithme_trophies_begin(buf, sizeof(buf), "Kate", "NPWR00132_00", NULL);
 		n = gowithme_trophies_add(buf, sizeof(buf), n, 1, 0, "2026-01-01T00:00:00Z");
 		gowithme_trophies_end(buf, sizeof(buf), n);
 
-		check("без названия игры", buf,
+		check("without a game title", buf,
 		      "{\"account\":\"Kate\",\"platform\":\"ps3\",\"setId\":\"NPWR00132_00\","
 		      "\"trophies\":[{\"id\":0,\"earnedAt\":\"2026-01-01T00:00:00Z\"}]}");
 	}
 
-	/* Переполнение: за границей выделенного размера ничего не меняется. */
+	/* Overflow: nothing changes beyond the allocated size. */
 	{
 		enum { LIMIT = 60, GUARD = 8 };
 		char small[LIMIT + GUARD];
@@ -210,11 +210,11 @@ int main(void)
 		for(int i = LIMIT; i < LIMIT + GUARD; i++) if(small[i] != 0x7F) guard_ok = 0;
 
 		if(n < LIMIT && guard_ok && small[n] == 0)
-			printf("  ok   не пишет за границу буфера\n");
-		else { printf("  FAIL вышли за буфер: n=%zu\n", n); failures++; }
+			printf("  ok   does not write past the buffer\n");
+		else { printf("  FAIL ran past the buffer: n=%zu\n", n); failures++; }
 	}
 
-	if(failures) { printf("провалено: %d\n", failures); return 1; }
-	printf("все проверки прошли\n");
+	if(failures) { printf("failed: %d\n", failures); return 1; }
+	printf("all checks passed\n");
 	return 0;
 }

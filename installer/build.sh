@@ -1,15 +1,15 @@
 #!/bin/sh
-# Пакет установщика от исходника: сборка в виртуалке, подпись, PARAM.SFO,
-# упаковка вместе с плагином и сверка того, что получилось.
+# The installer package from source: build in the VM, signing, PARAM.SFO,
+# packing together with the plugin and checking the result.
 #
 #   make sprx && installer/build.sh
 #
-# Подпись — та, с которой программа из нашего пакета запускается на PS3HEN:
-# ревизия ключа 04 без секций программы в подписи, флаги управления и
-# возможностей как у make_self_npdrm из PSL1GHT.
+# The signature is the one with which a program from our package runs on PS3HEN:
+# key revision 04, no program sections in the signature, control and
+# capability flags as in make_self_npdrm from PSL1GHT.
 #
-# Нужны: виртуалка с Cell SDK (make vm), scetool с ключами (make signing-tools)
-# и собранный плагин (make sprx).
+# Needs: a VM with the Cell SDK (make vm), scetool with keys (make signing-tools)
+# and a built plugin (make sprx).
 set -eu
 
 TITLE_ID=GOWITHME0
@@ -27,25 +27,25 @@ SCETOOL=$ROOT/vendor/scetool-src/scetool
 
 quiet() { grep -viE 'fixme:|winediag|wine: created|has been updated|warning:|In function|At top level' || true; }
 
-test -f "$PLUGIN" || { echo "нет плагина — сделай: make sprx"; exit 1; }
+test -f "$PLUGIN" || { echo "plugin missing: run make sprx"; exit 1; }
 
-# Сборка и снятие отладочных сведений: в них пути с машины сборки. Прошлые
-# файлы стираются внутри виртуалки: стёртое снаружи она какое-то время ещё
-# видит и считает сборку готовой.
+# Build and stripping of debug info: it holds paths from the build machine. Old
+# files are erased inside the VM: erased from outside, it still sees them
+# for a while and considers the build done.
 colima ssh --profile x86 -- sh -c "
 	cd $APP &&
 	export CELL_SDK=/opt/cell PATH=/opt/cell/host-linux/bin:/opt/cell/host-linux/ppu/bin:\$PATH &&
 	rm -rf objs installer.elf installer.stripped.elf &&
 	make TITLE_ID=$TITLE_ID && ppu-lv2-strip -s installer.elf -o installer.stripped.elf && sync" 2>&1 | quiet
-test -f "$APP/installer.stripped.elf" || { echo "сборка не удалась"; exit 1; }
+test -f "$APP/installer.stripped.elf" || { echo "build failed"; exit 1; }
 
-# Пути вида /home/… в программе есть всегда: это сообщения библиотеки C из
-# SDK. Старые имена плагина (gwm.sprx, gwm.cfg, /dev_hdd0/tmp/gwm) остаются
-# намеренно: плагин 1.1.0 переносит по ним прежнюю установку (plugin/migrate.h).
+# Paths like /home/… are always in the program: they are C library messages from the
+# SDK. The plugin's old names (gwm.sprx, gwm.cfg, /dev_hdd0/tmp/gwm) are kept
+# on purpose: plugin 1.1.0 migrates the previous install by them (plugin/migrate.h).
 for f in "$APP/installer.stripped.elf" "$PLUGIN"; do
 	if strings -a "$f" | grep -vE '/dev_hdd0/(plugins/gwm\.(sprx|cfg)|tmp/gwm)' |
 	   grep -iE "/Users/|$(id -un)|gwm|[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}"; then
-		echo "в $(basename "$f") остались строки, которых там быть не должно"; exit 1
+		echo "$(basename "$f") contains strings that must not be there"; exit 1
 	fi
 done
 
@@ -69,10 +69,10 @@ cp "$PLUGIN" "$STAGE/USRDIR/gowithme.club.sprx"
 
 python3 "$TOOLS/pkg.py" build "$CID" "$STAGE" "$PKG"
 
-# Сверка: подпись расшифровывается обратно в ту же программу, пакет
-# разбирается и отдаёт те же файлы.
+# Check: the signature decrypts back into the same program, the package
+# parses and yields the same files.
 rm -f "$OUT/back.elf"
 (cd "$OUT" && "$SCETOOL" -d "$STAGE/USRDIR/EBOOT.BIN" "$OUT/back.elf" > /dev/null)
 python3 "$TOOLS/elf_same.py" "$APP/installer.stripped.elf" "$OUT/back.elf"
 python3 "$TOOLS/pkg.py" check "$PKG" "$STAGE"
-ls -l "$PKG" | awk '{print "   " $5 " байт  " $9}'
+ls -l "$PKG" | awk '{print "   " $5 " bytes  " $9}'

@@ -64,7 +64,7 @@ int image_from(image_t *image, const uint8_t *data, unsigned long size, float de
 	return 1;
 }
 
-/* ---------- заливки ---------- */
+/* ---------- fills ---------- */
 
 static void blend_pixels(canvas_t *c, int x0, int y0, int x1, int y1, color_t color, int alpha)
 {
@@ -102,7 +102,7 @@ static void round_pixels(canvas_t *c, int x, int y, int w, int h, float radius, 
 			int px = x + col;
 			if(px < 0 || px >= c->width) continue;
 
-			/* Насколько пиксель вышел за дугу угла, со сглаживанием в пиксель. */
+			/* How far the pixel went past the corner arc, antialiased to one pixel. */
 			float dx = col < radius ? radius - col - 0.5f : col >= w - radius ? col - (w - radius) + 0.5f : 0;
 			float dy = row < radius ? radius - row - 0.5f : row >= h - radius ? row - (h - radius) + 0.5f : 0;
 			int alpha = 255;
@@ -160,8 +160,8 @@ void stroke_path(canvas_t *c, const float *xy, int count, float width, color_t c
 	{
 		for(int px = x0; px < x1; px++)
 		{
-			/* Пиксель решает ближайшая точка всего пути: где отрезки
-			 * сходятся, он смешивается один раз. */
+			/* The nearest point of the whole path decides the pixel: where segments
+			  * meet, it is blended once. */
 			const float cx = px + 0.5f, cy = py + 0.5f;
 			float nearest = 1e12f;
 			for(int i = 0; i + 1 < count; i++)
@@ -181,9 +181,9 @@ void stroke_path(canvas_t *c, const float *xy, int count, float width, color_t c
 	}
 }
 
-/* ---------- картинки ---------- */
+/* ---------- images ---------- */
 
-/* Пиксель картинки с её прозрачностью, вне её — пусто. */
+/* An image pixel with its opacity; outside the image, empty. */
 static void image_texel(const image_t *image, int x, int y, float *rgba)
 {
 	if(x < 0 || y < 0 || x >= image->width || y >= image->height)
@@ -203,7 +203,7 @@ void draw_image(canvas_t *c, const image_t *image, float x, float y)
 {
 	if(image->rgba == NULL) return;
 
-	const float ratio = image->density / c->scale;   /* пикселей картинки на пиксель экрана */
+	const float ratio = image->density / c->scale;   /* image pixels per screen pixel */
 	const int ox = px_x(c, x), oy = px_y(c, y);
 	const int w = (int)ceilf(image->width / ratio), h = (int)ceilf(image->height / ratio);
 
@@ -217,8 +217,8 @@ void draw_image(canvas_t *c, const image_t *image, float x, float y)
 			int px = ox + col;
 			if(px < 0 || px >= c->width) continue;
 
-			/* Билинейно, по цвету, умноженному на прозрачность: края знака
-			 * не темнеют от прозрачных соседей. */
+			/* Bilinear, on color multiplied by opacity: the edges of a mark
+			  * do not darken from transparent neighbors. */
 			float u = (col + 0.5f) * ratio - 0.5f, v = (row + 0.5f) * ratio - 0.5f;
 			int iu = (int)floorf(u), iv = (int)floorf(v);
 			float fu = u - iu, fv = v - iv;
@@ -239,10 +239,10 @@ void draw_image(canvas_t *c, const image_t *image, float x, float y)
 	}
 }
 
-/* ---------- текст ---------- */
+/* ---------- text ---------- */
 
-/* Растеризованные глифы: экран перерисовывается каждую секунду (отсчёт
- * кода), а растеризация на консоли дорогая. */
+/* Rasterized glyphs: the screen is redrawn every second (the code
+  * countdown), and rasterizing on the console is expensive. */
 typedef struct
 {
 	const font_t *font;
@@ -281,7 +281,7 @@ static const glyph_t *glyph_get(const font_t *font, int glyph, float px)
 	return g;
 }
 
-/* Одна буква из UTF-8; испорченные байты — по одному как U+FFFD. */
+/* One letter from UTF-8; broken bytes come one at a time as U+FFFD. */
 static uint32_t next_codepoint(const char **text)
 {
 	const unsigned char *s = (const unsigned char *)*text;
@@ -300,8 +300,8 @@ static uint32_t next_codepoint(const char **text)
 	return value;
 }
 
-/* Проходит строку по глифам; c == NULL — только измерить. Ширина в
- * единицах сетки. */
+/* Walks the string by glyphs; c == NULL means measure only. Width in
+  * grid units. */
 static float layout_line(canvas_t *c, const font_t *font, const char *text, float x, float baseline,
                          float size, color_t color)
 {
@@ -395,7 +395,7 @@ int draw_paragraph(canvas_t *c, const font_t *font, const char *utf8, float x, f
 	return (int)baseline;
 }
 
-/* ---------- кнопки ---------- */
+/* ---------- buttons ---------- */
 
 int button_width(float size)
 {
@@ -404,10 +404,10 @@ int button_width(float size)
 
 int draw_button(canvas_t *c, int button, float x, float baseline, float size, color_t color)
 {
-	const float d = size * 0.8f;                 /* сторона квадрата значка */
+	const float d = size * 0.8f;                 /* side of the icon square */
 	const float top = baseline - d + size * 0.04f;
 	const float stroke = size * 0.09f > 2 ? size * 0.09f : 2;
-	const float in = stroke / 2 + d * 0.04f;     /* чтобы линия не вылезала за квадрат */
+	const float in = stroke / 2 + d * 0.04f;     /* so the line does not stick out of the square */
 	float p[34 * 2];
 	int n = 0;
 

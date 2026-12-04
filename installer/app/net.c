@@ -19,12 +19,12 @@
 
 #define USER_AGENT "ps3-installer/" GOWITHME_VERSION
 
-/* Сколько ждём сервер. Пока ждём, экран стоит, поэтому недолго: опрос
- * повторится сам через несколько секунд. */
+/* How long we wait for the server. While waiting the screen stands still, so not long: the poll
+  * repeats on its own in a few seconds. */
 #define TIMEOUT_SEC 8
 
-/* Ответ через Cloudflare — около 1,3 КБ, почти всё в нём заголовки; длиннее
- * буфера он обрезался бы молча. */
+/* A reply via Cloudflare is about 1.3 KB, mostly headers; anything longer than
+  * the buffer would be cut off silently. */
 #define REPLY_SIZE 4096
 
 #define ERROR_SOCKET   (-1)
@@ -59,7 +59,7 @@ int net_connected(void)
 	return opened && cellNetCtlGetState(&state) == 0 && state == CELL_NET_CTL_STATE_IPObtained;
 }
 
-/* Поиск без учёта регистра: заголовки HTTP пишут как угодно. */
+/* Case-insensitive search: HTTP headers are written any way. */
 static const char *find_ci(const char *hay, const char *end, const char *needle)
 {
 	size_t n = strlen(needle);
@@ -78,7 +78,7 @@ static const char *find_ci(const char *hay, const char *end, const char *needle)
 	return NULL;
 }
 
-/* Тело ответа частями (Transfer-Encoding: chunked) склеивается на месте. */
+/* The reply body in parts (Transfer-Encoding: chunked) is joined in place. */
 static void unchunk(char *body)
 {
 	char *in = body, *out = body;
@@ -98,7 +98,7 @@ static void unchunk(char *body)
 	*out = 0;
 }
 
-/* POST с телом JSON. HTTP-статус или ERROR_*; тело ответа — в *body. */
+/* POST with a JSON body. HTTP status or ERROR_*; the reply body goes to *body. */
 static int post(const settings_t *server, const char *path, const char *json,
                 char *reply, size_t size, const char **body)
 {
@@ -161,7 +161,7 @@ static int post(const settings_t *server, const char *path, const char *json,
 	return status;
 }
 
-/* Значение ключа верхнего уровня; ответы сервера плоские, этого хватает. */
+/* The value of a top-level key; server replies are flat, this is enough. */
 static const char *json_value(const char *json, const char *key)
 {
 	char pattern[48];

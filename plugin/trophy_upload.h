@@ -1,17 +1,17 @@
-/* Выгрузка трофеев: обход сетов профиля и отправка состояния каждого.
+/* Trophy upload: sweeping the profile's sets and sending the state of each.
  *
- * По документу шлётся полное состояние сета, а не разница — сервер сам
- * диффует с тем, что уже знает, и повторная отправка безопасна. Поэтому
- * никакого локального состояния «что именно отправлено» держать не нужно.
+ * By the document the full state of a set is sent, not a diff: the server
+ * diffs it against what it already knows, and resending is safe. So
+ * there is no need to keep any local state of "what exactly was sent".
  *
- * А вот состояние «этот файл уже разобран» держать стоит: без него каждый
- * проход открывал все TROPUSR.DAT профиля и шёл по всем блокам, чтобы
- * отправить ровно то же самое. Отметки живут в trophy_cache.h, и проход по
- * неизменившимся наборам стоит одного cellFsStat на набор.
+ * But the state "this file is already parsed" is worth keeping: without it every
+ * pass opened all of the profile's TROPUSR.DAT files and walked all the blocks in order to
+ * send exactly the same thing. The marks live in trophy_cache.h, and a pass over
+ * unchanged sets costs one cellFsStat per set.
  *
- * Файл читается только когда он выглядит устоявшимся: размер и время
- * изменения совпали в двух проверках подряд. TROPUSR.DAT пишется в момент
- * получения трофея, и прочитать его на середине записи — реальный риск.
+ * A file is read only when it looks settled: size and modification
+ * time matched in two checks in a row. TROPUSR.DAT is written at the moment
+ * a trophy is earned, and reading it mid-write is a real risk.
  */
 
 #ifndef GOWITHME_TROPHY_UPLOAD_H
@@ -29,17 +29,17 @@
 
 #define GOWITHME_PATH_TROPHIES "/ingest/v1/trophies"
 
-/* Тело на сотню трофеев — около четырёх килобайт, берём с запасом. */
+/* A body for a hundred trophies is about four kilobytes, we take a margin. */
 #define GOWITHME_TROPHY_BODY_MAX 8192
 
-/* Заголовок с таблицей записей. */
+/* Header with the record table. */
 #define GOWITHME_TROPHY_HEAD_MAX (GOWITHME_TROP_HEADER_SIZE + GOWITHME_TROP_MAX_RECORDS * GOWITHME_TROP_RECORD_SIZE)
 
 static char gowithme_trophy_body[GOWITHME_TROPHY_BODY_MAX];
 
-/* Сырые часы консоли в секундах — ровно те, в которых файловая система отдаёт
- * mtime. Поправку по серверу здесь применять нельзя: сравниваются время файла
- * и время консоли, и врут они одинаково. */
+/* The raw console clock in seconds: exactly the one in which the file system gives
+ * mtime. The server correction must not be applied here: the file time
+ * and the console time are compared, and they lie the same way. */
 static int64_t gowithme_fs_now_sec(void)
 {
 	return (int64_t)(gowithme_tick_raw() / GOWITHME_USEC_PER_SEC) -
@@ -59,8 +59,8 @@ static void gowithme_trophy_path(char *out, size_t out_size, const char *user_di
 	gowithme_lit(p, end, "/TROPUSR.DAT");
 }
 
-/* Файл считается устоявшимся, если размер и mtime не изменились между
- * двумя взглядами. Возвращает 1 и заполняет size/mtime. */
+/* A file counts as settled if size and mtime did not change between
+ * two looks. Returns 1 and fills size/mtime. */
 static int gowithme_trophy_stable(const char *path, uint64_t *size, int64_t *mtime)
 {
 	CellFsStat a, b;
@@ -77,13 +77,13 @@ static int gowithme_trophy_stable(const char *path, uint64_t *size, int64_t *mti
 	return 1;
 }
 
-/* Отправляет состояние одного сета. Возвращает HTTP-код, 0 — отправлять
- * было нечего (нет выбитых трофеев или файл не читается).
+/* Sends the state of one set. Returns the HTTP code, 0 if there was
+ * nothing to send (no earned trophies or the file cannot be read).
  *
- * Отметка ставится не только на удачную отправку, но и когда отправлять
- * оказалось нечего: файл в этом состоянии разобран, и до его изменения
- * открывать его снова незачем. А вот на ошибках открытия и чтения не
- * ставится — они преходящие, и набор надо будет перечитать. */
+ * The mark is set not only on a successful send but also when there turned out to be
+ * nothing to send: the file is parsed in this state, and until it changes
+ * there is no need to open it again. But on open and read errors it is not
+ * set: they are transient, and the set will need re-reading. */
 static int gowithme_upload_trophy_set(const gowithme_config_t *cfg, const char *account,
                                  int user, const char *user_dir,
                                  const char *set_id, const char *title)
@@ -107,8 +107,8 @@ static int gowithme_upload_trophy_set(const gowithme_config_t *cfg, const char *
 		return 0;
 	}
 
-	/* Разобрать не вышло — это свойство содержимого, а не случайность:
-	 * отмечаем, иначе битый файл будет перечитываться каждый цикл. */
+	/* Parsing failed: that is a property of the content, not chance:
+	 * we mark it, or a broken file would be re-read every cycle. */
 	if(!gowithme_trophy_find_block(head, (size_t)got, &blk))
 	{
 		cellFsClose(fd);
@@ -137,12 +137,12 @@ static int gowithme_upload_trophy_set(const gowithme_config_t *cfg, const char *
 
 		if(!gowithme_trophy_decode(entry, &id, &tick)) continue;
 
-		/* Время записано часами консоли, поэтому к нему применима та же
-		 * поправка, что и к нашим меткам. */
+		/* The time is recorded by the console clock, so the same correction
+		 * applies to it as to our stamps. */
 		gowithme_iso_from_tick(earned, (uint64_t)((int64_t)tick + gowithme_clock_offset));
 
-		/* Не влезаем в буфер — отправляем то, что собрали: сервер принимает
-		 * неполное состояние без вреда, а остальное уедет следующим проходом. */
+		/* Does not fit in the buffer: we send what we collected: the server accepts
+		 * an incomplete state without harm, and the rest goes on the next pass. */
 		if(len + 96 > sizeof(gowithme_trophy_body)) break;
 
 		len = gowithme_trophies_add(gowithme_trophy_body, sizeof(gowithme_trophy_body), len,
@@ -165,11 +165,11 @@ static int gowithme_upload_trophy_set(const gowithme_config_t *cfg, const char *
 
 	gowithme_status_trophies(code, set_id);
 
-	/* Те же коды, что и у очереди сессий (upload.h): 200 — принято, 400 и 413
-	 * повторять бессмысленно, тело не станет лучше. Разница в том, что здесь
-	 * «выбросить» означает отметить набор разобранным: иначе сет, который
-	 * сервер стабильно не принимает, перечитывался бы вечно.
-	 * Остальное (401, 429, 5xx, сеть) оставляем неотмеченным — уедет позже. */
+	/* The same codes as for the session queue (upload.h): 200 is accepted, retrying 400 and 413
+	 * is pointless, the body will not get better. The difference is that here
+	 * "drop" means marking the set as parsed: otherwise a set that
+	 * the server consistently does not accept would be re-read forever.
+	 * The rest (401, 429, 5xx, network) we leave unmarked, and it goes later. */
 	if(code == 200 || code == 400 || code == 413)
 		gowithme_trophy_cache_mark(&gowithme_trophy_cache, user, set_id, fsize, mtime,
 		                      gowithme_fs_now_sec());
@@ -177,38 +177,38 @@ static int gowithme_upload_trophy_set(const gowithme_config_t *cfg, const char *
 	return code;
 }
 
-/* С какого места продолжать обход. Курсор нужен не для темпа, а для
- * справедливости: набор, который не удалось отправить, остаётся неотмеченным,
- * и без курсора он выбирался бы снова и снова, а остальные не доходили бы
- * до сервера вовсе. */
+/* Where to continue the sweep from. The cursor is needed not for pace but for
+ * fairness: a set that failed to send stays unmarked,
+ * and without a cursor it would be picked again and again, while the others would never reach
+ * the server at all. */
 static uint32_t gowithme_trophy_scan_pos = 0;
 
-/* Пауза после неудачной отправки, в циклах опроса. Минута — как повторы
- * очереди сессий, они идут по тику heartbeat.
+/* Pause after a failed send, in poll cycles. A minute, like the retries of
+ * the session queue, which go by the heartbeat tick.
  *
- * Без неё частый опрос выходит боком: при лежащем сервере или неверном токене
- * набор остаётся неотмеченным, тут же выбирается снова, и плагин бьёт
- * запросом каждый цикл вместо прежнего раза в полчаса. */
+ * Without it frequent polling backfires: with the server down or a wrong token
+ * the set stays unmarked, is picked again right away, and the plugin hits the server with a
+ * request every cycle instead of the former once in half an hour. */
 #define GOWITHME_TROPHY_RETRY_POLLS 6
 
 static uint32_t gowithme_trophy_retry_wait = 0;
 
-/* Уведомления включаются только после первого полного круга.
+/* Notifications are enabled only after the first full round.
  *
- * Отметки trophy_cache живут в памяти, поэтому после каждой загрузки плагина
- * заново разбираются и отправляются все наборы — по одному за цикл. На четырёх
- * десятках сетов это попап каждые десять секунд минут на семь, причём ни один
- * из них не про свежий трофей. До конца первого круга молчим; дальше отправка
- * набора означает, что он изменился, то есть что-то выбито. */
+ * The trophy_cache marks live in memory, so after every plugin load
+ * all sets are parsed and sent again, one per cycle. With four
+ * dozen sets that is a popup every ten seconds for about seven minutes, and not one
+ * of them is about a fresh trophy. Until the end of the first round we stay silent; after that sending
+ * a set means it changed, that is, something was earned. */
 static int gowithme_trophy_swept = 0;
 
-/* Отказ показываем один раз за серию: неотмеченный набор пробуется снова
- * раз в минуту, и при протухшем токене попап шёл бы всю игровую сессию. */
+/* A failure is shown once per series: an unmarked set is tried again
+ * once a minute, and with an expired token the popup would go all game session. */
 static int gowithme_trophy_failed = 0;
 
-/* Обход с чистого листа — когда токен сменился на ходу (main.c). С новым
- * токеном сервер может видеть другое устройство, а отметки «набор отправлен»
- * относятся к прежнему. Уведомления снова молчат до конца первого круга. */
+/* A sweep from a clean slate, when the token changed on the fly (main.c). With a new
+ * token the server may see a different device, and the "set sent" marks
+ * belong to the previous one. Notifications are silent again until the end of the first round. */
 static void gowithme_trophy_restart(void)
 {
 	gowithme_trophy_cache.count = 0;
@@ -218,23 +218,23 @@ static void gowithme_trophy_restart(void)
 	gowithme_trophy_failed = 0;
 }
 
-/* Один проход по трофейному каталогу текущего профиля.
+/* One pass over the current profile's trophy directory.
  *
- * Каждый набор проверяется одним cellFsStat, и обрабатывается ровно один —
- * первый изменившийся начиная с курсора. Полный разбор четырёх десятков
- * наборов — это десятки секунд с проверками устойчивости файла и запросами;
- * делать его целиком в потоке опроса нельзя, иначе плагин на это время
- * перестанет замечать смену игры. Раньше по одному набору за цикл шёл сам
- * обход, из-за чего полный круг занимал минуты; теперь за цикл идёт круг
- * из stat, а дорогая часть по-прежнему одна.
+ * Each set is checked with one cellFsStat, and exactly one is processed:
+ * the first changed one starting from the cursor. A full parse of four dozen
+ * sets is tens of seconds with file-stability checks and requests;
+ * doing it all in the poll thread is not allowed, or for that time the plugin
+ * would stop noticing a game change. Before, the sweep itself went one set per cycle,
+ * so a full round took minutes; now a round of
+ * stats goes per cycle, and the expensive part is still one.
  *
- * Имя профиля берётся здесь же, из того самого каталога, откуда читаются
- * трофеи. Раньше оно приходило снимком, сделанным один раз при загрузке
- * плагина, — и после смены профиля плагин читал файлы одного человека,
- * а подписывал их именем другого. Сессии тем временем шли под правильным
- * именем, так что на сервере расходились игра и выбитая в ней платина.
+ * The profile name is taken here too, from the very directory the
+ * trophies are read from. It used to arrive as a snapshot taken once when the
+ * plugin loaded, and after a profile switch the plugin read one person's files
+ * and signed them with another's name. Meanwhile sessions went under the right
+ * name, so on the server a game and the platinum earned in it diverged.
  *
- * Возвращает 1, если какой-то набор обрабатывался.
+ * Returns 1 if some set was processed.
  */
 static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 {
@@ -258,11 +258,11 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 
 	gowithme_user_dir(user_dir, sizeof(user_dir), user);
 
-	/* Явное имя из конфига главнее — так же, как у сессий (см. account.h). */
+	/* An explicit name from the config wins, as with sessions (see account.h). */
 	if(cfg->account[0])
 		gowithme_copy_str(account, sizeof(account), cfg->account);
 	else if(!gowithme_read_localusername(user_dir, account, sizeof(account)))
-		return 0; /* чьи это трофеи — неизвестно, отправлять нельзя */
+		return 0; /* whose trophies these are is unknown: cannot send */
 
 	char *p = gowithme_lit(dir, dir + sizeof(dir), GOWITHME_HOME_DIR "/");
 	p = gowithme_lit(p, dir + sizeof(dir), user_dir);
@@ -276,7 +276,7 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 	{
 		CellFsStat st;
 
-		/* Каталоги сетов называются NPWR....... */
+		/* Set directories are named NPWR....... */
 		if(ent.d_name[0] != 'N' || ent.d_name[1] != 'P' ||
 		   ent.d_name[2] != 'W' || ent.d_name[3] != 'R') continue;
 
@@ -290,7 +290,7 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 		                         (uint64_t)st.st_size, (int64_t)st.st_mtime))
 			continue;
 
-		/* Первый изменившийся за курсором — он и нужен, дальше не смотрим. */
+		/* The first changed one after the cursor is the one we need, we do not look further. */
 		if(pos >= gowithme_trophy_scan_pos)
 		{
 			gowithme_copy_str(set_id, sizeof(set_id), ent.d_name);
@@ -299,7 +299,7 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 			break;
 		}
 
-		/* До курсора — запоминаем на случай, если за ним ничего нет. */
+		/* Before the cursor: remember in case there is nothing after it. */
 		if(!first_found)
 		{
 			gowithme_copy_str(first_id, sizeof(first_id), ent.d_name);
@@ -310,7 +310,7 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 
 	cellFsClosedir(fd);
 
-	/* Круг закончился, ничего нового за курсором — начинаем сначала. */
+	/* The round ended, nothing new after the cursor: start over. */
 	if(!found && first_found)
 	{
 		gowithme_copy_str(set_id, sizeof(set_id), first_id);
@@ -322,8 +322,8 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 	{
 		gowithme_trophy_scan_pos = 0;
 
-		/* Ничего не изменилось за целый круг — состояние устоялось,
-		 * дальше отправки можно показывать. */
+		/* Nothing changed over a whole round: the state has settled,
+		 * after this sends may be shown. */
 		gowithme_trophy_swept = 1;
 
 		return 0;
@@ -331,17 +331,17 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 
 	gowithme_trophy_scan_pos = chosen + 1;
 
-	/* Название игры не подставляем: соответствие набора игре нам неизвестно,
-	 * и подпись текущей игрой пометила бы чужие наборы неверно. Сервер
-	 * дообогащает данные через PSN по setId. */
+	/* We do not substitute the game title: the match of a set to a game is unknown to us,
+	 * and labeling with the current game would mark other sets wrongly. The server
+	 * enriches the data through PSN by setId. */
 	int code = gowithme_upload_trophy_set(cfg, account, user, user_dir, set_id, NULL);
 
-	/* 0 — отправлять было нечего, это не отказ. */
+	/* 0 means there was nothing to send, it is not a failure. */
 	if(code && code != 200) gowithme_trophy_retry_wait = GOWITHME_TROPHY_RETRY_POLLS;
 
-	/* Показываем удачу и первый отказ в серии; повторы молчат. Названий
-	 * трофеев в сообщении нет и быть не может: TROPUSR.DAT отдаёт числовые
-	 * id, а какой игре принадлежит набор, знает только сервер. */
+	/* We show success and the first failure in a series; repeats stay silent. There are no trophy
+	 * names in the message and cannot be: TROPUSR.DAT gives numeric
+	 * ids, and which game a set belongs to only the server knows. */
 	if(gowithme_trophy_swept && code && !(code != 200 && gowithme_trophy_failed))
 	{
 		char msg[GOWITHME_MSG_MAX];

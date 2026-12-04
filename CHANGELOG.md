@@ -1,363 +1,377 @@
-# Журнал изменений
+# Changelog
 
 ## 1.1.0
 
-**Установщик вместо FTP и токена.** Релиз — пакет `gowithme.club.pkg`: его
-ставят через Package Manager и открывают в разделе «Игра». Программа кладёт
-плагин в `/dev_hdd0/plugins`, запускает его без перезагрузки, показывает
-шестизначный код с QR-кодом и после привязки на
-[gowithme.club/ps3](https://gowithme.club/ps3) записывает ключ в конфиг и
-строку в `autoexec.bat`. Открытая снова, она показывает, работает ли плагин,
-даёт привязать консоль заново и удалить плагин: удаление убирает его файлы,
-данные и свою строку из `autoexec.bat`, чужие строки остаются. Обновление —
-новый пакет поверх старого.
+**An installer instead of FTP and a token.** The release is a package,
+`gowithme.club.pkg`: install it through Package Manager and open it from the
+"Game" section. The program puts the plugin in `/dev_hdd0/plugins`, starts it
+without a reboot, shows a six-digit code with a QR code, and once the console is
+linked at [gowithme.club/ps3](https://gowithme.club/ps3) writes the key to the
+config and a line to `autoexec.bat`. Opened again, it shows whether the plugin
+is running, lets you link the console anew and remove the plugin: removal
+deletes the plugin's files, its data and its own line in `autoexec.bat`, and
+leaves other lines alone. To update, install the new package over the old one.
 
-**Плагин называется gowithme.club.** Файл — `gowithme.club.sprx`, конфиг —
-`gowithme.club.cfg`, служебная папка — `/dev_hdd0/tmp/gowithme.club`, в
-уведомлениях — «gowithme.club» вместо «gwm-stats».
+**The plugin is called gowithme.club.** The file is `gowithme.club.sprx`, the
+config is `gowithme.club.cfg`, the working folder is `/dev_hdd0/tmp/gowithme.club`,
+and notifications say "gowithme.club" instead of "gwm-stats".
 
-**Обновление со старой версии переезжает само.** Установщик останавливает
-работающий `gwm.sprx` и удаляет его, переименовывает `gwm.cfg` с токеном,
-забирает неотправленную очередь и снимок открытой сессии из
-`/dev_hdd0/tmp/gwm` и меняет строку `gwm.sprx` в `autoexec.bat` на свою —
-выключенную оставляет выключенной. Перезагружать консоль не нужно. Плагин,
-загруженный руками рядом с работающим старым, ничего не трогает и показывает
-«gowithme.club не запущен / Удалите старый gwm.sprx…»: иначе каждая сессия
-ушла бы на сервер дважды.
+**Updating from an old version migrates by itself.** The installer stops the
+running `gwm.sprx` and deletes it, renames `gwm.cfg` with the token, picks up the
+unsent queue and the open-session snapshot from `/dev_hdd0/tmp/gwm`, and
+replaces the `gwm.sprx` line in `autoexec.bat` with its own, leaving a disabled
+line disabled. No console reboot is needed. A plugin loaded by hand next to a
+running old one does nothing and shows "gowithme.club isn't running / Delete
+the old gwm.sprx…": otherwise every session would reach the server twice.
 
-**Сайт видит, что стоит на консоли.** Heartbeat несёт прошивку и пейлоад —
-в настройках у PS3 появляются скобки «(4.92, PS3HEN 3.5.0)», как у Switch и PS5.
-Читается так же, как в vsh_menu из webMAN MOD (`plugin/system.h`).
+**The site sees what is installed on the console.** The heartbeat carries the
+firmware and the payload: in PS3 settings, parentheses appear such as "(4.92,
+PS3HEN 3.5.0)", as for Switch and PS5. It is read the same way as in vsh_menu
+from webMAN MOD (`plugin/system.h`).
 
-**Консоль узнаётся при повторном подключении.** Heartbeat несёт анонимный
-идентификатор консоли — хеш её PSID, как у трекеров PS5 и Switch: при новой
-привязке сайт возвращает консоли прежнее устройство с историей, а не заводит
-второе. Сам PSID консоль не покидает, IDPS плагин не читает
-(`plugin/console_id.h`).
+**The console is recognized when it reconnects.** The heartbeat carries an
+anonymous console identifier, a hash of its PSID, as in the PS5 and Switch
+trackers: on a new link the site gives the console its previous device with its
+history back instead of creating a second one. The PSID itself never leaves the
+console, and the plugin does not read the IDPS (`plugin/console_id.h`).
 
-**Привязка подхватывается за десять секунд.** Плагин перечитывает
-`gowithme.club.cfg` каждым циклом опроса, а не раз в пять минут, и замечает
-не только появившийся ключ, но и заменённый: после привязки и повторной
-привязки перезагружать консоль не нужно.
+**A link is picked up within ten seconds.** The plugin rereads
+`gowithme.club.cfg` on every poll cycle instead of once every five minutes, and
+notices not only a key that appeared but a replaced one: after linking and
+relinking, no console reboot is needed.
 
-**Уведомления человеческим языком и по-русски.** На консоли с русским языком
-системы плагин говорит по-русски, на остальных — по-английски, теми же
-словами, что трекеры PS5 и Switch: «gowithme.club запущен / 1.1.0 · профиль»,
-«Demon's Souls / Записано 47 мин». Строки короткие, чтобы тост не переносил
-их сам. При загрузке — одно уведомление: «hb: 200» и «clock offset sec» больше
-не показываются, а если первый запрос к серверу не прошёл, плагин называет
-причину: «gowithme.club не подключён / Токен не принят (401)».
+**Notifications in plain language, in Russian.** On a console whose system
+language is Russian the plugin speaks Russian, on others English, in the same
+words as the PS5 and Switch trackers: "gowithme.club started / 1.1.0 · profile",
+"Demon's Souls / 47 min recorded". Lines are short so the toast does not wrap
+them itself. On load there is a single notification: "hb: 200" and "clock offset
+sec" are no longer shown, and if the first request to the server failed, the
+plugin names the reason: "gowithme.club not connected / Token rejected (401)".
 
-**Итог за игру в уведомлении о сессии.** После записи сессии плагин
-показывает, сколько вы наиграли в эту игру всего: «Demon's Souls / Записано
-47 мин / Всего 12 ч» — как трекеры PS5 и Switch. Число приходит в ответе
-сервера на отправку сессии. По тому же ответу плагин видит, взял ли сервер
-сессию: о магазине homebrew, который игрой не считается, уведомления нет.
+**A per-game total in the session notification.** After a session is recorded,
+the plugin shows how much you have played that game in total: "Demon's Souls /
+47 min recorded / 12 h total", as in the PS5 and Switch trackers. The number comes in the server's reply to the
+session upload. From the same reply the plugin sees whether the server accepted
+the session: for a homebrew store, which does not count as a game, there is no
+notification.
 
-**Трофеи на консоли с отставшими часами.** Набор, чей файл датирован позже
-часов консоли (сброс часов при севшей батарейке), считался «только что
-записанным» всегда и уезжал на сервер заново каждые десять секунд, а
-уведомления о трофеях не включались. Теперь такой набор отмечается, как любой
-другой.
+**Trophies on a console with a lagging clock.** A set whose file was dated later
+than the console clock (a clock reset after the battery died) was always treated
+as "just recorded" and went to the server again every ten seconds, and trophy
+notifications never turned on. Now such a set is marked like any other.
 
-**Очередь сессий надёжнее.**
-- Строка, оборванная выключением, больше не тянет за собой остальные: раньше
-  сервер отвергал из-за неё весь батч, и тот выбрасывался целиком.
-- Если остаток очереди не удалось переписать (диск полон), очередь остаётся
-  как была; раньше её место занимал обрезанный файл.
-- Выключение ровно между удалением очереди и переименованием временного файла
-  больше не теряет её.
-- Сессия, посреди которой часы консоли переставили назад, уходит по последнему
-  снимку, а не теряется с отрицательной длительностью.
+**A more reliable session queue.**
+- A line cut off by a shutdown no longer drags the others down with it: before,
+  the server rejected the whole batch because of it, and the batch was thrown
+  away entirely.
+- If the rest of the queue could not be rewritten (disk full), the queue stays as
+  it was; before, a truncated file took its place.
+- A shutdown exactly between deleting the queue and renaming the temporary file
+  no longer loses it.
+- A session during which the console clock was set back is sent using the last
+  snapshot instead of being lost with a negative duration.
 
-**В `status.txt` коды ошибок со знаком.** «Нет связи» записывалось как
-18446744073709551613 вместо -3.
+**Error codes in `status.txt` are signed.** "No connection" was written as
+18446744073709551613 instead of -3.
 
-**Список отправляемых данных в README приведён в соответствие с кодом.**
+**The list of data sent, in the README, now matches the code.**
 
 ## 1.0.1
 
-**Приложение называется gowithme.club.** В XMB и на экране состояния вместо
-«GWM Stats» — «gowithme.club», значок — знак сайта вместо пурпурного «GWM».
-Title ID и пути на консоли прежние: обновление встаёт поверх старой версии.
+**The app is called gowithme.club.** In the XMB and on the status screen it is
+"gowithme.club" instead of "GWM Stats", and the icon is the site's mark instead
+of the magenta "GWM". The title ID and the paths on the console are unchanged:
+the update installs over the old version.
 
 ## 1.0.0
 
-Первый публичный релиз в [gowithme-club/ps3-playtime-tracker](https://github.com/gowithme-club/ps3-playtime-tracker).
+First public release in [gowithme-club/ps3-playtime-tracker](https://github.com/gowithme-club/ps3-playtime-tracker).
 
-**Выключение посреди игры больше не теряет сессию.** Сессия уходила в очередь
-только при выходе в XMB, а консоль, выключенную прямо из игры, плагин в XMB
-не застаёт — вечер оставался на сервере трофеями без наигранного времени.
+**Shutting down in the middle of a game no longer loses the session.** A session
+went to the queue only on exit to the XMB, and a console switched off straight
+from a game never reaches the XMB with the plugin running: the evening stayed on
+the server as trophies without play time.
 
-Теперь каждым циклом опроса открытая сессия пишется в
-`/dev_hdd0/tmp/gwm/open.jsonl` готовой строкой очереди; при следующей
-загрузке найденный снимок уходит в очередь с концом на последнем цикле.
-Потеря — не больше десяти секунд. Снимок пишется исправленным временем,
-чтобы пережить и сброс часов при отключении питания. Разбор — в
-`docs/DEVELOPMENT.ru.md`, «Выключение посреди игры».
+Now, on every poll cycle, the open session is written to
+`/dev_hdd0/tmp/gwm/open.jsonl` as a ready queue line; on the next load the
+snapshot found there goes to the queue with its end at the last cycle. The loss
+is at most ten seconds. The snapshot is written with corrected time, to survive
+a clock reset on power loss as well. Details are in `docs/DEVELOPMENT.md`,
+"Shutdown in the middle of a game".
 
-Сдвиг меток времени переехал в `isotime.h` (`gwm_times_shift`): им теперь
-пользуются и отправка очереди, и восстановление снимка, а хостовый тест
-офлайнового времени проверяет саму функцию, а не её копию. Новый тест
-`tests/checkpoint_test.c` — разбор снимка, в том числе оборванного, и время
-между запусками туда и обратно.
+The shifting of timestamps moved to `isotime.h` (`gwm_times_shift`): both queue
+sending and snapshot recovery now use it, and the host test of offline time
+checks the function itself, not a copy of it. A new test,
+`tests/checkpoint_test.c`, covers parsing a snapshot, including a truncated one,
+and the time between launches round trip.
 
 ## 0.10.27
 
-**Представляется сервером короче.** `X-Client-Version` теперь голая версия
-(`0.10.27`), а не `gwm-stats-ps3/0.10.27`: сервер показывает её на /health
-в одной строке с устройством, которое уже называет платформу, и получалось
-«PS3 · gwm-stats-ps3/…». Имя клиента переехало в `User-Agent`, которого
-раньше не было вовсе: `ps3-plugin/0.10.27` — в той же форме, что
-`switch-plugin/<версия>` у Switch-модуля. Для сервера заголовки
-необязательны и меняют только надпись на /health.
+**It introduces itself to the server more briefly.** `X-Client-Version` is now
+the bare version (`0.10.27`) instead of `gwm-stats-ps3/0.10.27`: the server
+shows it on /health on one line with the device, which already names the
+platform, and the result was "PS3 · gwm-stats-ps3/…". The client name moved to
+`User-Agent`, which did not exist before: `ps3-plugin/0.10.27`, in the same form
+as `switch-plugin/<version>` for the Switch module. The server treats both
+headers as optional, and they only change the label on /health.
 
 ## 0.10.26
 
-**Плагин сам прописывается в автозагрузку.** Строка в `/dev_hdd0/autoexec.bat`
-была единственным пунктом установки, где человеку приходилось править
-системный файл руками — с виндовыми переводами строк и оглядкой на чужие
-плагины, которые там уже живут. Плагин работает внутри vsh и до этого файла
-дотягивается сам (`plugin/autostart.h`).
+**The plugin adds itself to autostart.** The line in `/dev_hdd0/autoexec.bat`
+was the only installation step where a person had to edit a system file by
+hand, with Windows line endings and an eye on other plugins already living
+there. The plugin runs inside vsh and reaches that file itself
+(`plugin/autostart.h`).
 
-Прописывается **после первого ответа `200` от сервера** — в какой бы момент
-он ни случился: к этому моменту доказано, что плагин поднялся, токен верный
-и сеть есть. Раньше этого — значило бы поднимать при каждой загрузке консоли
-модуль, о котором ничего не известно. Не только на старте: сеть на консоли
-может подняться позже плагина, а токен — появиться в конфиге уже после
-загрузки, и единственная попытка на старте тогда не состоялась бы вовсе.
-Попытка одна на запуск — после ответа сервера файл под нами не меняется.
+It is added **after the first `200` reply from the server**, whenever that
+happens: by then it is proven that the plugin came up, the token is right and
+the network is there. Earlier than that would mean loading, on every console
+boot, a module nothing is known about. Not only at startup: the console network
+may come up later than the plugin, and the token may appear in the config after
+loading, and then the single attempt at startup would never happen at all. There
+is one attempt per launch: after the server's reply the file does not change
+under us.
 
-Чужое не трогается: своя строка дописывается в конец, а не вместо. Второй раз
-не дописывается, сколько бы раз плагин ни перезапускался; закомментированную
-руками строку считает своей и не воскрешает. Файл, не поместившийся в буфер
-(2 КБ), не переписывается вовсе — лучше не прописаться, чем обрезать чужую
-автозагрузку по границе буфера. Если в файле ещё нет `wait xmb`, пишется
-полный блок с ожиданием: ранняя загрузка плагина роняет консоль.
+Other people's lines are left alone: the plugin's own line is appended at the
+end, not in place of anything. It is not appended a second time, however many
+times the plugin restarts; a line commented out by hand is counted as its own
+and not revived. A file that did not fit in the buffer (2 KB) is not rewritten at
+all: better not to register than to cut off someone else's autostart at the
+buffer boundary. If the file does not yet contain `wait xmb`, a full block with
+the wait is written: loading the plugin early crashes the console.
 
-Запись — через временный файл с переименованием, как в `queue.h`. Если
-переименование не прошло, а старого файла уже нет, новое содержимое (в нём
-и чужие строки целиком) пишется на место напрямую: остаться без
-`autoexec.bat` человек из-за нас не должен.
+The write goes through a temporary file with a rename, as in `queue.h`. If the
+rename failed and the old file is already gone, the new contents (including
+other people's lines in full) are written in its place directly: we must not
+leave a person without `autoexec.bat`.
 
-Отключается `autostart = false` в `gwm.cfg`. Он же нужен при откате: если
-плагин однажды уронил XMB и строку убрали руками, без этого ключа следующая
-ручная загрузка впишет её обратно.
+Disabled with `autostart = false` in `gwm.cfg`. It is also needed for rollback:
+if the plugin once crashed the XMB and the line was removed by hand, without
+this key the next manual load would write it back.
 
-Сборка нового содержимого отделена от файловых операций и накрыта хостовым
-тестом (`tests/autostart_test.c`). Инструкции потеряли шаг с правкой
-системного файла.
+Building the new contents is separated from the file operations and covered by a
+host test (`tests/autostart_test.c`). The instructions lost the step of editing
+the system file.
 
-0.10.24 и 0.10.25 — та же работа в промежуточном виде (без прямой записи
-после неудачного переименования и с единственной попыткой прописаться
-на старте).
+0.10.24 and 0.10.25 are the same work in an intermediate form (without the
+direct write after a failed rename, and with a single attempt to register at
+startup).
 
 ## 0.10.23
 
-**Уведомления можно выключить: `popups = false` в `gwm.cfg`.** Плагин при
-этом продолжает считать и отправлять — молча. По умолчанию включены: человек,
-только что поставивший плагин, должен увидеть, что тот жив, не заглядывая
-в `status.txt`.
+**Notifications can be turned off: `popups = false` in `gwm.cfg`.** The plugin
+keeps counting and sending, silently. They are on by default: someone who has
+just installed the plugin should see that it is alive without opening
+`status.txt`.
 
-Непонятное значение ключа оставляет прежнее: опечатка вроде `fasle` не должна
-молча выключать то, чего никто не просил выключать. Принимаются `true/false`,
-`yes/no`, `on/off`, `1/0` в любом регистре.
+An unrecognized value leaves the previous setting: a typo like `fasle` must not
+silently turn off something nobody asked to turn off. `true/false`, `yes/no`,
+`on/off`, `1/0` are accepted in any case.
 
-Заодно разбор конфига отделён от чтения файла и накрыт хостовым тестом
-(`tests/config_test.c`) — по образцу `http.h`. До этого `gwm.cfg` не проверялся
-ничем, хотя правит его человек в блокноте, а ошибку видно только на консоли.
+Config parsing was also separated from reading the file and covered by a host
+test (`tests/config_test.c`), modeled on `http.h`. Before that, `gwm.cfg` was
+checked by nothing, although a person edits it in Notepad and an error shows
+only on the console.
 
 ## 0.10.22
 
-**Плагин теперь `gwm.sprx`, а не `gwm_stats.sprx`.** Рядом с ним лежит
-`gwm.cfg`, и разные имена читались как файлы из разных проектов. Сборка
-кладёт `dist/gwm-<версия>.sprx`. Имя модуля внутри `SYS_MODULE_INFO`
-не тронуто: его видит vsh, а не человек.
+**The plugin is now `gwm.sprx`, not `gwm_stats.sprx`.** `gwm.cfg` sits next to
+it, and the different names read as files from different projects. The build
+puts `dist/gwm-<version>.sprx`. The module name inside `SYS_MODULE_INFO` is
+untouched: vsh sees it, not a person.
 
-Код не менялся — версия поднята, чтобы имя артефакта и его содержимое
-не расходились.
+The code did not change; the version was raised so the artifact's name and its
+contents do not diverge.
 
-Документы разобраны по назначению: `docs/INSTALL.md` — только установка,
-все разборы «что делать, если» переехали в `docs/TROUBLESHOOTING.md`
-(включая расшифровку кодов из уведомлений), экран состояния — в
-`docs/status-app.md` и из инструкции убран совсем, пока не запускается.
+Documents were sorted by purpose: `docs/INSTALL.md` is installation only, all the
+"what to do if" guides moved to `docs/TROUBLESHOOTING.md` (including the
+decoding of the codes from notifications), and the status screen went to
+`docs/status-app.md` and was removed from the instructions entirely until it
+launches.
 
 ## 0.10.21
 
-**Плагин рассказывает, чем кончилась сессия.** До этого он говорил только на
-загрузке, а дальше молчал: закрылась сессия или нет, уехала ли она на сервер,
-доехали ли трофеи — было видно лишь в `status.txt` или в логах сервера,
-которых у человека с консолью может и не быть.
+**The plugin says how a session ended.** Until now it spoke only on load and
+then stayed silent: whether a session closed, whether it reached the server,
+whether the trophies arrived was visible only in `status.txt` or in the server
+logs, which a person with a console may not have.
 
-Теперь при выходе из игры всплывает тост с названием, длительностью и судьбой
-записи — момент удачный, человек уже в XMB. Сообщения двухстрочные:
-`vshtask_notify` принимает `\n` и растягивает коробку под содержимое, как
-у webMAN на загрузке. Раскладка и полный список того, что показывается, —
-в разделе README «Что плагин говорит в XMB».
+Now on leaving a game a toast shows the title, the duration and the fate of the
+record: a good moment, the person is already in the XMB. Messages are two-line:
+`vshtask_notify` accepts `\n` and stretches the box to fit, as webMAN does on
+load. The layout and the full list of what is shown are in the README section
+"What the plugin says in the XMB".
 
-Три вещи, из-за которых это не сводится к одному вызову `show_msg`:
+Three things mean this is more than a single `show_msg` call:
 
-- закрытую сессию **раньше было негде взять**: закрытие затирает её целиком,
-  а сообщение собирается в цикле опроса. `session.h` оставляет снимок
-  последней закрытой;
-- возвращаемое значение `gwm_session_update()` истинно и **на старте игры** —
-  показывать по нему значило бы поздравлять с запуском;
-- «sent» пишется, только если очередь после отправки пуста: батч ограничен
-  четырьмя килобайтами, и при накопленном офлайне только что закрытая сессия
-  могла в него не попасть, а `200` тогда про чужие записи.
+- a closed session **had nowhere to be read from** before: closing wipes it
+  entirely, and the message is built in the poll loop. `session.h` keeps a
+  snapshot of the last closed one;
+- the return value of `gwm_session_update()` is true **at the start of a game**
+  too: showing something on it would congratulate the player on launching;
+- "sent" is written only if the queue is empty after sending: a batch is limited
+  to four kilobytes, and with accumulated offline data the session that just
+  closed might not have made it into the batch, and `200` would then be about
+  other records.
 
-**Трофеи сообщают факт отправки, а не факт трофея.** Попап о самом трофее
-показывает XMB, дублировать его незачем, да и нечем: в `TROPUSR.DAT` нет имён,
-только числовые id. Уведомления включаются после первого холостого круга —
-иначе перезагрузка консоли давала бы попап каждые десять секунд минут на семь,
-пока переотправляются все наборы, — и отказ показывается один раз за серию,
-а не каждую минуту повтора.
+**Trophies report the fact of sending, not the fact of a trophy.** The popup
+about the trophy itself is shown by the XMB, and duplicating it is pointless and
+impossible: `TROPUSR.DAT` has no names, only numeric ids. Notifications turn on
+after the first idle round, otherwise a console reboot would produce a popup
+every ten seconds for about seven minutes while all the sets are resent, and a
+failure is shown once per series, not every minute of retries.
 
-**Коды ответа стали словами.** `bad token (401)`, `no connect (-3)`,
-`server error (503)` — слово человеку, число для issue. Разница между
-«queued» и «dropped» настоящая: `400` и `413` очищают очередь, и данных
-после них нет нигде.
+**Response codes became words.** `bad token (401)`, `no connect (-3)`,
+`server error (503)`: a word for the person, the number for an issue. The
+difference between "queued" and "dropped" is real: `400` and `413` clear the
+queue, and the data exists nowhere after them.
 
-Тексты вынесены в `plugin/msg.h` и покрыты `tests/msg_test.c` — формат читает
-человек у телевизора, а проверка его на консоли стоит перезагрузки.
+The texts moved to `plugin/msg.h` and are covered by `tests/msg_test.c`: a
+person reads the format in front of the TV, and checking it on the console costs
+a reboot.
 
-Заодно задержка старта уменьшена с двадцати секунд до десяти: плагин грузится
-из `autoexec.bat` уже после `wait xmb`, ждать вдвое дольше незачем.
+Also, the startup delay was reduced from twenty seconds to ten: the plugin loads
+from `autoexec.bat` after `wait xmb`, so waiting twice as long is pointless.
 
-**Уведомление о сессии показывается следующим циклом, а не сразу.** Показ
-в момент закрытия сессии проигрывает гонку с чёрной заставкой перехода
-игра→XMB, и тост пропадает незамеченным. Приём подсмотрен у PS3PlaytimeTracker,
-где та же гонка описана в комментарии к `notify_pending`.
+**The session notification is shown on the next cycle, not immediately.**
+Showing it at the moment the session closes loses the race with the black
+game-to-XMB transition screen, and the toast vanishes unnoticed. The technique
+is borrowed from PS3PlaytimeTracker, where the same race is described in a
+comment on `notify_pending`.
 
-Поведение самого тоста: `\n` переносит строку, коробка сама ломает текст
-на 28 символах и не обрезает его как минимум до ста.
+Toast behavior: `\n` breaks a line, the box wraps the text itself at 28
+characters and does not truncate it at least up to a hundred.
 
-0.10.16 — 0.10.20 — промежуточные сборки этой же работы.
+0.10.16 – 0.10.20 are intermediate builds of the same work.
 
-## 0.10.8 — 0.10.15
+## 0.10.8 – 0.10.15
 
-**Диагностические сборки приложения.** Экран состояния по-прежнему
-не запускается: чёрный экран и возврат в XMB, причина не найдена.
+**Diagnostic builds of the app.** The status screen still does not launch: a
+black screen and a return to the XMB, cause not found.
 
-Появились цели `make -C app probe`, `hello` и `udp`: пробники проходят тот же
-путь упаковки и подписи, что и приложение, иначе проверяли бы не то.
+The `make -C app` targets `probe`, `hello` and `udp` appeared: the probes go
+through the same packaging and signing path as the app, otherwise the wrong
+thing would be checked.
 
 ## 0.10.7
 
-**В статусе стоял тот, кто вошёл первым.** Поле `account` приходило в
-`gwm_status_write()` снимком, сделанным один раз при загрузке плагина, и смену
-профиля не замечало: статус показывал первого вошедшего, а трофеи в это же
-время уезжали из каталогов текущего профиля — обход-то идёт по текущему
-профилю и перечитывает имя сам. Ровно то поле, по которому такое расхождение
-и ловят, врало.
+**The status showed whoever signed in first.** The `account` field came into
+`gwm_status_write()` as a snapshot taken once when the plugin loaded, and missed
+a profile switch: the status showed the first user, while trophies at the same
+time went out from the current profile's directories, since the walk goes over
+the current profile and rereads the name itself. Exactly the field used to catch
+such a mismatch was lying.
 
-Теперь имя определяется в самом `gwm_status_write()`, каждым циклом, по тому же
-правилу, что у сессий и трофеев: явное имя из `gwm.cfg` главнее, иначе текущий
-профиль через vsh. Снимок при загрузке остался только в уведомлении XMB, где он
-и уместен.
+Now the name is determined inside `gwm_status_write()` itself, every cycle, by
+the same rule as for sessions and trophies: an explicit name from `gwm.cfg`
+takes precedence, otherwise the current profile through vsh. The snapshot at
+load remains only in the XMB notification, where it belongs.
 
-Прочерк вместо имени теперь тоже показание: текущего профиля нет — консоль на
-экране выбора пользователя, и обход трофеев в это время простаивает
-(`gwm_current_user_number()` возвращает 0). Раньше это состояние выглядело как
-имя первого вошедшего и наводило на мысль, что плагин смотрит не туда.
+A dash instead of a name is now a reading too: there is no current profile, the
+console is on the user selection screen, and the trophy walk idles meanwhile
+(`gwm_current_user_number()` returns 0). Before, this state looked like the name
+of the first user and suggested the plugin was looking in the wrong place.
 
 ## 0.10.6
 
-**Иконка налезала на подпись.** Полотно `ICON0.PNG` осталось прежним, 320×176,
-но рисунок теперь — квадрат 176×176 по центру, а поля прозрачные. XMB кладёт
-название на фиксированном отступе, и знак, залитый во всю ширину полотна,
-уезжал под текст. У PKGi, который лежит в той же колонке «Сеть», непрозрачный
-квадрат 174×174 по центру и прозрачные края — здесь то же самое.
+**The icon overlapped the label.** The `ICON0.PNG` canvas stayed 320×176, but
+the artwork is now a 176×176 square in the center with transparent margins. The
+XMB puts the title at a fixed offset, and a mark filled across the whole canvas
+width slid under the text. PKGi, which sits in the same "Network" column, has an
+opaque 174×174 square in the center and transparent edges: this is the same.
 
 ## 0.10.5
 
-**Пакет приложения собирался со старым EBOOT.**
-Правило `pkg` подписывало `build/gwm_stats_app.elf` — файл, которого само
-не создавало. Он остался с самой первой сборки (её `%.self` успел сделать
-`strip` и `sprxlinker` и упал уже на CEX-подписи), и с тех пор не менялся.
+**The app package was built with an old EBOOT.**
+The `pkg` rule signed `build/gwm_stats_app.elf`, a file it did not create
+itself. It remained from the very first build (whose `%.self` managed `strip` and
+`sprxlinker` and failed on the CEX signature) and had not changed since.
 
-Теперь правило само делает оба шага из штатного `%.self` — `strip`
-и `sprxlinker` — и подписывает результат.
+Now the rule itself performs both steps of the standard `%.self`, `strip` and
+`sprxlinker`, and signs the result.
 
-Заодно вылезла ловушка make: простую команду без метасимволов он запускает
-мимо shell и ищет в том `PATH`, с которым запустился сам, а не в том, что
-Makefile экспортировал рецептам. Живой тулчейн при этом даёт
-«make: ppu-strip: No such file or directory». Инструменты пакета прописаны
-абсолютными путями.
+A make trap also surfaced: a simple command without shell metacharacters is run
+by make without a shell and looked up in the `PATH` make itself started with, not
+the one the Makefile exported to recipes. With a working toolchain this gives
+"make: ppu-strip: No such file or directory". The package tools are specified by
+absolute paths.
 
 ## 0.10.4
 
-**Приложение не поднималось: чёрный экран на 5–10 секунд и возврат в XMB.**
-Снаружи о нём известно только это — ни stdout, ни отладчика на консоли нет.
-Поэтому в него добавлен журнал `/dev_hdd0/tmp/gwm/app.log`: отметка после
-каждого шага инициализации (NoRSX, Background, Object, Font), после первого
-фона, первого `Printf` и первого `Flip`, дальше каждый десятый кадр и причина
-выхода из цикла. Файл открывается и закрывается на каждой строке — упавший
-процесс ничего не дописывает, и последняя строка показывает, докуда дошли.
+**The app did not come up: a black screen for 5–10 seconds and a return to the
+XMB.** That is all that is known from outside: there is no stdout and no
+debugger on the console. So a log was added to it, `/dev_hdd0/tmp/gwm/app.log`:
+a mark after each initialization step (NoRSX, Background, Object, Font), after
+the first background, the first `Printf` and the first `Flip`, then every tenth
+frame, and the reason for leaving the loop. The file is opened and closed on
+every line: a crashed process writes nothing more, and the last line shows how
+far it got.
 
-Там же зелёный прямоугольник, который рисуется без единого глифа: если он
-на экране есть, а текста нет, виноват шрифт, а не вывод вообще.
+There is also a green rectangle drawn without a single glyph: if it is on screen
+and the text is not, the font is to blame, not output as a whole.
 
-**Иконка и подпись — фирменные.** `ICON0.PNG` собран из знака сервиса
-(маджента `#FF3AEB`, белый «GWM»
-с подчёркиванием), исходник лежит в `app/icon0.svg`, рецепт пересборки —
-в `app/Makefile`. Подпись под иконкой теперь `GWM Stats <версия>`.
+**The icon and label are branded.** `ICON0.PNG` is built from the service mark
+(magenta `#FF3AEB`, a white "GWM" with an underline); the source is in
+`app/icon0.svg` and the rebuild recipe is in `app/Makefile`. The label under the
+icon is now `GWM Stats <version>`.
 
-Сборка приложения чинится заодно: `make -C app` без `PS3DEV` в окружении
-падал на «NoRSX.h: No such file or directory», а без тулчейна в `PATH` —
-на «ppu-g++: No such file or directory». Оба пути теперь Makefile
-подставляет сам, как уже делал с `PSL1GHT`.
+The app build is fixed as well: `make -C app` without `PS3DEV` in the
+environment failed on "NoRSX.h: No such file or directory", and without the
+toolchain in `PATH` on "ppu-g++: No such file or directory". The Makefile now
+supplies both paths itself, as it already did with `PSL1GHT`.
 
 ## 0.10.3
 
-**Экран состояния переехал из «Игр» в «Программы»** — и версия теперь видна
-до установки.
+**The status screen moved from "Games" to "Programs"**, and the version is now
+visible before installation.
 
-Пакет собирается как `gwm_stats_app-<версия>.pkg`, а под иконкой в XMB стоит
-`gwm-stats <версия>`: установка пакета — два клика вслепую, и после них надо
-уметь сказать, что именно сейчас стоит на консоли. Версия берётся из
-`plugin/version.h`, то есть одна на плагин и приложение.
+The package is built as `gwm_stats_app-<version>.pkg`, and under the icon in the
+XMB it says `gwm-stats <version>`: installing a package is two blind clicks, and
+afterwards you need to be able to say what exactly is on the console now. The
+version comes from `plugin/version.h`, so it is shared by the plugin and the
+app.
 
-`CATEGORY` в `PARAM.SFO` — `CB` вместо `HG` (свой шаблон `app/sfo.xml`).
-На консолях с folder-XMB папка «PlayStation®3» собирается запросом «все `HG`
-минус чёрный список Title ID», а папки «Программ» — белыми списками; `HG`
-поэтому проваливается к играм. С `CB` приложение туда просто не отбирается,
-а в белые списки проходит — так живёт PKGi.
+`CATEGORY` in `PARAM.SFO` is `CB` instead of `HG` (its own template,
+`app/sfo.xml`). On consoles with the folder XMB, the "PlayStation®3" folder is
+assembled by the query "all `HG` minus a Title ID blacklist", while the
+"Programs" folders are whitelists; `HG` therefore falls through to games. With
+`CB` the app is simply not selected there, but passes the whitelists, which is
+how PKGi lives.
 
-Заодно записано в [status-app.md](docs/status-app.md): **добавлять исключения
-в `/dev_hdd0/hen/gps3.xml` нельзя**. Одно
-лишнее условие в этом запросе (22-е к существующему 21) вешает консоль намертво
-при открытии папки «PlayStation®3» — не отвечают ни XMB, ни webMAN, ни FTP,
-спасает только кнопка питания. Списки в `ghb.xml` длиной в сотни условий при
-этом работают нормально, так что дело не в длине, а в этом конкретном запросе.
-Ещё одно наблюдение оттуда же: XMB держит разобранный список в памяти
-с момента загрузки, поэтому откат файла не помогает до перезагрузки.
+Also recorded then: **do not add exceptions to
+`/dev_hdd0/hen/gps3.xml`**. One extra condition in that query (the 22nd to the
+existing 21) hangs the console dead when the "PlayStation®3" folder is opened:
+neither the XMB, nor webMAN, nor FTP responds, and only the power button helps.
+Lists in `ghb.xml` hundreds of conditions long work fine, so it is not about
+length but about this particular query. One more observation from the same
+place: the XMB keeps the parsed list in memory from boot, so rolling back the
+file does not help until a reboot.
 
 ## 0.10.2
 
-Плагин перестал считать игрой собственный экран состояния. Детект видит любой
-homebrew как игру, и человек, открывший статус, чтобы проверить, работает ли
-плагин, получил бы на сервере сессию с игрой «gwm-stats» — тем длиннее, чем
-дольше он в неё смотрит. `GWM_OWN_TITLE_ID` в `game.h` обязан совпадать
-с `APPID` из `app/Makefile`.
+The plugin stopped counting its own status screen as a game. Detection sees any
+homebrew as a game, and a person who opened the status to check whether the
+plugin works would get a session on the server with the game "gwm-stats", the
+longer the longer they look at it. `GWM_OWN_TITLE_ID` in `game.h` must match
+`APPID` from `app/Makefile`.
 
 ## 0.10.1
 
-`started` в файле статуса оказывался **позже** `updated`: время старта в
-будущем относительно последней записи.
+`started` in the status file turned out **later** than `updated`: a start time in
+the future relative to the last record.
 
-Метка ставилась до первого запроса — то есть до того, как выучена поправка
-часов, — и оставалась сырой навсегда, тогда как всё остальное писалось с
-поправкой. На консоли, спешащей на минуту, разрыв был ровно в эту минуту.
-Лечится тем же приёмом, что уже применён к сессиям: хранить сырой тик,
-поправку добавлять при выводе.
+The timestamp was set before the first request, that is, before the clock
+correction was learned, and stayed raw forever, while everything else was
+written with the correction. On a console running a minute fast, the gap was
+exactly that minute. Fixed with the same technique already applied to sessions:
+store the raw tick and add the correction on output.
 
 ## 0.10.0
 
-**У плагина появились следы на консоли.** До сих пор их не было вообще: ни
-логов, ни окна, ни способа спросить «ты работаешь?».
+**The plugin now leaves traces on the console.** Until now there were none at
+all: no logs, no window, no way to ask "are you running?".
 
-Теперь `/dev_hdd0/tmp/gwm/status.txt`, целиком переписываемый каждый цикл:
+Now there is `/dev_hdd0/tmp/gwm/status.txt`, rewritten in full every cycle:
 
 ```
 version = 0.10.2
@@ -373,306 +387,315 @@ queue = 0
 sets = 12
 ```
 
-Формат — `ключ = значение`, как в `gwm.cfg`: разбирается тремя строками и
-читается человеком прямо по FTP. Поле `updated` и есть признак жизни. Токен
-не пишется, только факт того, что он задан: файл виден по FTP и показывается
-на экране. Значения только ASCII — их рисует приложение на PS3, а шрифта
-с кириллицей там пока нет.
+The format is `key = value`, as in `gwm.cfg`: parsed in three lines and readable by
+a person straight over FTP. The `updated` field is the sign of life. The token is
+not written, only the fact that it is set: the file is visible over FTP and
+shown on screen. Values are ASCII only: they are drawn by the PS3 app, which has
+no font with Cyrillic yet.
 
-Управляющие символы в значениях заменяются пробелом. Это не перестраховка:
-в названии игры живёт настоящий перенос строки (`Uncharted 3: Drake's
-Deception\nGame of the Year`), и сырым его писать нельзя — файл развалился бы
-на два поля.
+Control characters in values are replaced with a space. This is not
+overcaution: a game title contains a real line break (`Uncharted 3: Drake's
+Deception\nGame of the Year`), and writing it raw is impossible: the file would
+fall apart into two fields.
 
 ## 0.9.0
 
-Трофей уезжал на сервер в среднем через четверть часа после того, как его
-выбили, а в худшем — через сорок минут. Не из-за медленной отправки: плагин
-просто не знал, что что-то изменилось, и узнавал это самым дорогим способом.
+A trophy reached the server on average a quarter of an hour after it was earned,
+and in the worst case forty minutes. Not because of slow sending: the plugin
+simply did not know that anything had changed, and found out in the most
+expensive way.
 
-Как было: полный проход по наборам раз в полчаса, по одному набору за
-десятисекундный цикл опроса. Каждый набор открывался и разбирался целиком —
-заголовок, потом `lseek` и чтение по 112 байт на каждый блок трофея, по всем
-блокам, а не только по выбитым. На профиле с двенадцатью наборами это
-**622 чтения, 148 КБ с диска и пять POST с ровно теми же телами, что и полчаса
-назад**. Набор без единого выбитого трофея разбирался
-целиком, чтобы не отправить ничего — `NPWR00214_00` это 66 чтений впустую,
-каждые полчаса, годами. И полный круг растягивался на две минуты, а на профиле
-с сорока тремя наборами — на семь.
+How it was: a full pass over the sets once every half hour, one set per
+ten-second poll cycle. Each set was opened and parsed in full: the header, then
+`lseek` and a 112-byte read for every trophy block, for all blocks, not only the
+earned ones. On a profile with twelve sets this is **622 reads, 148 KB from disk
+and five POSTs with exactly the same bodies as half an hour before**. A set with
+no earned trophy at all was parsed in full in order to send nothing:
+`NPWR00214_00` is 66 wasted reads every half hour, for years. And a full round
+stretched to two minutes, and on a profile with forty-three sets to seven.
 
-Что изменилось: появились отметки о разобранных наборах — пара (размер,
-`mtime`) на момент последнего полного разбора, `plugin/trophy_cache.h`.
-Совпало с тем, что показывает `cellFsStat`, — файл не трогали, открывать
-нечего. Круг по неизменившимся наборам стоит теперь одного `stat` на набор,
-поэтому расписание убрано целиком: проверка идёт каждый цикл опроса, и
-контрольный проход раз в полчаса стал не нужен. Дорогая часть по-прежнему одна
-за цикл — разбирается первый изменившийся набор, чтобы детект игры не слеп.
+What changed: there are now marks of parsed sets, a pair (size, `mtime`) at the
+time of the last full parse, `plugin/trophy_cache.h`. If it matches what
+`cellFsStat` shows, the file was not touched and there is nothing to open. A
+round over unchanged sets now costs one `stat` per set, so the schedule is gone
+entirely: the check runs every poll cycle, and the control pass once every half
+hour is no longer needed. The expensive part is still one per cycle: the first
+changed set is parsed, so that game detection is not blind.
 
 ```
-                          было              стало
-трофей → сервер           до 30+ мин        ~10 с
-круг по наборам           2 мин (12 наб.)   один stat на набор
-чтений на круг            622               0, пока ничего не менялось
-POST на круг              5                 0, пока ничего не менялось
+                          was               now
+trophy → server           up to 30+ min     ~10 s
+round over sets           2 min (12 sets)   one stat per set
+reads per round           622               0 while nothing changed
+POSTs per round           5                 0 while nothing changed
 ```
 
-Отметка ставится и когда отправлять было нечего: файл в этом состоянии
-разобран. На ошибках открытия и чтения — не ставится, они преходящие.
+The mark is set even when there was nothing to send: in that state the file is
+parsed. On open and read errors it is not set, as they are transient.
 
-Коды ответа обрабатываются как у очереди сессий: `200` — принято, `400` и
-`413` тоже отмечают набор разобранным (тело не станет лучше, а без отметки
-сет, который сервер стабильно не принимает, перечитывался бы вечно). На
-`401`, `429`, `5xx` и сетевых ошибках набор остаётся неотмеченным, но
-следующая попытка идёт не сразу: выдерживается минута, тем же тиком, что и
-повторы очереди сессий. Без этой паузы частый опрос вышел бы боком — при
-неверном токене плагин бил бы запросом каждые десять секунд вместо прежнего
-раза в полчаса.
+Response codes are handled as for the session queue: `200` is accepted, `400` and
+`413` also mark the set as parsed (the body will not get any better, and without
+the mark a set the server consistently refuses would be reread forever). On
+`401`, `429`, `5xx` and network errors the set stays unmarked, but the next
+attempt does not follow at once: a minute is observed, by the same tick as the
+session queue retries. Without this pause, frequent polling would backfire: with
+a wrong token the plugin would hit the server every ten seconds instead of the
+former once per half hour.
 
-Ещё две вещи, на которых это ломалось бы молча, и обе закрыты:
+Two more things on which this would silently break, both closed:
 
-- **`mtime` на PS3 с точностью до секунды, а размер меняться не обязан.** Приз,
-  выбитый в ту же секунду, в которую мы дочитали файл, дал бы ровно ту же пару
-  (размер, `mtime`) — и набор считался бы отправленным навсегда, без ошибки в
-  логе и без повторной попытки. Поэтому файл моложе двух секунд не отмечается:
-  перечитаем следующим циклом. Цена — один лишний разбор.
+- **`mtime` on the PS3 is accurate to a second, and the size does not have to
+  change.** A trophy earned in the same second in which we finished reading the
+  file would give exactly the same pair (size, `mtime`), and the set would be
+  considered sent forever, with no error in the log and no retry. So a file
+  younger than two seconds is not marked: it is reread on the next cycle. The
+  cost is one extra parse.
 
-- **Набор, который не удалось отправить, остаётся неотмеченным.** Без курсора
-  он выбирался бы снова и снова, а остальные наборы не доходили бы до сервера
-  вовсе — при лежащем сервере это заклинило бы выгрузку на первом же наборе.
-  Курсор двигается независимо от исхода отправки, круг замыкается.
+- **A set that failed to send stays unmarked.** Without a cursor it would be
+  picked again and again, and the other sets would not reach the server at all:
+  with the server down this would jam the upload on the very first set. The
+  cursor moves regardless of the outcome of the send, and the round closes.
 
-Ключ отметки — профиль и набор вместе: один и тот же `setId` бывает у разных
-профилей, и общая отметка выдала бы чужой набор за отправленный.
+The mark key is the profile and the set together: the same `setId` occurs on
+different profiles, and a shared mark would pass off someone else's set as sent.
 
-Отметки живут только в памяти. После перезагрузки плагина таблица пуста и все
-наборы разбираются заново — стартовый проход и задуман полным, он забирает
-трофеи, выбитые пока плагин не работал.
+The marks live in memory only. After the plugin reloads, the table is empty and
+all sets are parsed again: the startup pass is meant to be full, and it picks up
+trophies earned while the plugin was not running.
 
-Своего флага «этот приз загружен» не заводили намеренно. Он не убирает ни
-одного чтения: чтобы понять, какие призы новые, файл всё равно надо разобрать
-целиком. Экономил бы он только байты в теле того набора, который и так
-изменился, — а тело меньше четырёх килобайт. Зато потребовал бы состояния на
-каждую пару «набор + номер приза» и сломал бы решение слать полное состояние
-набора и диффовать его на сервере: при дельтах потерянный запрос означает
-навсегда пропавший приз.
+A flag of its own, "this trophy has been uploaded", was deliberately not
+introduced. It removes not a single read: to tell which trophies are new, the
+file has to be parsed in full anyway. It would save only bytes in the body of the
+set that has already changed, and the body is under four kilobytes. But it would
+need state for each "set + trophy number" pair and would break the decision to
+send the full state of a set and diff it on the server: with deltas a lost
+request means a trophy lost forever.
 
 ## 0.8.0
 
-Две ошибки.
+Two bugs.
 
-- **имя профиля в трофеях бралось снимком, сделанным при загрузке плагина**,
-  а каталог с трофеями выбирался по текущему профилю в момент прохода. После
-  смены профиля плагин читал файлы одного человека и подписывал их именем
-  другого — при этом сессии шли под правильным именем. На сервере ключ дедупа
-  включает `account`, так что это разводило одного игрока на двух: игра
-  числилась бы за одним, выбитая в ней платина за другим.
+- **the profile name in trophies was taken from a snapshot made when the plugin
+  loaded**, while the trophy directory was chosen by the current profile at the
+  time of the pass. After a profile switch the plugin read one person's files and
+  signed them with another's name, while sessions went out under the right name.
+  On the server the dedup key includes `account`, so this split one player into
+  two: a game would be credited to one, and the platinum earned in it to the
+  other.
 
-  Теперь имя берётся там же, где и файлы, — из каталога, который читается.
-  Явное значение из `gwm.cfg` по-прежнему главнее, как и у сессий;
+  Now the name is taken in the same place as the files, from the directory being
+  read. An explicit value from `gwm.cfg` still takes precedence, as with
+  sessions;
 
-- **выгрузка плагина могла занять полторы минуты и вешала XMB.** Рабочий поток
-  проверял флаг остановки только в начале итерации, а внутри итерации —
-  отправка сессий, heartbeat и трофейный запрос, у каждого по пятнадцать
-  секунд на отправку и приём, плюс десять секунд сна в конце. Всё это время
-  `unloadprx` держал поток vsh, а потом `finalize_module` освобождал память
-  модуля — возможно, из-под ещё исполняющегося кода.
+- **unloading the plugin could take a minute and a half and hang the XMB.** The
+  worker thread checked the stop flag only at the start of an iteration, and
+  inside an iteration there are session sending, a heartbeat and a trophy
+  request, each with fifteen seconds to send and receive, plus ten seconds of
+  sleep at the end. All that time `unloadprx` held the vsh thread, and then
+  `finalize_module` freed the module's memory, possibly from under code that was
+  still executing.
 
-  Что изменилось: сон идёт секундными дольками с проверкой флага; при
-  остановке сетевая работа пропускается, а не досиживает свои таймауты; поток
-  подтверждает выход отдельным флагом, и память модуля освобождается только
-  после подтверждения (или пяти секунд ожидания — висеть вечно хуже) плюс
-  секунда паузы. Выгрузка теперь занимает около полутора секунд.
+  What changed: the sleep goes in one-second slices with a flag check; on stop,
+  network work is skipped instead of sitting out its timeouts; the thread
+  confirms its exit with a separate flag, and the module's memory is freed only
+  after the confirmation (or a five-second wait, since hanging forever is worse)
+  plus a one-second pause. Unloading now takes about a second and a half.
 
 ## 0.7.1
 
-Заголовок `X-Client-Version: gwm-stats-ps3/<версия>` на каждом запросе.
+An `X-Client-Version: gwm-stats-ps3/<version>` header on every request.
 
-Сервер снимает его с heartbeat и показывает в строке устройства на `/health`.
-Заголовок опционален — без него всё работает как раньше, — но плагин уедет
-на консоли, до которых не дотянуться, и когда придёт баг-репорт, это
-единственный способ узнать, какая там сборка.
+The server takes it from the heartbeat and shows it in the device line on
+`/health`. The header is optional (everything works as before without it), but
+the plugin will end up on consoles that cannot be reached, and when a bug report
+arrives this is the only way to learn which build is there.
 
-Версия берётся из `version.h`, то есть из того же места, что и в этом файле.
-Ограничения сервера — не длиннее 32 символов, только печатаемый ASCII —
-проверяются хостовым тестом на самой строке, а не на том, как она вписана:
-`GWM_CLIENT_ID` собирается из версии, и на трёхзначной версии потолок никуда
-не денется.
+The version comes from `version.h`, that is, from the same place as in this
+file. The server's limits, no longer than 32 characters and printable ASCII only,
+are checked by a host test on the string itself, not on how it is fitted in:
+`GWM_CLIENT_ID` is assembled from the version, and with a three-digit version
+the ceiling does not go anywhere.
 
 ## 0.7.0
 
-Офлайн: консоль может неделю простоять на даче без сети, и весь этот улов
-обязан доехать целым.
+Offline: a console can sit for a week at a summer house without a network, and
+the whole of that catch must arrive intact.
 
-- **очередь пишется сырым временем консоли, а поправка добавляется при
-  отправке.** Раньше метка формировалась в момент закрытия сессии — но
-  поправка часов приходит с заголовком `Date`, то есть только вместе с
-  ответом сервера. Без сети её взять неоткуда, и вся неделя записалась бы
-  временем консольных часов навсегда. На консоли с живой батарейкой это
-  минута расхождения, а на консоли с севшей CR2032 — обычная болезнь PS3,
-  часы сбрасываются при каждом отключении питания — весь улов уехал бы
-  с датами из двухтысячных.
+- **the queue is written in raw console time, and the correction is added on
+  sending.** Before, the timestamp was formed at the moment the session closed,
+  but the clock correction comes with the `Date` header, that is, only together
+  with a server reply. Without a network it cannot be obtained, and the whole
+  week would be recorded with console clock time forever. On a console with a
+  live battery that is a minute of discrepancy, and on a console with a dead
+  CR2032, the usual PS3 ailment where the clock resets on every power loss, the
+  whole catch would go out with dates from the 2000s.
 
-  Теперь сессия хранит сырой тик, а метки собираются в момент использования:
-  в heartbeat с поправкой, в очередь без неё. Перед отправкой батча метки
-  сдвигаются на месте — ширина у них фиксированная, поэтому ни пересборки
-  строки, ни разбора JSON не нужно. Случай «часы прыгнули, пока консоль
-  стояла без сети» не лечится ничем: такой информации на консоли нет;
+  Now a session stores the raw tick, and the timestamps are assembled at the
+  moment of use: in the heartbeat with the correction, in the queue without it.
+  Before a batch is sent, the timestamps are shifted in place: they have a fixed
+  width, so there is no need to rebuild the line or parse JSON. The case "the
+  clock jumped while the console stood without a network" cannot be fixed by
+  anything: the console has no such information;
 
-- **преобразование метки обратно в тик** написано на целочисленной арифметике
-  (алгоритм Хиннанта), а не через `cellRtc` — иначе его нельзя было бы
-  проверить на хосте. Эпоха проверяется настоящими тиками, снятыми с
-  трофейного файла живой консоли: расхождение с `cellRtc` означало бы
-  разъезд времени, и тест ловит его сразу;
+- **the conversion of a timestamp back to a tick** is written in integer
+  arithmetic (Hinnant's algorithm), not through `cellRtc`, otherwise it could not
+  have been tested on the host. The epoch is checked with real ticks taken from a
+  trophy file of a live console: a mismatch with `cellRtc` would mean time
+  drifting apart, and the test catches it at once;
 
-- **страховка от бесконечного роста очереди подключена.** Константа
-  `GWM_QUEUE_MAX_BYTES` была объявлена ещё в первой версии и с комментарием
-  про «сервер недоступен неделями» — но нигде не использовалась, компилятор
-  про такое молчит. Дойдя до потолка, очередь перестаёт принимать новое,
-  а не выбрасывает старое: накопленное уже пережило выключения консоли
-  и заслуживает доставки больше, чем очередная строка.
+- **the safeguard against unbounded queue growth is connected.** The constant
+  `GWM_QUEUE_MAX_BYTES` was declared in the very first version with a comment
+  about "the server unreachable for weeks", but was used nowhere; the compiler
+  says nothing about that. On reaching the ceiling the queue stops accepting new
+  entries instead of discarding old ones: what has accumulated has already
+  survived console shutdowns and deserves delivery more than the next line.
 
 ## 0.6.2
 
-Трофеи: `POST /ingest/v1/trophies`, четвёртая и последняя ручка контракта.
+Trophies: `POST /ingest/v1/trophies`, the fourth and last endpoint of the
+contract.
 
-- **разбор `TROPUSR.DAT`** (`plugin/trophy.h`). Файл не зашифрован, лежит
-  в `/dev_hdd0/home/<профиль>/trophy/<NPWR…>/`. Раскладка сошлась с описанием
-  из apollo-ps3, но с двумя поправками, которые нашлись только на настоящих
-  файлах с консоли: запись таблицы занимает 32 байта, а не 28, и размер
-  в заголовке блока не включает сами 16 байт заголовка — то есть шаг между
-  блоками равен `размер + 16`. По формальному описанию обход упирался
-  в мусор на первой же записи;
-- **`TROPCONF.SFM` не разбирается** — по документу сервера названия, грейды
-  и иконки дообогащаются через PSN по `setId`. Поэтому в теле нет и поля
-  `title`: соответствие сета игре плагину неизвестно, а подставлять туда
-  название текущей игры значило бы помечать чужие сеты неверно;
-- **обход по одному сету за цикл опроса.** Полный проход по четырём десяткам
-  сетов — это десятки секунд с проверками устойчивости файла и запросами;
-  сделанный целиком, он на это время ослепил бы детект игры. Курсор двигается
-  на один сет за десять секунд, опрос не останавливается;
-- **когда шлём:** все сеты при загрузке плагина (документ рекомендует, и это
-  же закрывает случай «трофеи выбили, пока плагин не работал»), потом сразу
-  после выхода из игры и контрольным проходом раз в полчаса;
-- **файл читается только устоявшимся:** `TROPUSR.DAT` пишется в момент
-  получения трофея, поэтому размер и mtime сверяются дважды подряд;
-- время получения — тик RTC консоли, к нему применяется та же поправка часов,
-  что и к меткам сессий.
+- **parsing `TROPUSR.DAT`** (`plugin/trophy.h`). The file is not encrypted and
+  lives in `/dev_hdd0/home/<profile>/trophy/<NPWR…>/`. The layout matched the
+  description from apollo-ps3, but with two corrections found only on real files
+  from a console: a table entry takes 32 bytes, not 28, and the size in a block
+  header does not include the 16 header bytes themselves, so the step between
+  blocks is `size + 16`. By the formal description the walk ran into garbage on
+  the very first entry;
+- **`TROPCONF.SFM` is not parsed**: by the server's document, titles, grades and
+  icons are enriched through PSN by `setId`. That is why the body has no `title`
+  field either: the plugin does not know which game a set belongs to, and
+  putting the current game's title there would mislabel other games' sets;
+- **a walk of one set per poll cycle.** A full pass over four dozen sets is tens
+  of seconds with file stability checks and requests; done all at once, it would
+  have blinded game detection for that time. The cursor advances one set per ten
+  seconds, and polling does not stop;
+- **when we send:** all sets on plugin load (the document recommends it, and it
+  also covers the case "trophies were earned while the plugin was not running"),
+  then right after leaving a game and with a control pass once every half hour;
+- **the file is read only once it has settled:** `TROPUSR.DAT` is written at the
+  moment a trophy is received, so size and mtime are compared twice in a row;
+- the time of receipt is the console's RTC tick, with the same clock correction
+  applied as to session timestamps.
 
-0.6.0 и 0.6.1 — промежуточные сборки этой же работы: в 0.6.0 обход был только
-по событиям, в 0.6.1 добавился проход при загрузке.
+0.6.0 and 0.6.1 are intermediate builds of the same work: in 0.6.0 the walk was
+event-driven only, and 0.6.1 added the pass on load.
 
 ## 0.5.2
 
-- часы синхронизируются **до** входа в цикл опроса: раньше сессия, закрывшаяся
-  в первые полминуты после загрузки, получала некорректированные метки.
+- the clock is synchronized **before** entering the poll loop: before, a session
+  that closed within the first half minute after boot got uncorrected timestamps.
 
-  Сам первый heartbeat при этом всё равно уходит с временем консоли — именно
-  им плагин и узнаёт время сервера, скорректировать его нечем. Это безвредно:
-  по контракту `sentAt` на логику не влияет и нужен только для наблюдения
-  за дрейфом. Важно, что метки **сессий** корректны всегда;
-- heartbeat уходит немедленно при смене игры, а не только по таймеру —
-  иначе дашборд узнаёт о старте игры с опозданием до минуты.
-  Приём из gwm-stats-switch.
+  The first heartbeat itself still goes out with console time: that is exactly
+  how the plugin learns the server time, and there is nothing to correct it
+  with. This is harmless: by the contract `sentAt` does not affect logic and is
+  needed only to watch drift. What matters is that **session** timestamps are
+  always correct;
+- the heartbeat goes out immediately on a game change, not only on the timer:
+  otherwise the dashboard learns about a game starting up to a minute late. A
+  technique from gwm-stats-switch.
 
 ## 0.5.1
 
-Гистерезис поправки часов, заимствован из gwm-stats-switch.
+Hysteresis for the clock correction, borrowed from gwm-stats-switch.
 
-И заголовок `Date`, и часы консоли имеют разрешение в секунду и замеряются
-с зазором, поэтому даже синхронные часы дают смещение, скачущее между двумя
-соседними целыми. Принимать такой дребезг нельзя: `startedAt` и `endedAt`
-форматируются в разные моменты, и на короткой сессии конец может оказаться
-раньше начала — сервер такую строку отбракует. На Switch тот же дребезг
-приводил к дублю сессии.
+Both the `Date` header and the console clock have one-second resolution and are
+measured with a gap, so even synchronized clocks give an offset that jumps
+between two adjacent integers. Accepting such jitter is not allowed:
+`startedAt` and `endedAt` are formatted at different moments, and on a short
+session the end may come out before the start, and the server rejects such a
+line. On Switch the same jitter led to a duplicated session.
 
-Поправка принимается, только если отличается от **принятой** больше чем
-на секунду. Дрейф при этом не теряется: разница копится, пока не перешагнёт
-порог, и тогда берётся целиком.
+A correction is accepted only if it differs from the **accepted** one by more
+than a second. Drift is not lost: the difference accumulates until it crosses
+the threshold, and is then taken in full.
 
 ## 0.5.0
 
-Правильный профиль и поправка часов.
+The right profile and a clock correction.
 
-- `account` определяется через vsh (`xusers()->GetCurrentUserNumber()`,
-  13-й метод в таблице) и читается из `/dev_hdd0/home/<id>/localusername`.
-  Раньше на консоли с несколькими профилями имя приходилось задавать
-  в конфиге, и все сессии уезжали под одним человеком независимо от того,
-  кто играл;
-- профиль запоминается в момент старта сессии, а не один раз при загрузке:
-  переключить пользователя можно без перезагрузки консоли;
-- **поправка часов по времени сервера.** На CFW RTC врёт, а сервер отбраковывает
-  таймстемпы из будущего — при этом клиент об этом не узнаёт, потому что не
-  читает тело ответа. Время берётся из стандартного заголовка `Date`, который
-  есть в любом HTTP-ответе: ни парсера JSON, ни изменений в контракте сервера.
-  Смещение считается на первом ответе и применяется ко всем меткам;
-- первый heartbeat уходит сразу после загрузки, а не через минуту — чтобы
-  поправка появилась раньше, чем закроется первая сессия.
+- `account` is determined through vsh (`xusers()->GetCurrentUserNumber()`, the
+  13th method in the table) and read from `/dev_hdd0/home/<id>/localusername`.
+  Before, on a console with several profiles the name had to be set in the
+  config, and all sessions went out under one person regardless of who played;
+- the profile is remembered at the start of a session, not once at load: the
+  user can be switched without rebooting the console;
+- **clock correction from server time.** On CFW the RTC lies, and the server
+  rejects timestamps from the future, while the client does not find out, since
+  it does not read the response body. The time is taken from the standard `Date`
+  header, present in any HTTP response: no JSON parser and no change to the
+  server contract. The offset is computed on the first reply and applied to all
+  timestamps;
+- the first heartbeat goes out right after load, not after a minute, so that the
+  correction appears before the first session closes.
 
 ## 0.4.1
 
-Диагностика отправки: первые три heartbeat показывают код ответа
-уведомлением на XMB (`gwm-stats hb: 200` или `err -3` и подобное).
-Без этого плагин молча игнорировал результат, и причину сбоя было
-не увидеть.
+Send diagnostics: the first three heartbeats show the response code as an XMB
+notification (`gwm-stats hb: 200` or `err -3` and the like). Without this the
+plugin silently ignored the result, and the cause of a failure could not be
+seen.
 
 ## 0.4.0
 
-Отправка на сервер по контракту `docs/ingest-api-v1-client.md`.
+Sending to the server per the contract `docs/ingest-api-v1-client.md`.
 
-- `POST /ingest/v1/sessions` — батч закрытых сессий из очереди;
-- `POST /ingest/v1/heartbeat` раз в 60 секунд, с пустым `current[]`, когда
-  никто не играет;
-- `Authorization: Bearer` из `gwm.cfg`; без токена плагин не делает ни одного
-  сетевого запроса;
-- очередь перестроена: вместо потока событий `start`/`stop` в ней лежат готовые
-  объекты закрытых сессий — ровно в том виде, в каком уходят на сервер;
-- время в ISO 8601 из RTC (часы консоли отдают UTC);
-- `account` определяется из `/dev_hdd0/home/*/localusername`, если профиль
-  на консоли один; иначе берётся из конфига;
-- строка удаляется из очереди только после `200`. На `400` и `413` батч тоже
-  выбрасывается — он не станет валиднее, а вечный ретрай заклинил бы очередь;
-  на `401`, `429`, `5xx` и сетевых ошибках очередь сохраняется;
-- конфиг перечитывается раз в 5 минут, пока он не найден: токен можно вписать
-  без перезагрузки консоли.
+- `POST /ingest/v1/sessions`: a batch of closed sessions from the queue;
+- `POST /ingest/v1/heartbeat` every 60 seconds, with an empty `current[]` when
+  nobody is playing;
+- `Authorization: Bearer` from `gwm.cfg`; without a token the plugin makes no
+  network request at all;
+- the queue was rebuilt: instead of a stream of `start`/`stop` events it holds
+  ready objects of closed sessions, exactly as they go to the server;
+- time is ISO 8601 from the RTC (the console clock returns UTC);
+- `account` is determined from `/dev_hdd0/home/*/localusername` if the console
+  has one profile; otherwise it comes from the config;
+- a line is removed from the queue only after `200`. On `400` and `413` the
+  batch is also discarded, as it will not become more valid and an endless retry
+  would jam the queue; on `401`, `429`, `5xx` and network errors the queue is
+  kept;
+- the config is reread every 5 minutes until it is found: the token can be
+  entered without rebooting the console.
 
-Не реализовано намеренно: `GET /ingest/v1/sync` и дозаливка по watermark —
-требуют разбора JSON в ответе, а источник истины у нас файл очереди на HDD.
-Трофеи (`/ingest/v1/trophies`) — следующая итерация.
+Deliberately not implemented: `GET /ingest/v1/sync` and backfill by watermark,
+which require parsing JSON in the response, while the source of truth for us is
+the queue file on the HDD. Trophies (`/ingest/v1/trophies`) are the next
+iteration.
 
 ## 0.3.0
 
-Сессии и очередь на диске.
+Sessions and a queue on disk.
 
-- смена состояния порождает события `start` / `stop` с длительностью;
-- `heartbeat` раз в 5 минут — чтобы сессия не пропала, если консоль выключат
-  кнопкой: сервер закроет её по последнему маячку;
-- события пишутся в `/dev_hdd0/tmp/gwm/queue.jsonl` построчным JSON,
-  с ограничением роста в 512 КБ;
-- длительность считается разностью тиков RTC, а не unix-времени: на CFW часы
-  нередко сбиты, а тик монотонен;
-- сборка событий покрыта хостовыми тестами, включая экранирование кавычек
-  в названиях игр и защиту от переполнения буфера.
+- a state change produces `start` / `stop` events with a duration;
+- a `heartbeat` every 5 minutes, so that a session does not vanish if the console
+  is switched off with the button: the server closes it by the last beacon;
+- events are written to `/dev_hdd0/tmp/gwm/queue.jsonl` as line-by-line JSON,
+  with growth capped at 512 KB;
+- duration is computed as a difference of RTC ticks, not unix time: on CFW the
+  clock is often off, while the tick is monotonic;
+- event building is covered by host tests, including escaping of quotes in game
+  titles and protection against buffer overflow.
 
-Отправки на сервер пока нет.
+Nothing is sent to the server yet.
 
 ## 0.2.0
 
-Детект игры. **Первая версия виснет — не использовать.**
+Game detection. **The first version hangs: do not use.**
 
-- определение запущенной игры через `game_plugin` / `gameInfo`;
-- уведомление на XMB при смене состояния.
+- detecting the running game through `game_plugin` / `gameInfo`;
+- an XMB notification on a state change.
 
-Первая сборка 0.2.0 вешала XMB на первом же опросе: поток создавался
-со стеком `0x2000`, как у `wm_vsh_menu`, но `gameInfo` уходит вглубь `paf`.
-Исправлено переходом на параметры `poll_thread` из webMAN — стек 48 КБ,
-приоритет `0xA00`. Подробности в README.
+The first build of 0.2.0 hung the XMB on the very first poll: the thread was
+created with a `0x2000` stack, as in `wm_vsh_menu`, but `gameInfo` goes deep into
+`paf`. Fixed by switching to webMAN's `poll_thread` parameters: a 48 KB stack,
+priority `0xA00`. Details are in the README.
 
 ## 0.1.0
 
-Минимальный загружаемый модуль — проверка всей цепочки.
+A minimal loadable module, a check of the whole chain.
 
-- сборка PRX (`ET_SCE_PPURELEXEC`), подпись `scetool`, загрузка в vsh;
-- уведомление на XMB через `vshtask` по NID.
+- PRX build (`ET_SCE_PPURELEXEC`), `scetool` signing, loading into vsh;
+- an XMB notification through `vshtask` by NID.
 
-Первая сборка вешала XMB мгновенно: `module_start` возвращал значение,
-не завершив себя через `_sys_ppu_thread_exit`. Подробности в README.
+The first build hung the XMB instantly: `module_start` returned a value without
+ending itself through `_sys_ppu_thread_exit`. Details are in the README.
