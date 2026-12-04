@@ -253,7 +253,7 @@ static void gowithme_thread(uint64_t arg)
 	 * очередь здесь: после heartbeat, чтобы поправка часов уже была, и до
 	 * цикла, где первый же снимок нового запуска её затёр бы. */
 	if(gowithme_checkpoint_recover() && net_ready && gowithme_running)
-		gowithme_upload_sessions(&cfg, NULL);
+		gowithme_upload_sessions(&cfg, NULL, NULL);
 
 	uint32_t polls_since_hb = 0;
 	uint32_t polls_since_cfg = 0;
@@ -275,13 +275,14 @@ static void gowithme_thread(uint64_t arg)
 		if(gowithme_session_update(&session, &game, playing, cfg.account))
 		{
 			int code = 0;
+			int outcome = GOWITHME_REPLY_UNKNOWN;
 			uint32_t total = 0;
 
 			if(net_ready && gowithme_running)
 			{
 				/* Закрытая сессия уже в очереди — отправляем сразу. Ответ
 				 * приносит итог за игру для уведомления. */
-				code = gowithme_upload_sessions(&cfg, &total);
+				code = gowithme_upload_sessions(&cfg, &outcome, &total);
 
 				/* И сразу же heartbeat: иначе дашборд узнает о смене игры
 				 * только через минуту. Приём из Switch-клиента. */
@@ -304,10 +305,18 @@ static void gowithme_thread(uint64_t arg)
 			 * сессия (session.h). */
 			if(gowithme_last_closed.valid)
 			{
-				gowithme_msg_session(gowithme_notify_msg, sizeof(gowithme_notify_msg),
-				                gowithme_last_closed.title, gowithme_last_closed.seconds,
-				                total, net_ready, code);
-				gowithme_notify_pending = 1;
+				/* Ответ 200 — ещё не «записано»: эту сессию сервер мог и не
+				 * взять (reply.h). Утилиту, которую он не считает игрой,
+				 * провожаем молча: говорить о ней нечего. */
+				if(code == 200 && outcome == GOWITHME_REPLY_REFUSED) code = GOWITHME_MSG_REFUSED;
+
+				if(!(code == 200 && outcome == GOWITHME_REPLY_NOT_GAME))
+				{
+					gowithme_msg_session(gowithme_notify_msg, sizeof(gowithme_notify_msg),
+					                gowithme_last_closed.title, gowithme_last_closed.seconds,
+					                total, net_ready, code);
+					gowithme_notify_pending = 1;
+				}
 
 				gowithme_last_closed.valid = 0;
 			}
@@ -320,7 +329,7 @@ static void gowithme_thread(uint64_t arg)
 			gowithme_autostart_try(gowithme_send_heartbeat(&cfg, &session), &cfg);
 
 			/* Очередь могла не уехать раньше из-за сети — пробуем снова. */
-			if(gowithme_queue_size()) gowithme_upload_sessions(&cfg, NULL);
+			if(gowithme_queue_size()) gowithme_upload_sessions(&cfg, NULL, NULL);
 
 			polls_since_hb = 0;
 		}

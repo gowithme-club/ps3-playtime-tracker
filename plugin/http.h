@@ -112,6 +112,15 @@ static int gowithme_parse_status(const char *resp, size_t len)
 	return (digits == 3) ? code : GOWITHME_HTTP_ERR_PARSE;
 }
 
+/* Ответ кончился: последний кусок chunked-тела — «0» и пустая строка. */
+static int gowithme_http_reply_done(const char *reply, size_t len)
+{
+	static const char tail[] = "\r\n0\r\n\r\n";
+	const size_t n = sizeof(tail) - 1;
+
+	return len >= n && gowithme_strncmp(reply + len - n, tail, n) == 0;
+}
+
 #ifndef GOWITHME_HOST_TEST
 
 #include <sys/socket.h>
@@ -122,15 +131,6 @@ static int gowithme_parse_status(const char *resp, size_t len)
 
 #include "config.h"
 #include "clock.h"
-
-/* Ответ кончился: последний кусок chunked-тела — «0» и пустая строка. */
-static int gowithme_http_reply_done(const char *reply, size_t len)
-{
-	static const char tail[] = "\r\n0\r\n\r\n";
-	const size_t n = sizeof(tail) - 1;
-
-	return len >= n && gowithme_strncmp(reply + len - n, tail, n) == 0;
-}
 
 /* Отправляет тело и возвращает HTTP-код ответа либо GOWITHME_HTTP_ERR_*.
  *

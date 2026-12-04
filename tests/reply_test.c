@@ -55,7 +55,17 @@ static void check(const char *what, uint32_t got, uint32_t want)
 
 static uint32_t total_of(const char *reply)
 {
-	return gowithme_reply_total(reply, strlen(reply));
+	uint32_t total = 0;
+
+	gowithme_reply_outcome(reply, strlen(reply), &total);
+	return total;
+}
+
+static uint32_t outcome_of(const char *reply)
+{
+	uint32_t total = 0;
+
+	return (uint32_t)gowithme_reply_outcome(reply, strlen(reply), &total);
 }
 
 int main(void)
@@ -127,6 +137,41 @@ int main(void)
 	check("число больше 32 бит не переполняет",
 	      total_of(HEAD "{\"accepted\":1,\"sessions\":[{\"seconds\":60,\"totalSeconds\":99999999999}]}"),
 	      0xFFFFFFFFu);
+
+	printf("судьба единственной сессии:\n");
+
+	check("записана",
+	      outcome_of(HEAD "{\"accepted\":1,\"duplicates\":0,\"rejected\":[],\"sessions\":[" ROW("43200") "]}"),
+	      GOWITHME_REPLY_RECORDED);
+
+	check("записана, итог не посчитан",
+	      outcome_of(HEAD "{\"accepted\":1,\"duplicates\":0,\"rejected\":[],\"sessions\":[" ROW("null") "]}"),
+	      GOWITHME_REPLY_RECORDED);
+
+	check("дубль — уже была на сервере",
+	      outcome_of(HEAD "{\"accepted\":0,\"duplicates\":1,\"rejected\":[],\"sessionsWatermark\":null,\"sessions\":[]}"),
+	      GOWITHME_REPLY_DUPLICATE);
+
+	/* Магазин homebrew сервер за игру не считает и отвечает при этом 200. */
+	check("отвергнута: не игра",
+	      outcome_of(HEAD "{\"accepted\":0,\"duplicates\":0,\"rejected\":[{\"index\":0,"
+	                 "\"reason\":\"non-game title\"}],\"sessionsWatermark\":null,\"sessions\":[]}"),
+	      GOWITHME_REPLY_NOT_GAME);
+
+	check("отвергнута по другой причине",
+	      outcome_of(HEAD "{\"accepted\":0,\"duplicates\":0,\"rejected\":[{\"index\":0,"
+	                 "\"reason\":\"timestamp in the future\"}],\"sessionsWatermark\":null,\"sessions\":[]}"),
+	      GOWITHME_REPLY_REFUSED);
+
+	check("ответ без тела — судим по коду",
+	      outcome_of("HTTP/1.1 200 OK\r\nConnection: close\r\n"), GOWITHME_REPLY_UNKNOWN);
+
+	check("ответ оборван до списка отказов — судим по коду",
+	      outcome_of(HEAD "{\"accepted\":0,\"duplicates\":0,\"rej"), GOWITHME_REPLY_UNKNOWN);
+
+	check("принято больше одной — судим по коду",
+	      outcome_of(HEAD "{\"accepted\":2,\"duplicates\":0,\"rejected\":[],\"sessions\":[" ROW("1") "," ROW("2") "]}"),
+	      GOWITHME_REPLY_UNKNOWN);
 
 	if(strlen(HEAD) < 1000) { printf("  FAIL заголовки короче настоящих: %zu\n", strlen(HEAD)); failures++; }
 
