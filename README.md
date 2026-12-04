@@ -21,6 +21,10 @@ PS3 with PS3HEN or custom firmware and syncs them to your
 **Requires:** a PS3 on CFW, or on HFW with PS3HEN, with webMAN installed, and a free gowithme.club account.<br>
 **Tested on:** 4.92 HFW with PS3HEN 3.5.0.
 
+<p align="center">
+  <img src=".github/assets/profile.png" alt="A gowithme.club profile: 489 hours of playtime and a list of games with the hours played in each" width="100%">
+</p>
+
 ## Features
 
 - Every play session with its start, end and length, for disc, HDD and PSN games.
@@ -28,6 +32,10 @@ PS3 with PS3HEN or custom firmware and syncs them to your
 - Live “playing now” status on your profile; the XMB shows how long you played.
 - Reports queue on the HDD and survive being offline or powered off.
 - Starts with the console after the first successful run.
+
+<p align="center">
+  <img src=".github/assets/profile-stats.png" alt="The statistics of the profile: hours, games, trophies and platinums, an activity calendar, records, hours by month and a split by PS5, Switch and PS3" width="100%">
+</p>
 
 ## Install
 
