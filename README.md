@@ -99,16 +99,10 @@ make sprx          # needs the Cell SDK in sdk/cell
 
 Build host, signing and console measurements (in Russian): [docs/DEVELOPMENT.ru.md](docs/DEVELOPMENT.ru.md).
 
-## Other consoles
+## Other platforms
 
-| Console | Repository | Runs as |
-| --- | --- | --- |
-| PS5, jailbroken | [ps5-playtime-tracker](https://github.com/gowithme-club/ps5-playtime-tracker) | payload |
-| PS3 on HEN or CFW | **ps3-playtime-tracker** | VSH plugin |
-| Switch with Atmosphere | [switch-playtime-tracker](https://github.com/gowithme-club/switch-playtime-tracker) | sysmodule |
-
-Stock PS4 and PS5, Steam, Xbox, Nintendo Switch and Discord connect on
-[gowithme.club](https://gowithme.club) without installing anything.
+- **Jailbroken consoles:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)
+- **Official accounts:** PlayStation · Steam · Xbox · Nintendo · Discord, on [gowithme.club](https://gowithme.club)
 
 ## Support
 

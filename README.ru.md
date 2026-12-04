@@ -100,16 +100,10 @@ make sprx          # нужен Cell SDK в sdk/cell
 
 Билд-хост, подпись и замеры на консоли: [docs/DEVELOPMENT.ru.md](docs/DEVELOPMENT.ru.md).
 
-## Другие консоли
+## Другие платформы
 
-| Консоль | Репозиторий | Что ставится |
-| --- | --- | --- |
-| PS5 с джейлбрейком | [ps5-playtime-tracker](https://github.com/gowithme-club/ps5-playtime-tracker) | пейлоад |
-| PS3 с HEN или CFW | **ps3-playtime-tracker** | VSH-плагин |
-| Switch с Atmosphere | [switch-playtime-tracker](https://github.com/gowithme-club/switch-playtime-tracker) | sysmodule |
-
-Обычные PS4 и PS5, Steam, Xbox, Nintendo Switch и Discord подключаются на
-[gowithme.club](https://gowithme.club) без установки чего-либо.
+- **Прошитые консоли:** [трекер для PS5](https://github.com/gowithme-club/ps5-playtime-tracker) · [трекер для Switch](https://github.com/gowithme-club/switch-playtime-tracker)
+- **Официальные аккаунты:** PlayStation · Steam · Xbox · Nintendo · Discord — на [gowithme.club](https://gowithme.club)
 
 ## Поддержка
 
