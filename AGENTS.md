@@ -69,6 +69,15 @@ What the plugin leaves on the console:
 - Trophy sets are polled by `stat` on (size, `mtime`) each 10 s cycle, and at most one changed set is parsed per cycle: a full sweep at once blinds game detection for over a minute. Marks live in memory, so a plugin restart re-parses everything, which is how trophies earned while it was off get picked up.
 - Session length is measured, never inferred. PS3 keeps no playtime history, and `docs/DEVELOPMENT.ru.md` lists what was searched and found empty — do not backfill invented durations.
 
+## Public texts
+
+Strangers read everything here: the README pages, `CHANGELOG.md`, `docs/`, code comments and release notes. Before publishing a release or changing one of those texts, check it against these (owner decisions, 2026-12-03):
+
+- No test reports: nothing about how or on what a version was checked — "Run on a console before release…", "Tested on … with …" in a changelog, "host tests pass, not yet run on a console". Proof of a check goes to the owner in the session, not into the text. The compatibility line in the README stays.
+- Nothing of ours: no home network addresses (write `<console-ip>`), no names of our consoles or accounts, no firmware of our own console as "the test bench", none of our sessions with their dates.
+- No project history: where the code used to live, which version was broken before, the diary of an investigation. A limit is stated as a fact, with its cause.
+- README: the License section is the single line `[MIT](LICENSE).` and the trademark disclaimer; third-party notices stay where their licences require them (`LICENSE`, file headers). Features lists what a player gets, without small conveniences such as the new-version notice.
+
 ## Workflow
 
 Commits land straight on `main`; the history has no merge commits.
