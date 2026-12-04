@@ -165,7 +165,7 @@ static void gowithme_autostart_try(int code, const gowithme_config_t *cfg)
 {
 	if(code != 200 || !cfg->autostart || !gowithme_autostart_pending) return;
 
-	if(gowithme_autostart_ensure()) show_msg("gowithme.club\nAutostart enabled");
+	if(gowithme_autostart_ensure()) show_msg(gowithme_msg_autostart());
 
 	gowithme_autostart_pending = 0;
 }
@@ -186,11 +186,14 @@ static void gowithme_thread(uint64_t arg)
 	 * впереди ещё конфиг, уведомление и heartbeat со своими таймаутами. */
 	if(!gowithme_running) { gowithme_thread_done = 1; sys_ppu_thread_exit(0); }
 
+	/* Язык уведомлений — до первого из них (lang.h). */
+	gowithme_lang_read();
+
 	/* Плагин до 1.1.0 ещё в памяти — рядом с ним не работаем (migrate.h):
 	 * говорим, что делать, и уходим тем же путём, что и при выгрузке. */
 	if(gowithme_legacy_loaded())
 	{
-		show_msg(GOWITHME_MSG_LEGACY_LOADED);
+		show_msg(gowithme_msg_legacy());
 		gowithme_thread_done = 1;
 		sys_ppu_thread_exit(0);
 	}
@@ -215,13 +218,9 @@ static void gowithme_thread(uint64_t arg)
 	else gowithme_account_detect(account, sizeof(account));
 
 	{
-		char msg[96], *p = msg;
-		const char *end = msg + sizeof(msg);
+		char msg[GOWITHME_MSG_MAX];
 
-		p = gowithme_append(p, end, "gowithme.club " GOWITHME_VERSION);
-		p = gowithme_append(p, end, net_ready ? " loaded: " : " offline (no token): ");
-		gowithme_append(p, end, account[0] ? account : "no account");
-
+		gowithme_msg_started(msg, sizeof(msg), net_ready, account);
 		show_msg(msg);
 	}
 
@@ -305,7 +304,7 @@ static void gowithme_thread(uint64_t arg)
 			{
 				gowithme_msg_session(gowithme_notify_msg, sizeof(gowithme_notify_msg),
 				                gowithme_last_closed.title, gowithme_last_closed.seconds,
-				                net_ready, code);
+				                0, net_ready, code);
 				gowithme_notify_pending = 1;
 
 				gowithme_last_closed.valid = 0;
@@ -348,7 +347,7 @@ static void gowithme_thread(uint64_t arg)
 			net_ready = gowithme_config_load(&cfg);
 			gowithme_popups = cfg.popups;
 
-			if(net_ready) show_msg("gowithme.club: config loaded");
+			if(net_ready) show_msg(gowithme_msg_token_found());
 
 			polls_since_cfg = 0;
 		}
