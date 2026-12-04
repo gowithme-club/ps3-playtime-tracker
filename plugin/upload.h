@@ -48,44 +48,6 @@ static void gowithme_batch_fix_times(char *buf, size_t len)
 	gowithme_times_shift(buf, len, gowithme_clock_offset);
 }
 
-/* Склеивает строки очереди в {"sessions":[...]}.
- * Возвращает число сессий в батче. */
-static int gowithme_batch_build(const char *lines, size_t lines_len,
-                           char *out, size_t out_size, size_t *out_len)
-{
-	char *p = out;
-	const char *end = out + out_size;
-	int count = 0;
-
-	p = gowithme_lit(p, end, "{\"sessions\":[");
-
-	const char *line = lines;
-	const char *stop = lines + lines_len;
-
-	while(line < stop)
-	{
-		const char *nl = line;
-		while(nl < stop && *nl != '\n') nl++;
-
-		if(nl > line)
-		{
-			if(count) p = gowithme_lit(p, end, ",");
-
-			/* Строка уже готовый JSON-объект — копируем как есть. */
-			for(const char *q = line; q < nl && p < end - 1; q++) *p++ = *q;
-			*p = 0;
-			count++;
-		}
-
-		line = nl + 1;
-	}
-
-	p = gowithme_lit(p, end, "]}");
-	*out_len = (size_t)(p - out);
-
-	return count;
-}
-
 /* Возвращает HTTP-код или GOWITHME_HTTP_ERR_*. 0 — отправлять было нечего. */
 static int gowithme_upload_sessions(const gowithme_config_t *cfg)
 {
@@ -99,7 +61,14 @@ static int gowithme_upload_sessions(const gowithme_config_t *cfg)
 
 	int count = gowithme_batch_build(gowithme_batch_lines, (size_t)len,
 	                            gowithme_batch_body, sizeof(gowithme_batch_body), &body_len);
-	if(!count) return 0;
+
+	/* Ни одной целой сессии — в прочитанном одни обрывки (record.h). Их
+	 * выбрасываем, иначе они навсегда встанут в голове очереди. */
+	if(!count)
+	{
+		gowithme_queue_consume(len);
+		return 0;
+	}
 
 	int code = gowithme_http_post(cfg, GOWITHME_PATH_SESSIONS, gowithme_batch_body, body_len);
 

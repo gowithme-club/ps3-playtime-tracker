@@ -43,10 +43,10 @@ int main(void)
 
 	printf("сессия:\n");
 
-	gowithme_build_session(buf, sizeof(buf), "Eplring", "BLES01138", "Demon's Souls",
+	gowithme_build_session(buf, sizeof(buf), "SamplePlayer", "BLES01138", "Demon's Souls",
 	                  "2026-07-04T21:00:00Z", "2026-07-04T23:12:30Z", 7950);
 	check("пример из документа", buf,
-	      "{\"account\":\"Eplring\",\"titleId\":\"BLES01138\",\"title\":\"Demon's Souls\","
+	      "{\"account\":\"SamplePlayer\",\"titleId\":\"BLES01138\",\"title\":\"Demon's Souls\","
 	      "\"platform\":\"ps3\",\"startedAt\":\"2026-07-04T21:00:00Z\","
 	      "\"endedAt\":\"2026-07-04T23:12:30Z\",\"seconds\":7950}");
 
@@ -91,6 +91,51 @@ int main(void)
 	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "", "", "");
 	check("ничего не прочитано — без system", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[]}");
+
+	printf("батч из очереди:\n");
+	{
+		static const char whole[] =
+			"{\"account\":\"A\",\"titleId\":\"BLES00001\",\"seconds\":60}\n"
+			"{\"account\":\"B\",\"titleId\":\"BLES00002\",\"seconds\":90}\n";
+		char body[512];
+		size_t len = 0;
+
+		int count = gowithme_batch_build(whole, sizeof(whole) - 1, body, sizeof(body), &len);
+		check("две целые строки", body,
+		      "{\"sessions\":[{\"account\":\"A\",\"titleId\":\"BLES00001\",\"seconds\":60},"
+		      "{\"account\":\"B\",\"titleId\":\"BLES00002\",\"seconds\":90}]}");
+		if(count != 2) { printf("  FAIL сессий в батче: %d\n", count); failures++; }
+
+		/* Питание пропало посреди дозаписи: обрывок без перевода строки, и
+		 * следующая сессия легла прямо за ним. Обрывок выпадает, обе целые
+		 * сессии уходят. */
+		static const char torn[] =
+			"{\"account\":\"A\",\"titleId\":\"BLES0"
+			"{\"account\":\"B\",\"titleId\":\"BLES00002\",\"seconds\":90}\n"
+			"{\"account\":\"C\",\"titleId\":\"BLES00003\",\"seconds\":30}\n";
+
+		count = gowithme_batch_build(torn, sizeof(torn) - 1, body, sizeof(body), &len);
+		check("обрывок перед целой сессией выпадает", body,
+		      "{\"sessions\":[{\"account\":\"B\",\"titleId\":\"BLES00002\",\"seconds\":90},"
+		      "{\"account\":\"C\",\"titleId\":\"BLES00003\",\"seconds\":30}]}");
+		if(count != 2) { printf("  FAIL сессий после обрывка: %d\n", count); failures++; }
+
+		/* Кавычки в названии экранированы, поэтому начало объекта в нём
+		 * за начало сессии не принимается. */
+		static const char quoted[] =
+			"{\"account\":\"A\",\"title\":\"x {\\\"account\\\":\\\"y\",\"seconds\":5}\n";
+
+		count = gowithme_batch_build(quoted, sizeof(quoted) - 1, body, sizeof(body), &len);
+		check("начало объекта внутри названия — не начало сессии", body,
+		      "{\"sessions\":[{\"account\":\"A\",\"title\":\"x {\\\"account\\\":\\\"y\",\"seconds\":5}]}");
+
+		/* Одни обрывки: батча нет, вызывающий выбросит прочитанное. */
+		static const char junk[] = "{\"account\":\"A\",\"titleId\n\n}garbage\n";
+
+		count = gowithme_batch_build(junk, sizeof(junk) - 1, body, sizeof(body), &len);
+		if(count == 0) printf("  ok   одни обрывки — ни одной сессии\n");
+		else { printf("  FAIL из обрывков собрано сессий: %d\n", count); failures++; }
+	}
 
 	printf("трофеи:\n");
 	{
