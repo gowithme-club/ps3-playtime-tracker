@@ -110,6 +110,24 @@ int main(void)
 		else { printf("  FAIL вышли за буфер: n=%zu\n", n); failures++; }
 	}
 
+	printf("конец ответа:\n");
+
+	{
+		/* Ответ через Cloudflare идёт кусками; последний — «0» и пустая
+		 * строка. По нему чтение кончается, не дожидаясь закрытия
+		 * соединения. */
+		static const char whole[] = "HTTP/1.1 200 OK\r\n\r\n2b\r\n{\"accepted\":1}\r\n0\r\n\r\n";
+		static const char part[]  = "HTTP/1.1 200 OK\r\n\r\n2b\r\n{\"accepted\":1}\r\n";
+		static const char zero[]  = "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+
+		if(gowithme_http_reply_done(whole, sizeof(whole) - 1) &&
+		   !gowithme_http_reply_done(part, sizeof(part) - 1) &&
+		   !gowithme_http_reply_done(zero, sizeof(zero) - 1) &&
+		   !gowithme_http_reply_done("0\r\n", 3))
+			printf("  ok   последний кусок тела узнаётся, середина — нет\n");
+		else { printf("  FAIL конец ответа определён неверно\n"); failures++; }
+	}
+
 	if(failures) { printf("провалено: %d\n", failures); return 1; }
 	printf("все проверки прошли\n");
 	return 0;

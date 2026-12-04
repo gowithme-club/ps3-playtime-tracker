@@ -41,6 +41,10 @@
  * держимся на символ короче. */
 #define GOWITHME_TOAST_COLS 27
 
+/* Вместо кода ответа в gowithme_msg_session: сервер ответил 200, но эту
+ * сессию не взял. Не код HTTP и не код транспорта (те — -1..-6). */
+#define GOWITHME_MSG_REFUSED (-100)
+
 #define GOWITHME_BRAND "gowithme.club"
 
 /* « · » — точка посередине (U+00B7) с пробелами. */
@@ -227,15 +231,19 @@ static size_t gowithme_msg_offline(char *out, size_t out_size, int code)
 	return gowithme_msg_done(out, p);
 }
 
-/* Старый плагин ещё в памяти (migrate.h, gowithme_legacy_loaded). */
+/* Старый плагин ещё в памяти (migrate.h, gowithme_legacy_loaded). После
+ * удаления и перезагрузки сам не загрузится никто — старая строка в
+ * autoexec.bat ведёт в никуда, — поэтому четвёртая строка обязательна. */
 static const char *gowithme_msg_legacy(void)
 {
 	return GOWITHME_TR(GOWITHME_BRAND " isn't running\n"
-	                   "Delete the old gwm.sprx\n"
-	                   "and restart the console",
+	                   "Delete the old gwm.sprx,\n"
+	                   "restart the console\n"
+	                   "and load the plugin again",
 	                   GOWITHME_BRAND " не запущен\n"
-	                   "Удалите старый gwm.sprx\n"
-	                   "и перезагрузите консоль");
+	                   "Удалите старый gwm.sprx,\n"
+	                   "перезагрузите консоль\n"
+	                   "и загрузите плагин снова");
 }
 
 /* Плагин прописался в автозагрузку. */
@@ -259,6 +267,8 @@ static const char *gowithme_msg_token_found(void)
  * записано; 400 и 413 — очередь очищена, но сервер данные не взял, их больше
  * нет нигде; остальное осталось в очереди и уедет позже (upload.h). 0 —
  * отправлять было нечего или очередь разошлась не вся.
+ * GOWITHME_MSG_REFUSED — ответ 200, но именно эту сессию сервер отверг
+ * (reply.h); кода у такого отказа нет.
  *
  * total_seconds — сколько человек наиграл в эту игру всего, из ответа
  * сервера (reply.h); 0 — сервер не сказал. Равное самой сессии не
@@ -294,6 +304,9 @@ static size_t gowithme_msg_session(char *out, size_t out_size, const char *title
 
 	if(!net_ready)
 		p = gowithme_lit(p, end, GOWITHME_TR(" not sent\nNo token", " не отправлено\nНет токена"));
+	else if(code == GOWITHME_MSG_REFUSED)
+		p = gowithme_lit(p, end, GOWITHME_TR(" not recorded\nRefused by the server",
+		                                     " не записано\nСервер не принял сессию"));
 	else if(code == 400 || code == 413)
 	{
 		/* Разница важная: здесь данных больше нет нигде, ниже — лежат на

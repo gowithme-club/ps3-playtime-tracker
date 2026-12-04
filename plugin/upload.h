@@ -52,13 +52,18 @@ static void gowithme_batch_fix_times(char *buf, size_t len)
 
 /* Возвращает HTTP-код или GOWITHME_HTTP_ERR_*. 0 — отправлять было нечего.
  *
- * total_out, если задан, получает итог за игру из ответа сервера — сколько
- * человек наиграл в неё всего — или 0. Итог берётся, только когда в батче
- * была одна сессия: тогда единственная записанная строка ответа — она. */
-static int gowithme_upload_sessions(const gowithme_config_t *cfg, uint32_t *total_out)
+ * outcome_out и total_out, если заданы, получают судьбу сессии по ответу
+ * сервера (GOWITHME_REPLY_*) и итог за игру — сколько человек наиграл в неё
+ * всего — или 0. И то и другое известно, только когда в батче была одна
+ * сессия: тогда единственная строка ответа — она. */
+static int gowithme_upload_sessions(const gowithme_config_t *cfg, int *outcome_out,
+                               uint32_t *total_out)
 {
 	size_t body_len = 0;
+	uint32_t total = 0;
+	int outcome = GOWITHME_REPLY_UNKNOWN;
 
+	if(outcome_out) *outcome_out = outcome;
 	if(total_out) *total_out = 0;
 
 	uint64_t len = gowithme_queue_read(gowithme_batch_lines, sizeof(gowithme_batch_lines));
@@ -88,8 +93,11 @@ static int gowithme_upload_sessions(const gowithme_config_t *cfg, uint32_t *tota
 
 	gowithme_status_sessions(code);
 
-	if(code == 200 && count == 1 && total_out)
-		*total_out = gowithme_reply_total(gowithme_batch_lines, reply_len);
+	if(code == 200 && count == 1)
+		outcome = gowithme_reply_outcome(gowithme_batch_lines, reply_len, &total);
+
+	if(outcome_out) *outcome_out = outcome;
+	if(total_out) *total_out = total;
 
 	/* 200 — принято. 400 и 413 повторять бессмысленно: тело не станет лучше,
 	 * а вечный ретрай намертво заклинит очередь. Всё остальное (сеть, 429,

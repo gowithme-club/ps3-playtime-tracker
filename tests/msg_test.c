@@ -109,6 +109,7 @@ static void all_fit(void)
 		GOWITHME_HTTP_ERR_SOCKET, GOWITHME_HTTP_ERR_RESOLVE, GOWITHME_HTTP_ERR_CONNECT,
 		GOWITHME_HTTP_ERR_SEND, GOWITHME_HTTP_ERR_RECV, GOWITHME_HTTP_ERR_PARSE,
 		400, 401, 403, 404, 413, 429, 500, 503, 599, 418, -99, 0, 200,
+		GOWITHME_MSG_REFUSED,
 	};
 	/* 9 ч 59 мин — самая длинная запись сессии короче десяти часов. */
 	static const uint32_t spans[] = { 45, 2820, 3600, 35940 };
@@ -177,7 +178,8 @@ int main(void)
 	check("первый heartbeat: код без названия", buf, "gowithme.club not connected\nCode 418");
 
 	check("старый плагин в памяти", gowithme_msg_legacy(),
-	      "gowithme.club isn't running\nDelete the old gwm.sprx\nand restart the console");
+	      "gowithme.club isn't running\nDelete the old gwm.sprx,\n"
+	      "restart the console\nand load the plugin again");
 	check("автозагрузка", gowithme_msg_autostart(), "gowithme.club\nStarts with the console");
 	check("токен появился", gowithme_msg_token_found(), "gowithme.club started\nToken found");
 
@@ -216,6 +218,11 @@ int main(void)
 	check("очередь не разошлась целиком",
 	      session(buf, sizeof(buf), "Demon's Souls", 2820, 0, 1, 0),
 	      "Demon's Souls\n47 min, will send later");
+
+	/* Ответ 200, но эту сессию сервер не взял (reply.h). */
+	check("сервер ответил, но сессию не взял",
+	      session(buf, sizeof(buf), "Demon's Souls", 2820, 0, 1, GOWITHME_MSG_REFUSED),
+	      "Demon's Souls\n47 min not recorded\nRefused by the server");
 
 	/* Итог за игру показываем только у записанной сессии. */
 	check("итог без записи не показывается",
@@ -279,7 +286,8 @@ int main(void)
 	check("первый heartbeat: код без названия", buf, "gowithme.club не подключён\nКод 418");
 
 	check("старый плагин в памяти", gowithme_msg_legacy(),
-	      "gowithme.club не запущен\nУдалите старый gwm.sprx\nи перезагрузите консоль");
+	      "gowithme.club не запущен\nУдалите старый gwm.sprx,\n"
+	      "перезагрузите консоль\nи загрузите плагин снова");
 	check("автозагрузка", gowithme_msg_autostart(), "gowithme.club\nЗапускается с консолью");
 	check("токен появился", gowithme_msg_token_found(), "gowithme.club запущен\nТокен найден");
 
@@ -308,6 +316,10 @@ int main(void)
 	check("очередь не разошлась целиком",
 	      session(buf, sizeof(buf), "Demon's Souls", 2820, 0, 1, 0),
 	      "Demon's Souls\n47 мин, отправим позже");
+
+	check("сервер ответил, но сессию не взял",
+	      session(buf, sizeof(buf), "Demon's Souls", 2820, 0, 1, GOWITHME_MSG_REFUSED),
+	      "Demon's Souls\n47 мин не записано\nСервер не принял сессию");
 
 	check("меньше минуты",
 	      session(buf, sizeof(buf), "Tekken 6", 45, 0, 1, 200), "Tekken 6\nЗаписано < 1 мин");
