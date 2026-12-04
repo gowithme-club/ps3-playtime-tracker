@@ -22,7 +22,7 @@ PS3 with PS3HEN or custom firmware and syncs them to your
 **Tested on:** 4.92 HFW with PS3HEN 3.5.0.
 
 <p align="center">
-  <img src=".github/assets/profile.png" alt="A gowithme.club profile: 489 hours of playtime and a list of games with the hours played in each" width="100%">
+  <img src=".github/assets/profile.png" alt="A gowithme.club profile showing its PS3 games: 85 hours of playtime and the hours played in each game" width="100%">
 </p>
 
 ## Features
@@ -34,7 +34,7 @@ PS3 with PS3HEN or custom firmware and syncs them to your
 - Starts with the console after the first successful run.
 
 <p align="center">
-  <img src=".github/assets/profile-stats.png" alt="The statistics of the profile: hours, games, trophies and platinums, an activity calendar, records, hours by month and a split by PS5, Switch and PS3" width="100%">
+  <img src=".github/assets/profile-stats.png" alt="The same profile's statistics for PS3: hours, games, trophies and platinums, an activity calendar, records and hours by month" width="100%">
 </p>
 
 ## Install
