@@ -2,6 +2,7 @@
 objs/
 build/
 *.o
+*.d
 *.a
 *.elf
 *.prx

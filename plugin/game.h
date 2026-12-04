@@ -34,13 +34,16 @@ typedef struct
 /* Индекс gameInfo в таблице методов game_plugin_interface. */
 #define GOWITHME_GAMEINFO_VTABLE_INDEX 8
 
-/* Наш собственный экран состояния (app/) — такой же homebrew, и детект видит
- * его ровно как игру. Без этого исключения человек, открывший статус, чтобы
- * проверить, работает ли плагин, получил бы на сервере сессию с игрой
- * «gowithme.club» — и тем длиннее, чем дольше он в неё смотрит.
+/* Наши собственные программы — экран состояния (app/) и установщик
+ * (installer/) — такой же homebrew, и детект видит их ровно как игру. Без
+ * этого исключения человек, открывший одну из них, чтобы проверить, работает
+ * ли плагин, получил бы на сервере сессию с игрой «gowithme.club» — и тем
+ * длиннее, чем дольше он в неё смотрит.
  *
- * Значение обязано совпадать с APPID из app/Makefile. */
-#define GOWITHME_OWN_TITLE_ID "GWMSTATS0"
+ * Значения обязаны совпадать с APPID из app/Makefile и TITLE_ID из
+ * installer/app/Makefile. */
+#define GOWITHME_OWN_TITLE_ID       "GWMSTATS0"
+#define GOWITHME_INSTALLER_TITLE_ID "GOWITHME0"
 
 /* Возвращает 1, если игра запущена, и заполняет out. */
 static int gowithme_get_game(gowithme_game_t *out)
@@ -83,8 +86,9 @@ static int gowithme_get_game(gowithme_game_t *out)
 	 * символа: она ушла бы и на сервер, и в уведомление. */
 	gowithme_utf8_trim(out->title, out->title + gowithme_strlen(out->title));
 
-	/* Свой экран состояния игрой не считаем — отвечаем так же, как на XMB. */
-	if(gowithme_strcmp(out->title_id, GOWITHME_OWN_TITLE_ID) == 0)
+	/* Свои программы игрой не считаем — отвечаем так же, как на XMB. */
+	if(gowithme_strcmp(out->title_id, GOWITHME_OWN_TITLE_ID) == 0 ||
+	   gowithme_strcmp(out->title_id, GOWITHME_INSTALLER_TITLE_ID) == 0)
 	{
 		out->title_id[0] = out->title[0] = 0;
 		return 0;
