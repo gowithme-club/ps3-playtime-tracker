@@ -82,6 +82,9 @@ static int gowithme_read_localusername(const char *dir, char *out, size_t out_si
 	for(size_t i = 0; i < (size_t)got; i++)
 		if(out[i] == '\n' || out[i] == '\r') { out[i] = 0; break; }
 
+	/* Имя длиннее буфера режется по байтам — без половины символа в хвосте. */
+	gowithme_utf8_trim(out, out + gowithme_strlen(out));
+
 	return out[0] != 0;
 }
 

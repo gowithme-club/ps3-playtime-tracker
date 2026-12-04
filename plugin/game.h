@@ -79,6 +79,10 @@ static int gowithme_get_game(gowithme_game_t *out)
 	gowithme_copy_str(out->title_id, sizeof(out->title_id), info + GOWITHME_GAMEINFO_ID_OFF);
 	gowithme_copy_str(out->title,    sizeof(out->title),    info + GOWITHME_GAMEINFO_TT_OFF);
 
+	/* Длинное название режется по байтам — не оставляем в хвосте половину
+	 * символа: она ушла бы и на сервер, и в уведомление. */
+	gowithme_utf8_trim(out->title, out->title + gowithme_strlen(out->title));
+
 	/* Свой экран состояния игрой не считаем — отвечаем так же, как на XMB. */
 	if(gowithme_strcmp(out->title_id, GOWITHME_OWN_TITLE_ID) == 0)
 	{
