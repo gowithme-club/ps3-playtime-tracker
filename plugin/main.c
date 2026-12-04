@@ -134,28 +134,6 @@ static void show_msg(const char *msg)
 #include "msg.h"
 #include "trophy_upload.h"
 
-/* Диагностика: показывает код ответа прямо на экране. Плагин по умолчанию
- * молчит о результатах отправки, и без этого причину сбоя видно только
- * по логам сервера — которых может и не быть. */
-static void gowithme_show_code(const char *what, int code)
-{
-	char msg[80], *p = msg;
-	const char *end = msg + sizeof(msg);
-
-	p = gowithme_append(p, end, "gowithme.club ");
-	p = gowithme_append(p, end, what);
-	p = gowithme_append(p, end, ": ");
-
-	if(code < 0)
-	{
-		p = gowithme_append(p, end, "err -");
-		gowithme_u64(p, end, (uint64_t)(-code));
-	}
-	else gowithme_u64(p, end, (uint64_t)code);
-
-	show_msg(msg);
-}
-
 /* Сон дольками по секунде с проверкой флага.
  *
  * Одним куском спать нельзя: выгрузка ждёт выхода рабочего потока, а поток
@@ -208,8 +186,20 @@ static void gowithme_thread(uint64_t arg)
 	 * впереди ещё конфиг, уведомление и heartbeat со своими таймаутами. */
 	if(!gowithme_running) { gowithme_thread_done = 1; sys_ppu_thread_exit(0); }
 
+	/* Плагин до 1.1.0 ещё в памяти — рядом с ним не работаем (migrate.h):
+	 * говорим, что делать, и уходим тем же путём, что и при выгрузке. */
+	if(gowithme_legacy_loaded())
+	{
+		show_msg(GOWITHME_MSG_LEGACY_LOADED);
+		gowithme_thread_done = 1;
+		sys_ppu_thread_exit(0);
+	}
+
 	/* Конфиг и очередь со старыми именами — до первого чтения (migrate.h). */
 	gowithme_migrate_legacy();
+
+	/* Замена очереди, оборванная выключением (queue.h). */
+	gowithme_queue_recover();
 
 	/* Прошивка и пейлоад — для скобок у консоли на сайте (system.h). */
 	gowithme_system_read();
@@ -246,10 +236,17 @@ static void gowithme_thread(uint64_t arg)
 	if(net_ready)
 	{
 		int code = gowithme_send_heartbeat(&cfg, &session);
-		gowithme_show_code("hb", code);
 		gowithme_autostart_try(code, &cfg);
-		gowithme_show_code(gowithme_clock_synced ? "clock offset sec" : "clock NOT synced",
-		              (int)(gowithme_clock_offset / 1000000));
+
+		/* Удачу не показываем — о ней сказало «loaded». Отказ показываем
+		 * словами: с ним человек пойдёт в настройки или в поддержку. */
+		if(code != 200)
+		{
+			char msg[GOWITHME_MSG_MAX];
+
+			gowithme_msg_offline(msg, sizeof(msg), code);
+			show_msg(msg);
+		}
 	}
 
 	/* Прошлый запуск мог кончиться посреди игры — консоль выключили, не
@@ -299,9 +296,7 @@ static void gowithme_thread(uint64_t arg)
 			/* Уведомление не показывается здесь, а откладывается на
 			 * следующий цикл: показ в момент закрытия сессии проигрывает
 			 * гонку с чёрной заставкой перехода игра→XMB, и тост пропадает
-			 * незамеченным. Проверено на консоли 18 августа 2026, и тем же
-			 * кончилось у PS3PlaytimeTracker — там уведомление точно так же
-			 * кладётся в буфер и выстреливает циклом позже.
+			 * незамеченным.
 			 *
 			 * По возвращаемому значению gowithme_session_update показывать нельзя,
 			 * оно истинно и на старте игры; признак закрытия ставит сама

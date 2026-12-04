@@ -1,10 +1,7 @@
 /* Файл статуса: что плагин делает прямо сейчас.
  *
- * До него у плагина не было на консоли никаких следов вообще. Пока он слал
- * в заглушку на ноутбуке, это сходило с рук — лог был там. Стоило переключить
- * его на боевой сервер, и снаружи стало не видно ничего: жив ли он, дошёл ли
- * трофей, что ответил сервер. Один вечер ушёл на выяснение того, что должно
- * читаться с экрана за секунду.
+ * Других следов на консоли у плагина нет: жив ли он, дошёл ли трофей, что
+ * ответил сервер — всё это должно читаться за секунду.
  *
  * Отсюда и формат: `ключ = значение`, как в gowithme.club.cfg. Разбирается тремя
  * строками и читается человеком прямо по FTP, без всякого приложения.
@@ -108,6 +105,19 @@ static char *gowithme_status_key(char *p, const char *end, const char *key)
 	return gowithme_lit(p, end, " = ");
 }
 
+/* Код ответа со знаком: коды самого плагина отрицательные (http.h), и без
+ * знака «нет связи» (-3) читалось бы как 18446744073709551613. */
+static char *gowithme_status_code(char *p, const char *end, int code)
+{
+	if(code < 0)
+	{
+		p = gowithme_lit(p, end, "-");
+		return gowithme_u64(p, end, (uint64_t)(-(int64_t)code));
+	}
+
+	return gowithme_u64(p, end, (uint64_t)code);
+}
+
 /* Метка или прочерк, если события ещё не было. */
 static char *gowithme_status_stamp(char *p, const char *end, const char *iso)
 {
@@ -197,17 +207,17 @@ static void gowithme_status_write(const gowithme_config_t *cfg, const gowithme_s
 	p = gowithme_status_key(p, end, "\nheartbeat");
 	p = gowithme_status_stamp(p, end, gowithme_status.hb_at);
 	p = gowithme_lit(p, end, " ");
-	p = gowithme_u64(p, end, (uint64_t)gowithme_status.hb_code);
+	p = gowithme_status_code(p, end, gowithme_status.hb_code);
 
 	p = gowithme_status_key(p, end, "\nsessions");
 	p = gowithme_status_stamp(p, end, gowithme_status.sess_at);
 	p = gowithme_lit(p, end, " ");
-	p = gowithme_u64(p, end, (uint64_t)gowithme_status.sess_code);
+	p = gowithme_status_code(p, end, gowithme_status.sess_code);
 
 	p = gowithme_status_key(p, end, "\ntrophies");
 	p = gowithme_status_stamp(p, end, gowithme_status.trop_at);
 	p = gowithme_lit(p, end, " ");
-	p = gowithme_u64(p, end, (uint64_t)gowithme_status.trop_code);
+	p = gowithme_status_code(p, end, gowithme_status.trop_code);
 	p = gowithme_lit(p, end, " ");
 	p = gowithme_lit(p, end, gowithme_status.trop_set[0] ? gowithme_status.trop_set : "-");
 

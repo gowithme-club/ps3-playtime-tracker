@@ -94,6 +94,19 @@ static void gowithme_session_close(gowithme_session_t *s, uint64_t tick)
 
 	if(!s->active) return;
 
+	/* Часы переставили назад посреди сессии: разность тиков ушла бы в огромное
+	 * число, а конец оказался бы раньше начала, и сервер такую строку отверг
+	 * бы. Длительность не выдумываем. Последний снимок (checkpoint.h) писался,
+	 * пока часы шли вперёд, и измерен честно — он и уходит в очередь, тем же
+	 * путём, что после выключения посреди игры. Уведомления нет: сколько
+	 * длилась сессия, плагин не знает. */
+	if(tick < s->start_tick)
+	{
+		gowithme_checkpoint_recover();
+		gowithme_session_init(s);
+		return;
+	}
+
 	/* Название может не определиться — тогда в сообщении хотя бы title id. */
 	gowithme_copy_str(gowithme_last_closed.title, sizeof(gowithme_last_closed.title),
 	             s->title[0] ? s->title : s->title_id);

@@ -173,6 +173,9 @@ static int gowithme_http_post(const gowithme_config_t *cfg, const char *path,
 
 	if(got <= 0) return GOWITHME_HTTP_ERR_RECV;
 
+	/* Разбор заголовков идёт до терминатора, а не только по длине. */
+	resp[got] = 0;
+
 	/* Заголовок Date есть в любом ответе — по нему правим часы консоли. */
 	gowithme_clock_sync(resp, (size_t)got);
 

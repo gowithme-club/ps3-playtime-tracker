@@ -32,6 +32,8 @@
 /* Кусок, которым переписывается хвост файла. На стеке не лежит. */
 #define GOWITHME_QUEUE_CHUNK 4096
 
+static char gowithme_queue_chunk[GOWITHME_QUEUE_CHUNK];
+
 static uint64_t gowithme_queue_size(void)
 {
 	CellFsStat st;
@@ -86,12 +88,17 @@ static uint64_t gowithme_queue_read(char *buf, size_t size)
 
 /* Выбрасывает из очереди первые consumed байт, сохраняя всё, что дописалось
  * позже. Хвост переносится через временный файл, чтобы обрыв питания посреди
- * операции не порезал ещё не отправленное. */
+ * операции не порезал ещё не отправленное.
+ *
+ * Очередь заменяется, только если хвост перенесён целиком. Не вышло (диск
+ * полон, ошибка чтения) — очередь остаётся как была: отправленное уедет
+ * ещё раз, и сервер отбросит его как дубли, а неотправленное цело. */
 static int gowithme_queue_consume(uint64_t consumed)
 {
 	int src, dst;
-	char chunk[GOWITHME_QUEUE_CHUNK];
+	char *chunk = gowithme_queue_chunk;
 	uint64_t pos = 0;
+	int whole = 0;
 
 	if(!consumed) return 0;
 
@@ -122,17 +129,37 @@ static int gowithme_queue_consume(uint64_t consumed)
 	{
 		uint64_t got = 0, put = 0;
 
-		if(cellFsRead(src, chunk, sizeof(chunk), &got) != CELL_FS_SUCCEEDED || !got) break;
+		if(cellFsRead(src, chunk, GOWITHME_QUEUE_CHUNK, &got) != CELL_FS_SUCCEEDED) break;
+		if(!got) { whole = 1; break; }
 		if(cellFsWrite(dst, chunk, got, &put) != CELL_FS_SUCCEEDED || put != got) break;
 	}
 
 	cellFsClose(src);
 	cellFsClose(dst);
 
+	if(!whole)
+	{
+		cellFsUnlink(GOWITHME_QUEUE_TMP);
+		return -1;
+	}
+
 	cellFsUnlink(GOWITHME_QUEUE_FILE);
 	cellFsRename(GOWITHME_QUEUE_TMP, GOWITHME_QUEUE_FILE);
 
 	return 0;
+}
+
+/* При загрузке: выключение между удалением очереди и переименованием
+ * временного файла оставляет на диске только его. Он к этому моменту
+ * перенесён целиком (см. выше) — возвращаем на место. */
+static void gowithme_queue_recover(void)
+{
+	CellFsStat st;
+
+	if(cellFsStat(GOWITHME_QUEUE_FILE, &st) == CELL_FS_SUCCEEDED) return;
+	if(cellFsStat(GOWITHME_QUEUE_TMP, &st) != CELL_FS_SUCCEEDED) return;
+
+	cellFsRename(GOWITHME_QUEUE_TMP, GOWITHME_QUEUE_FILE);
 }
 
 #endif /* GOWITHME_QUEUE_H */

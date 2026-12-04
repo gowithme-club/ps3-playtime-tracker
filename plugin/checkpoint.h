@@ -103,9 +103,10 @@ static void gowithme_checkpoint_write(const char *buf, size_t len)
 	cellFsRename(GOWITHME_CHECKPOINT_TMP, GOWITHME_CHECKPOINT_FILE);
 }
 
-/* Вызывается один раз при загрузке, до первого снимка нового запуска, и после
- * первого heartbeat — чтобы поправка часов уже была выучена. Возвращает 1,
- * если сессия прошлого запуска легла в очередь. */
+/* Вызывается при загрузке, до первого снимка нового запуска, и после первого
+ * heartbeat — чтобы поправка часов уже была выучена. И ещё при закрытии
+ * сессии, посреди которой часы переставили назад (session.h). Возвращает 1,
+ * если сессия из снимка легла в очередь. */
 static int gowithme_checkpoint_recover(void)
 {
 	static const char *paths[2] = { GOWITHME_CHECKPOINT_FILE, GOWITHME_CHECKPOINT_TMP };
