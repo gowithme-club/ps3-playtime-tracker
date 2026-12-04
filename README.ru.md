@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src=".github/assets/banner.png" alt="Трекер игрового времени для PS3: PS3 на HEN или CFW отправляет сессии, часы и трофеи в один профиль gowithme.club" width="100%"></a>
+  <a href="https://gowithme.club"><img src=".github/assets/banner.png" alt="Трекер игрового времени для PS3. gowithme.club: вся игровая история в одном профиле — прошитые PS5, PS3 и Switch и официальные аккаунты PlayStation, Steam, Xbox и Nintendo" width="100%"></a>
 </p>
 
 <p align="center">

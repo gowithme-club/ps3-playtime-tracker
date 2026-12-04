@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src=".github/assets/banner.png" alt="PS3 playtime tracker: a PS3 on HEN or CFW sends play sessions, hours and trophies to one gowithme.club profile" width="100%"></a>
+  <a href="https://gowithme.club"><img src=".github/assets/banner.png" alt="PS3 playtime tracker. gowithme.club: your whole gaming history in one profile, from jailbroken PS5, PS3 and Switch consoles and official PlayStation, Steam, Xbox and Nintendo accounts" width="100%"></a>
 </p>
 
 <p align="center">
