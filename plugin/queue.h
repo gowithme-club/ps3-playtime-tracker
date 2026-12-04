@@ -104,6 +104,9 @@ static int gowithme_queue_consume(uint64_t consumed)
 
 	if(consumed >= gowithme_queue_size())
 	{
+		/* Временный файл — первым: оставшись один, он при следующей загрузке
+		 * был бы принят за очередь (gowithme_queue_recover). */
+		cellFsUnlink(GOWITHME_QUEUE_TMP);
 		cellFsUnlink(GOWITHME_QUEUE_FILE);
 		return 0;
 	}
@@ -151,12 +154,19 @@ static int gowithme_queue_consume(uint64_t consumed)
 
 /* При загрузке: выключение между удалением очереди и переименованием
  * временного файла оставляет на диске только его. Он к этому моменту
- * перенесён целиком (см. выше) — возвращаем на место. */
+ * перенесён целиком (см. выше) — возвращаем на место. Временный файл рядом
+ * с живой очередью — недописанная копия от выключения посреди переноса;
+ * её убираем, чтобы она не всплыла позже со старыми сессиями. */
 static void gowithme_queue_recover(void)
 {
 	CellFsStat st;
 
-	if(cellFsStat(GOWITHME_QUEUE_FILE, &st) == CELL_FS_SUCCEEDED) return;
+	if(cellFsStat(GOWITHME_QUEUE_FILE, &st) == CELL_FS_SUCCEEDED)
+	{
+		cellFsUnlink(GOWITHME_QUEUE_TMP);
+		return;
+	}
+
 	if(cellFsStat(GOWITHME_QUEUE_TMP, &st) != CELL_FS_SUCCEEDED) return;
 
 	cellFsRename(GOWITHME_QUEUE_TMP, GOWITHME_QUEUE_FILE);
