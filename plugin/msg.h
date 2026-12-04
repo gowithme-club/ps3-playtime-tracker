@@ -158,6 +158,24 @@ static size_t gowithme_msg_session(char *out, size_t out_size, const char *title
 	return (size_t)(p - out);
 }
 
+/* Первый heartbeat после загрузки не прошёл. Удачу отдельно не показываем:
+ * о ней уже сказало «loaded», а код ответа человеку у телевизора ни к чему. */
+static size_t gowithme_msg_offline(char *out, size_t out_size, int code)
+{
+	char *p = out;
+	const char *end = out + out_size;
+
+	p = gowithme_lit(p, end, "gowithme.club: not connected\n");
+	p = gowithme_code_text(p, end, code);
+
+	return (size_t)(p - out);
+}
+
+/* Старый плагин ещё в памяти (main.c, gowithme_legacy_loaded). */
+#define GOWITHME_MSG_LEGACY_LOADED \
+	"gowithme.club: gwm.sprx is still running\n" \
+	"Delete it, restart, then load again"
+
 /* Сообщение об отправке трофейного набора. Названий трофеев у нас нет —
  * TROPUSR.DAT отдаёт только числовые id, а setId вида NPWR01234_00 человеку
  * ничего не говорит, — поэтому сообщается сам факт отправки. */

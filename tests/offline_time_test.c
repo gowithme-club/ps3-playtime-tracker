@@ -140,7 +140,7 @@ int main(void)
 			"\"title\":\"Midnight Club\",\"platform\":\"ps3\","
 			"\"startedAt\":\"2026-08-16T22:14:18Z\","
 			"\"endedAt\":\"2026-08-16T22:20:18Z\",\"seconds\":360}\n"
-			"{\"account\":\"Eplring\",\"titleId\":\"BCES00609\","
+			"{\"account\":\"SamplePlayer\",\"titleId\":\"BCES00609\","
 			"\"title\":\"inFamous\",\"platform\":\"ps3\","
 			"\"startedAt\":\"2026-08-16T23:00:00Z\","
 			"\"endedAt\":\"2026-08-16T23:01:50Z\",\"seconds\":110}\n";
@@ -150,7 +150,7 @@ int main(void)
 			"\"title\":\"Midnight Club\",\"platform\":\"ps3\","
 			"\"startedAt\":\"2026-08-16T22:13:18Z\","
 			"\"endedAt\":\"2026-08-16T22:19:18Z\",\"seconds\":360}\n"
-			"{\"account\":\"Eplring\",\"titleId\":\"BCES00609\","
+			"{\"account\":\"SamplePlayer\",\"titleId\":\"BCES00609\","
 			"\"title\":\"inFamous\",\"platform\":\"ps3\","
 			"\"startedAt\":\"2026-08-16T22:59:00Z\","
 			"\"endedAt\":\"2026-08-16T23:00:50Z\",\"seconds\":110}\n";

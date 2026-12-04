@@ -1,6 +1,6 @@
 /* Что стоит на консоли: прошивка и пейлоад, для поля system в heartbeat.
  *
- * Сайт показывает это в скобках у консоли — «(4.92, PS3HEN 3.5)», как у
+ * Сайт показывает это в скобках у консоли — «(4.92, PS3HEN 3.5.0)», как у
  * Switch и PS5, — и по этой строке поддержка читает отчёт. Читаем ровно так,
  * как vsh_menu из webMAN MOD, на чьём каркасе стоит плагин
  * (_Projects_/vsh_menu/include/sys_info.h):
@@ -10,7 +10,9 @@
  *   цифрам;
  * - пейлоад — системный вызов 8 Cobra: 0x7000 говорит, есть ли он вообще,
  *   0x1337 отвечает 0x1337 у PS3HEN, 0x7FFF отвечает 0x666 у Mamba; версия —
- *   0x1339 у HEN, 0x7001 у Cobra и Mamba.
+ *   0x1339 у HEN, 0x7001 у Cobra и Mamba. У HEN это три тетрады, 0x0MmP
+ *   (HEN_REV в его исходниках: 0x0311 — 3.1.1, 0x0360 — 3.6.0), и пишем мы
+ *   её так, как HEN называет свои релизы, а не как vsh_menu («3.11»).
  *
  * Чего не прочитали, того не шлём: пустое поле сервер просто не показывает.
  * Названия сборок CFW (Evilnat, Rebug) отсюда не видны, их и не угадываем.
@@ -59,15 +61,27 @@ static void gowithme_firmware_text(char *out, size_t out_size, uint32_t firmware
 	out[4] = 0;
 }
 
-/* «PS3HEN 3.5», «Cobra 8.4», «Mamba 8.4»: имя и версия, как их пишет
- * vsh_menu — младшая тетрада вместо байта, если в ней ноль. */
+/* Дописывает число шестнадцатерично и, если просили, точку перед ним. */
+static char *gowithme_hex_part(char *p, const char *end, int dot, uint32_t v)
+{
+	char num[9];
+
+	if(dot && p < end - 1) *p++ = '.';
+	if(gowithme_hex(num, sizeof(num), v))
+		for(const char *q = num; *q && p < end - 1; q++) *p++ = *q;
+
+	*p = 0;
+	return p;
+}
+
+/* «PS3HEN 3.5.0», «Cobra 8.4», «Mamba 8.4». У HEN три тетрады — три числа.
+ * У Cobra и Mamba — как у vsh_menu: младшая тетрада вместо байта, если в
+ * ней ноль. */
 static void gowithme_payload_text(char *out, size_t out_size, int hen, int mamba, uint16_t version)
 {
 	const char *name = hen ? "PS3HEN" : mamba ? "Mamba" : "Cobra";
-	uint32_t minor = (version & 0xF) ? (version & 0xFF) : ((version >> 4) & 0xF);
 	char *p = out;
 	const char *end = out + out_size;
-	char num[9];
 
 	if(!out_size) return;
 	out[0] = 0;
@@ -75,13 +89,15 @@ static void gowithme_payload_text(char *out, size_t out_size, int hen, int mamba
 	while(*name && p < end - 1) *p++ = *name++;
 	if(p < end - 1) *p++ = ' ';
 
-	if(gowithme_hex(num, sizeof(num), (uint32_t)(version >> 8)))
-		for(const char *q = num; *q && p < end - 1; q++) *p++ = *q;
-	if(p < end - 1) *p++ = '.';
-	if(gowithme_hex(num, sizeof(num), minor))
-		for(const char *q = num; *q && p < end - 1; q++) *p++ = *q;
+	p = gowithme_hex_part(p, end, 0, (uint32_t)(version >> 8));
 
-	*p = 0;
+	if(hen)
+	{
+		p = gowithme_hex_part(p, end, 1, (uint32_t)((version >> 4) & 0xF));
+		gowithme_hex_part(p, end, 1, (uint32_t)(version & 0xF));
+	}
+	else gowithme_hex_part(p, end, 1, (version & 0xF) ? (uint32_t)(version & 0xFF)
+	                                                  : (uint32_t)((version >> 4) & 0xF));
 }
 
 #ifndef GOWITHME_HOST_TEST

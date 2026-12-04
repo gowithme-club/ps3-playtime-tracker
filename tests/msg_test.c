@@ -101,6 +101,14 @@ int main(void)
 	      session(buf, sizeof(buf), "BLES00932", 2820, 1, 200),
 	      "gowithme.club: BLES00932\nSession 47 min, sent");
 
+	printf("первый heartbeat не прошёл:\n");
+
+	gowithme_msg_offline(buf, sizeof(buf), 401);
+	check("первый heartbeat: неверный токен", buf, "gowithme.club: not connected\nbad token (401)");
+
+	gowithme_msg_offline(buf, sizeof(buf), GOWITHME_HTTP_ERR_CONNECT);
+	check("первый heartbeat: нет связи", buf, "gowithme.club: not connected\nno connect (-3)");
+
 	printf("трофеи:\n");
 
 	gowithme_msg_trophies(buf, sizeof(buf), 200);

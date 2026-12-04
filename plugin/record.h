@@ -53,6 +53,78 @@ static size_t gowithme_build_session(char *out, size_t out_size,
 	return (size_t)(p - out);
 }
 
+/* Целая сессия в строке очереди: от последнего `{"account":"` до конца.
+ *
+ * Строка очереди — один объект сессии. Если питание пропало посреди дозаписи,
+ * обрывок остаётся без перевода строки, и следующая сессия дописывается прямо
+ * за ним: `{"account":"A","titleId":"BLES0{"account":"B",…}`. Целиком такая
+ * строка — не JSON; уйди она в батч, сервер отверг бы его весь, а отвергнутый
+ * батч выбрасывается из очереди вместе с десятком целых сессий.
+ *
+ * Начало объекта внутри значения встретиться не может — кавычки в значениях
+ * экранированы (json.h), — поэтому всё от последнего такого начала и есть
+ * целая сессия, а перед ним обрывок. Возвращает NULL, если целой нет. */
+static const char *gowithme_queue_line_session(const char *line, size_t len, size_t *out_len)
+{
+	static const char key[] = "{\"account\":\"";
+	const size_t kl = sizeof(key) - 1;
+
+	if(len <= kl || line[len - 1] != '}') return NULL;
+
+	for(size_t i = len - kl; ; i--)
+	{
+		if(gowithme_strncmp(line + i, key, kl) == 0)
+		{
+			*out_len = len - i;
+			return line + i;
+		}
+		if(!i) break;
+	}
+
+	return NULL;
+}
+
+/* Склеивает строки очереди в {"sessions":[...]}: из каждой строки берётся
+ * целая сессия, обрывки пропускаются. Возвращает число сессий в батче. */
+static int gowithme_batch_build(const char *lines, size_t lines_len,
+                           char *out, size_t out_size, size_t *out_len)
+{
+	char *p = out;
+	const char *end = out + out_size;
+	int count = 0;
+
+	p = gowithme_lit(p, end, "{\"sessions\":[");
+
+	const char *line = lines;
+	const char *stop = lines + lines_len;
+
+	while(line < stop)
+	{
+		const char *nl = line;
+		while(nl < stop && *nl != '\n') nl++;
+
+		size_t session_len = 0;
+		const char *session = gowithme_queue_line_session(line, (size_t)(nl - line), &session_len);
+
+		if(session)
+		{
+			if(count) p = gowithme_lit(p, end, ",");
+
+			/* Сессия уже готовый JSON-объект — копируем как есть. */
+			for(size_t i = 0; i < session_len && p < end - 1; i++) *p++ = session[i];
+			*p = 0;
+			count++;
+		}
+
+		line = nl + 1;
+	}
+
+	p = gowithme_lit(p, end, "]}");
+	*out_len = (size_t)(p - out);
+
+	return count;
+}
+
 /* Тело heartbeat. current пустой, если никто не играет, — так и задумано
  * документом: это признак «консоль включена, но игры нет». system — что
  * стоит на консоли (system.h); пустые поля не шлются, пустой объект тоже. */
