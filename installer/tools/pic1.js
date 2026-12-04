@@ -1,14 +1,14 @@
-// Рисует PIC1.PNG — фон, который XMB показывает во весь экран, пока выбрана
-// наша программа: тональный геймпад и справа то, чем занят сервис, со знаками
-// платформ, Telegram и Discord. Композиция та же, что у фона плитки в трекере
-// PS5, в размере 1920×1080.
+// Draws PIC1.PNG, the background XMB shows full screen while our
+// program is selected: a tonal gamepad and, on the right, what the service does, with the marks
+// of platforms, Telegram and Discord. The composition is the same as the tile background in the PS5
+// tracker, at 1920×1080.
 //
-//   node installer/tools/pic1.js <репозиторий server> <каталог с Inter> <PIC1.PNG> [макет.png]
+//   node installer/tools/pic1.js <server repository> <directory with Inter> <PIC1.PNG> [mockup.png]
 //
-// Слева и по центру XMB кладёт свои значки и подписи, в правом верхнем углу —
-// часы, поэтому всё читаемое стоит справа внизу, а под интерфейсом остаётся
-// только тёмный фон и тональная фигура. Макет с примерной разметкой XMB нужен,
-// чтобы увидеть это до консоли.
+// XMB puts its icons and labels on the left and center, and a clock in the top right,
+// so everything readable sits at the bottom right, and under the interface only
+// the dark background and the tonal figure remain. The mockup with an approximate XMB layout is needed
+// to see this before the console.
 const fs = require('fs');
 const path = require('path');
 
@@ -36,7 +36,7 @@ const ROWS = [
 
 function markSvg(file) {
   if (file === 'telegram') {
-    // У Telegram свой файл — синий диск; здесь белый диск с вырезанным самолётом.
+    // Telegram has its own file, a blue disc; here a white disc with a cut-out plane.
     const t = fs.readFileSync(path.join(PUBLIC, 'services/telegram.svg'), 'utf8');
     const plane = t.match(/<path fill="#fff" d="([^"]+)"/)[1];
     return { vb: [0, 0, 24, 24], inner: `<mask id="tgm"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="${plane}" fill="#000"/></mask><rect width="24" height="24" fill="#fff" mask="url(#tgm)"/>` };
@@ -60,8 +60,8 @@ function marks() {
 
 const render = svg => new Resvg(svg, { font: { fontFiles: FONTS, loadSystemFonts: false, defaultFontFamily: 'Inter' } }).render().asPng();
 
-// Примерная разметка XMB в 1080 строк: ряд категорий, под выбранной — столбец
-// программ, выбранная крупнее и с подписью, в углу часы.
+// An approximate XMB layout at 1080 lines: a row of categories, under the selected one a column
+// of programs, the selected one larger and with a label, a clock in the corner.
 function mock(icon) {
   const cats = Array.from({ length: 9 }, (_, i) => {
     const x = 142 + i * 172, on = i === 2;
@@ -85,10 +85,10 @@ function mock(icon) {
     ${marks()}
     <text x="${RIGHT}" y="${DESC.y}" text-anchor="end" font-family="Inter" font-weight="${DESC.weight}" font-size="${DESC.size}" fill="${TEXT}">${DESC.text}</text></svg>`;
 
-  // Консоли нужен обычный PNG: 24 бита, без альфа-канала и чересстрочности.
+  // The console needs a plain PNG: 24 bits, no alpha channel and no interlacing.
   const png = await sharp(render(svg)).removeAlpha().png({ compressionLevel: 9, progressive: false }).toBuffer();
   fs.writeFileSync(out, png);
-  console.log(out, png.length, 'байт');
+  console.log(out, png.length, 'bytes');
 
   if (mockOut) {
     const icon = fs.readFileSync(path.join(path.dirname(out), 'ICON0.PNG')).toString('base64');

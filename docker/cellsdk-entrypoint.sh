@@ -1,20 +1,20 @@
 #!/bin/sh
-# Переходник между win32-бинарниками Cell SDK и его же системой сборки.
+# Adapter between the Cell SDK's win32 binaries and its own build system.
 #
-# sdk.makedef.mk выбирает хост по `uname`: под Linux он идёт в $(CELL_SDK)/host-linux
-# и ждёт исполняемые файлы без расширения. В установщике таких сборок нет — только
-# host-win32. Поэтому собираем поверх смонтированного SDK свой каталог host-linux,
-# где на каждый .exe лежит шелл-обёртка, вызывающая его через wine.
+# sdk.makedef.mk picks the host by `uname`: on Linux it looks in $(CELL_SDK)/host-linux
+# and expects executables without an extension. The SDK installer has no such
+# builds, only host-win32. So on top of the mounted SDK we build our own
+# host-linux directory, where each .exe has a shell wrapper that calls it through wine.
 #
-# Оригинальный SDK монтируется только на чтение и не меняется.
+# The original SDK is mounted read-only and is not changed.
 set -eu
 
 SDK_WIN="${CELL_SDK_WIN:-/opt/cell-win}"
 OUT="${CELL_SDK:-/opt/cell}"
 
 [ -d "$SDK_WIN/host-win32" ] || {
-	echo "Cell SDK не смонтирован: нет $SDK_WIN/host-win32" >&2
-	echo "запускай с -v \$PWD/sdk/cell:$SDK_WIN:ro" >&2
+	echo "Cell SDK is not mounted: $SDK_WIN/host-win32 is missing" >&2
+	echo "run with -v \$PWD/sdk/cell:$SDK_WIN:ro" >&2
 	exit 1
 }
 

@@ -1,13 +1,13 @@
-/* Отправка на сервер.
+/* Upload to the server.
  *
- * Две вещи из docs/ingest-api-v1-client.md:
- *   - POST /ingest/v1/sessions — батч закрытых сессий из очереди;
- *   - POST /ingest/v1/heartbeat — «кто играет прямо сейчас», раз в ~60 секунд.
+ * Two things from docs/ingest-api-v1-client.md:
+ *   - POST /ingest/v1/sessions: a batch of closed sessions from the queue;
+ *   - POST /ingest/v1/heartbeat: "who is playing right now", once in ~60 seconds.
  *
- * По контракту достаточно кода ответа; тело читается только у отправки
- * сессий — ради итога за игру для уведомления (reply.h). GET /sync и
- * дозаливка по watermark не реализованы намеренно — источник истины у нас
- * файл очереди на HDD, а сервер идемпотентен. Подробности в docs/DEVELOPMENT.ru.md.
+ * By the contract the response code is enough; the body is read only when sending
+ * sessions, for the game total in the notification (reply.h). GET /sync and
+ * catch-up by watermark are deliberately not implemented: our source of truth is
+ * the queue file on the HDD, and the server is idempotent. Details in docs/DEVELOPMENT.md.
  */
 
 #ifndef GOWITHME_UPLOAD_H
@@ -27,8 +27,8 @@
 #define GOWITHME_PATH_SESSIONS  "/ingest/v1/sessions"
 #define GOWITHME_PATH_HEARTBEAT "/ingest/v1/heartbeat"
 
-/* Сколько очереди отправляем за раз. Лимиты сервера (500 сессий, 1 МБ)
- * сильно выше, но держать такой буфер в плагине незачем. */
+/* How much of the queue we send at once. The server limits (500 sessions, 1 MB)
+ * are much higher, but there is no reason to keep such a buffer in the plugin. */
 #define GOWITHME_BATCH_READ 4096
 #define GOWITHME_BATCH_BODY 5120
 
@@ -36,13 +36,13 @@ static char gowithme_batch_lines[GOWITHME_BATCH_READ];
 static char gowithme_batch_body[GOWITHME_BATCH_BODY];
 static char gowithme_hb_body[GOWITHME_HEARTBEAT_MAX];
 
-/* Сдвигает метки времени в прочитанном куске очереди на текущую поправку часов.
+/* Shifts the timestamps in the chunk of queue that was read by the current clock correction.
  *
- * На диск сессии ложатся сырым временем консоли: в офлайне поправку взять
- * неоткуда — она приходит с заголовком Date, то есть только вместе с ответом
- * сервера. К моменту отправки поправка уже есть, и применить её надо в том
- * числе к сессиям недельной давности. Случай «часы прыгнули, пока консоль
- * стояла без сети» этим не лечится — такой информации на консоли просто нет.
+ * Sessions lie on disk in raw console time: offline there is nowhere to get
+ * the correction, as it comes with the Date header, that is, only with the server's
+ * response. By the time of upload the correction is already there, and it must be applied
+ * to week-old sessions too. The case "the clock jumped while the console
+ * stood without a network" is not cured by this: the console simply has no such information.
  */
 static void gowithme_batch_fix_times(char *buf, size_t len)
 {
@@ -51,12 +51,12 @@ static void gowithme_batch_fix_times(char *buf, size_t len)
 	gowithme_times_shift(buf, len, gowithme_clock_offset);
 }
 
-/* Возвращает HTTP-код или GOWITHME_HTTP_ERR_*. 0 — отправлять было нечего.
+/* Returns the HTTP code or GOWITHME_HTTP_ERR_*. 0 means there was nothing to send.
  *
- * outcome_out и total_out, если заданы, получают судьбу сессии по ответу
- * сервера (GOWITHME_REPLY_*) и итог за игру — сколько человек наиграл в неё
- * всего — или 0. И то и другое известно, только когда в батче была одна
- * сессия: тогда единственная строка ответа — она. */
+ * outcome_out and total_out, if given, receive the session's fate by the server's
+ * response (GOWITHME_REPLY_*) and the game total (how much the person has played
+ * it in all), or 0. Both are known only when the batch had one
+ * session: then the only line of the response is it. */
 static int gowithme_upload_sessions(const gowithme_config_t *cfg, int *outcome_out,
                                uint32_t *total_out)
 {
@@ -70,22 +70,22 @@ static int gowithme_upload_sessions(const gowithme_config_t *cfg, int *outcome_o
 	uint64_t len = gowithme_queue_read(gowithme_batch_lines, sizeof(gowithme_batch_lines));
 	if(!len) return 0;
 
-	/* В очереди сырое время консоли — поправку добавляем здесь. */
+	/* The queue holds raw console time: we add the correction here. */
 	gowithme_batch_fix_times(gowithme_batch_lines, (size_t)len);
 
 	int count = gowithme_batch_build(gowithme_batch_lines, (size_t)len,
 	                            gowithme_batch_body, sizeof(gowithme_batch_body), &body_len);
 
-	/* Ни одной целой сессии — в прочитанном одни обрывки (record.h). Их
-	 * выбрасываем, иначе они навсегда встанут в голове очереди. */
+	/* Not a single whole session: the read part is all fragments (record.h). We
+	 * drop them, or they would stick at the head of the queue forever. */
 	if(!count)
 	{
 		gowithme_queue_consume(len);
 		return 0;
 	}
 
-	/* Прочитанные строки очереди уже в теле запроса — их буфер принимает
-	 * ответ сервера. Дальше от очереди нужна только длина прочитанного. */
+	/* The queue lines that were read are already in the request body, and their buffer takes
+	 * the server's response. After that we need only the length of what was read from the queue. */
 	size_t reply_len = 0;
 
 	int code = gowithme_http_exchange(cfg, GOWITHME_PATH_SESSIONS, gowithme_batch_body, body_len,
@@ -100,9 +100,9 @@ static int gowithme_upload_sessions(const gowithme_config_t *cfg, int *outcome_o
 	if(outcome_out) *outcome_out = outcome;
 	if(total_out) *total_out = total;
 
-	/* 200 — принято. 400 и 413 повторять бессмысленно: тело не станет лучше,
-	 * а вечный ретрай намертво заклинит очередь. Всё остальное (сеть, 429,
-	 * 5xx, 401) оставляем в очереди и пробуем позже. */
+	/* 200 means accepted. Retrying 400 and 413 is pointless: the body will not get better,
+	 * and an endless retry would jam the queue for good. Everything else (network, 429,
+	 * 5xx, 401) stays in the queue and we try later. */
 	if(code == 200 || code == 400 || code == 413) gowithme_queue_consume(len);
 
 	return code;
@@ -116,8 +116,8 @@ static int gowithme_send_heartbeat(const gowithme_config_t *cfg, const gowithme_
 
 	gowithme_iso_from_tick(sent_at, gowithme_tick_now());
 
-	/* Сессия хранит сырой тик: поправку добавляем здесь, чтобы heartbeat
-	 * всегда уходил с самой свежей из выученных. */
+	/* The session holds a raw tick: we add the correction here, so that heartbeat
+	 * always goes out with the freshest learned one. */
 	gowithme_iso_from_tick(started_at, gowithme_tick_correct(s->start_tick));
 
 	len = gowithme_build_heartbeat(gowithme_hb_body, sizeof(gowithme_hb_body), sent_at,

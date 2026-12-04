@@ -1,5 +1,5 @@
-# Установщик: программа на Cell SDK. Собирается в той же виртуалке, что и
-# плагин (корневой Makefile, цель sprx); запускает сборку и упаковку
+# Installer: a program on the Cell SDK. Built in the same VM as the
+# plugin (root Makefile, target sprx); the build and packaging are run by
 # installer/build.sh.
 
 CELL_MK_DIR = $(CELL_SDK)/samples/mk
@@ -14,7 +14,7 @@ PPU_TARGET   = installer.elf
 PPU_INCDIRS += -I. -I../third_party -I../../plugin
 PPU_LDLIBS   = -lgcm_cmd -lgcm_sys_stub -lsysutil_stub -lsysmodule_stub \
                -lfs_stub -lio_stub -lnet_stub -lnetctl_stub -lm
-# Как у плагина: линкер SN в установщике SDK отсутствует, берём GNU.
+# As for the plugin: the SN linker is absent from the installer SDK, so we use GNU.
 PPU_LDFLAGS += -mno-sn-ld
 PPU_CFLAGS  += -O2 -std=gnu99 -Wall -Wno-unused-function -DTITLE_ID=\"$(TITLE_ID)\"
 

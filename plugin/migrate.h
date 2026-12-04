@@ -1,22 +1,22 @@
-/* Переезд с имён до 1.1.0.
+/* Move from the names used before 1.1.0.
  *
- * До 1.1.0 плагин назывался gwm.sprx, конфиг — gwm.cfg, служебная папка —
- * /dev_hdd0/tmp/gwm. Новая версия забирает старое себе на старте, до первого
- * чтения: конфиг с токеном — переименованием, папку с неотправленной
- * очередью и снимком открытой сессии — переименованием целиком или, если
- * каталог не переименовался, по файлам. Строку автозагрузки переписывает
- * autostart.h после первого ответа 200.
+ * Before 1.1.0 the plugin was called gwm.sprx, the config gwm.cfg, the working folder
+ * /dev_hdd0/tmp/gwm. The new version takes the old ones over at startup, before the first
+ * read: the config with the token by renaming, the folder with the unsent
+ * queue and the open-session snapshot by renaming it whole or, if
+ * the directory did not rename, file by file. The autostart line is rewritten by
+ * autostart.h after the first 200 response.
  *
- * Сам gwm.sprx не трогаем: удаляет его человек (README, «Обновление»).
+ * We do not touch gwm.sprx itself: the person deletes it (README, "Updating").
  *
- * Рядом с работающим старым плагином новый не встаёт вовсе
- * (gowithme_legacy_loaded): оба вели бы каждую сессию, а сервер различает
- * сессии по точному времени начала — оно у двух плагинов расходится на
- * секунды, и час игры превратился бы в два. Переезд при живом старом плагине
- * к тому же увёл бы у него из-под рук конфиг и очередь.
+ * Next to a running old plugin the new one does not start at all
+ * (gowithme_legacy_loaded): both would track every session, and the server tells
+ * sessions apart by exact start time, which differs between the two plugins by
+ * seconds, and an hour of play would become two. A move while the old plugin is alive
+ * would also pull the config and queue out from under it.
  *
- * Временный код: убрать вместе с GOWITHME_LEGACY_PLUGIN_PATH в autostart.h, когда
- * на сервере не останется PS3 с версией ниже 1.1.0.
+ * Temporary code: remove together with GOWITHME_LEGACY_PLUGIN_PATH in autostart.h when
+ * no PS3 with a version below 1.1.0 is left on the server.
  */
 
 #ifndef GOWITHME_MIGRATE_H
@@ -28,12 +28,12 @@
 #include "config.h"
 #include "queue.h"
 
-/* Имя модуля в SYS_MODULE_INFO у версий до 1.1.0. */
+/* Module name in SYS_MODULE_INFO for versions before 1.1.0. */
 #define GOWITHME_LEGACY_MODULE "gwm_stats"
 
-/* Загружен ли в vsh плагин до 1.1.0. Системный вызов 496 —
- * _sys_prx_get_module_id_by_name: id модуля положителен, ошибка отрицательна.
- * Любой другой ответ читаем как «нет» и работаем как обычно. */
+/* Whether a plugin from before 1.1.0 is loaded in vsh. Syscall 496 is
+ * _sys_prx_get_module_id_by_name: the module id is positive, an error is negative.
+ * Any other answer is read as "no" and we work as usual. */
 static int gowithme_legacy_loaded(void)
 {
 	system_call_3(496, (uint64_t)(uint32_t)GOWITHME_LEGACY_MODULE, 0, 0);
@@ -51,15 +51,15 @@ static void gowithme_migrate_legacy(void)
 	   && cellFsStat(GOWITHME_LEGACY_CONFIG_FILE, &st) == CELL_FS_SUCCEEDED)
 		cellFsRename(GOWITHME_LEGACY_CONFIG_FILE, GOWITHME_CONFIG_FILE);
 
-	/* Новая папка уже есть — значит, переезд был, а старая папка, если
-	 * она снова появилась, принадлежит работающему рядом gwm.sprx. */
+	/* The new folder already exists, so the move happened, and the old folder, if
+	 * it appeared again, belongs to a gwm.sprx running alongside. */
 	if(cellFsStat(GOWITHME_QUEUE_DIR, &st) == CELL_FS_SUCCEEDED) return;
 	if(cellFsStat(GOWITHME_LEGACY_DIR, &st) != CELL_FS_SUCCEEDED) return;
 
 	if(cellFsRename(GOWITHME_LEGACY_DIR, GOWITHME_QUEUE_DIR) == CELL_FS_SUCCEEDED) return;
 
-	/* То, что нельзя потерять: неотправленное и сессию, оборванную
-	 * выключением. Статус плагин перепишет сам первым же циклом. */
+	/* What must not be lost: the unsent and the session cut off
+	 * by switching off. Status the plugin rewrites itself on the very first cycle. */
 	cellFsMkdir(GOWITHME_QUEUE_DIR, 0777);
 	cellFsRename(GOWITHME_LEGACY_DIR "/queue.jsonl", GOWITHME_QUEUE_DIR "/queue.jsonl");
 	cellFsRename(GOWITHME_LEGACY_DIR "/open.jsonl", GOWITHME_QUEUE_DIR "/open.jsonl");

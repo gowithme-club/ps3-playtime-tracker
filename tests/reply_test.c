@@ -1,7 +1,7 @@
-/* Хостовый тест разбора ответа сервера на отправку сессий.
+/* Host test of parsing the server reply to sending sessions.
  *
- * Заголовки — как их отдаёт gowithme.club через Cloudflare: больше килобайта
- * перед телом, тело кусками.
+ * The headers are as gowithme.club serves them through Cloudflare: more than a kilobyte
+ * before the body, the body in chunks.
  *
  *   make test-host
  */
@@ -21,7 +21,7 @@ static void check(const char *what, uint32_t got, uint32_t want)
 {
 	if(got == want) { printf("  ok   %s\n", what); return; }
 
-	printf("  FAIL %s: получено %u, ожидалось %u\n", what, got, want);
+	printf("  FAIL %s: got %u, expected %u\n", what, got, want);
 	failures++;
 }
 
@@ -70,112 +70,112 @@ static uint32_t outcome_of(const char *reply)
 
 int main(void)
 {
-	printf("итог за игру из ответа сервера:\n");
+	printf("game total from the server reply:\n");
 
-	check("одна записанная сессия",
+	check("one recorded session",
 	      total_of(HEAD "d4\r\n{\"accepted\":1,\"duplicates\":0,\"rejected\":[],"
 	               "\"sessionsWatermark\":\"2026-12-04T08:47:00Z\",\"sessions\":[" ROW("43200") "]}\r\n0\r\n\r\n"),
 	      43200);
 
-	check("сервер не посчитал итог — null",
+	check("the server did not compute a total: null",
 	      total_of(HEAD "d3\r\n{\"accepted\":1,\"duplicates\":0,\"rejected\":[],"
 	               "\"sessionsWatermark\":null,\"sessions\":[" ROW("null") "]}\r\n0\r\n\r\n"),
 	      0);
 
-	check("дубль: ничего не записано",
+	check("duplicate: nothing recorded",
 	      total_of(HEAD "5a\r\n{\"accepted\":0,\"duplicates\":1,\"rejected\":[],"
 	               "\"sessionsWatermark\":\"2026-12-04T08:47:00Z\",\"sessions\":[]}\r\n0\r\n\r\n"),
 	      0);
 
-	check("две записанные — чей итог, не понять",
+	check("two recorded: whose total it is cannot be told",
 	      total_of(HEAD "1a0\r\n{\"accepted\":2,\"duplicates\":0,\"rejected\":[],"
 	               "\"sessionsWatermark\":null,\"sessions\":[" ROW("43200") "," ROW("900") "]}\r\n0\r\n\r\n"),
 	      0);
 
-	/* accepted говорит «одна», а строк две — верим строкам. */
-	check("итогов в ответе больше одного",
+	/* accepted says "one", but there are two rows: we trust the rows. */
+	check("more than one total in the reply",
 	      total_of(HEAD "1a0\r\n{\"accepted\":1,\"duplicates\":0,\"rejected\":[],"
 	               "\"sessionsWatermark\":null,\"sessions\":[" ROW("43200") "," ROW("900") "]}\r\n0\r\n\r\n"),
 	      0);
 
-	/* Кавычки в названии экранированы, и имя поля внутри него — не поле. */
-	check("имя поля внутри названия игры не считается",
+	/* Quotes in the title are escaped, and a field name inside it is not a field. */
+	check("a field name inside the game title does not count",
 	      total_of(HEAD "f0\r\n{\"accepted\":1,\"duplicates\":0,\"rejected\":[],\"sessionsWatermark\":null,"
 	               "\"sessions\":[{\"titleId\":\"BLES00001\",\"titleName\":\"x \\\"totalSeconds\\\":5 y\","
 	               "\"seconds\":60,\"totalSeconds\":7200}]}\r\n0\r\n\r\n"),
 	      7200);
 
-	/* Граница куска посреди числа: за цифрами не запятая и не скобка. */
-	check("число, разорванное границей куска, не берётся",
+	/* A chunk boundary in the middle of a number: the digits are not followed by a comma or a bracket. */
+	check("a number split by a chunk boundary is not taken",
 	      total_of(HEAD "c0\r\n{\"accepted\":1,\"duplicates\":0,\"rejected\":[],\"sessionsWatermark\":null,"
 	               "\"sessions\":[{\"titleId\":\"BLES00001\",\"titleName\":\"Game\",\"seconds\":60,"
 	               "\"totalSeconds\":43\r\n5\r\n200}]}\r\n0\r\n\r\n"),
 	      0);
 
-	check("ответ оборван до итога",
+	check("reply cut off before the total",
 	      total_of(HEAD "d4\r\n{\"accepted\":1,\"duplicates\":0,\"rejected\":[],\"sessionsWatermark\":null,"
 	               "\"sessions\":[{\"titleId\":\"BLES00001\",\"titleName\":\"Game\",\"seconds\":60,\"totalSec"),
 	      0);
 
-	check("число оборвано концом буфера",
+	check("number cut off by the end of the buffer",
 	      total_of(HEAD "d4\r\n{\"accepted\":1,\"duplicates\":0,\"rejected\":[],\"sessionsWatermark\":null,"
 	               "\"sessions\":[{\"titleId\":\"BLES00001\",\"titleName\":\"Game\",\"seconds\":60,\"totalSeconds\":43"),
 	      0);
 
-	check("без заголовков — не ответ",
+	check("no headers: not a reply",
 	      total_of("{\"accepted\":1,\"sessions\":[" ROW("43200") "]}"), 0);
 
-	check("ошибка сервера",
+	check("server error",
 	      total_of("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n"
 	               "2b\r\n{\"error\":\"Invalid or missing device token\"}\r\n0\r\n\r\n"),
 	      0);
 
-	check("пробел после двоеточия",
+	check("space after the colon",
 	      total_of(HEAD "{\"accepted\": 1,\"sessions\":[{\"seconds\":60,\"totalSeconds\": 3600}]}"),
 	      3600);
 
-	check("число больше 32 бит не переполняет",
+	check("a number over 32 bits does not overflow",
 	      total_of(HEAD "{\"accepted\":1,\"sessions\":[{\"seconds\":60,\"totalSeconds\":99999999999}]}"),
 	      0xFFFFFFFFu);
 
-	printf("судьба единственной сессии:\n");
+	printf("fate of a single session:\n");
 
-	check("записана",
+	check("recorded",
 	      outcome_of(HEAD "{\"accepted\":1,\"duplicates\":0,\"rejected\":[],\"sessions\":[" ROW("43200") "]}"),
 	      GOWITHME_REPLY_RECORDED);
 
-	check("записана, итог не посчитан",
+	check("recorded, total not computed",
 	      outcome_of(HEAD "{\"accepted\":1,\"duplicates\":0,\"rejected\":[],\"sessions\":[" ROW("null") "]}"),
 	      GOWITHME_REPLY_RECORDED);
 
-	check("дубль — уже была на сервере",
+	check("duplicate: already on the server",
 	      outcome_of(HEAD "{\"accepted\":0,\"duplicates\":1,\"rejected\":[],\"sessionsWatermark\":null,\"sessions\":[]}"),
 	      GOWITHME_REPLY_DUPLICATE);
 
-	/* Магазин homebrew сервер за игру не считает и отвечает при этом 200. */
-	check("отвергнута: не игра",
+	/* The server does not count the homebrew store as a game and answers 200 anyway. */
+	check("rejected: not a game",
 	      outcome_of(HEAD "{\"accepted\":0,\"duplicates\":0,\"rejected\":[{\"index\":0,"
 	                 "\"reason\":\"non-game title\"}],\"sessionsWatermark\":null,\"sessions\":[]}"),
 	      GOWITHME_REPLY_NOT_GAME);
 
-	check("отвергнута по другой причине",
+	check("rejected for another reason",
 	      outcome_of(HEAD "{\"accepted\":0,\"duplicates\":0,\"rejected\":[{\"index\":0,"
 	                 "\"reason\":\"timestamp in the future\"}],\"sessionsWatermark\":null,\"sessions\":[]}"),
 	      GOWITHME_REPLY_REFUSED);
 
-	check("ответ без тела — судим по коду",
+	check("reply without a body: judge by the code",
 	      outcome_of("HTTP/1.1 200 OK\r\nConnection: close\r\n"), GOWITHME_REPLY_UNKNOWN);
 
-	check("ответ оборван до списка отказов — судим по коду",
+	check("reply cut off before the list of rejections: judge by the code",
 	      outcome_of(HEAD "{\"accepted\":0,\"duplicates\":0,\"rej"), GOWITHME_REPLY_UNKNOWN);
 
-	check("принято больше одной — судим по коду",
+	check("more than one accepted: judge by the code",
 	      outcome_of(HEAD "{\"accepted\":2,\"duplicates\":0,\"rejected\":[],\"sessions\":[" ROW("1") "," ROW("2") "]}"),
 	      GOWITHME_REPLY_UNKNOWN);
 
-	if(strlen(HEAD) < 1000) { printf("  FAIL заголовки короче настоящих: %zu\n", strlen(HEAD)); failures++; }
+	if(strlen(HEAD) < 1000) { printf("  FAIL headers shorter than real ones: %zu\n", strlen(HEAD)); failures++; }
 
-	if(failures) { printf("провалено: %d\n", failures); return 1; }
-	printf("все проверки прошли\n");
+	if(failures) { printf("failed: %d\n", failures); return 1; }
+	printf("all checks passed\n");
 	return 0;
 }

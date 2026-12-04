@@ -1,11 +1,11 @@
-/* Сборка тел запросов к серверу — по docs/ingest-api-v1-client.md.
+/* Building request bodies for the server, per docs/ingest-api-v1-client.md.
  *
- * Две штуки:
- *   - объект закрытой сессии; такие строки копятся в очереди на диске
- *     и потом склеиваются в батч POST /ingest/v1/sessions;
- *   - тело heartbeat со списком того, во что играют прямо сейчас.
+ * Two kinds:
+ *   - a closed-session object; such lines pile up in the queue on disk
+ *     and are then joined into a POST /ingest/v1/sessions batch;
+ *   - a heartbeat body with the list of what is being played right now.
  *
- * Всё это чистые строки, поэтому проверяется на хосте.
+ * All of these are pure strings, so they are tested on the host.
  */
 
 #ifndef GOWITHME_RECORD_H
@@ -20,17 +20,17 @@
 
 #define GOWITHME_PLATFORM "ps3"
 
-/* Одна сессия из очереди помещается сюда с запасом на длинное название. */
+/* One session from the queue fits here, with room for a long title. */
 #define GOWITHME_RECORD_MAX 512
 
-/* Тело heartbeat. Обрезанное по размеру буфера тело — уже не JSON, и сервер
- * его отвергнет, поэтому размер взят по худшему случаю: имя профиля и
- * название игры целиком из управляющих символов, по шесть байт JSON на байт
- * значения (tests/record_test.c). */
+/* The heartbeat body. A body cut at the buffer size is no longer JSON, and the server
+ * will reject it, so the size is taken for the worst case: the profile name and
+ * the game title entirely of control characters, six JSON bytes per byte of
+ * value (tests/record_test.c). */
 #define GOWITHME_HEARTBEAT_MAX 1280
 
-/* Объект закрытой сессии. Обязательные поля по документу: account, title,
- * platform, startedAt, endedAt; titleId желателен. */
+/* A closed-session object. Required fields per the document: account, title,
+ * platform, startedAt, endedAt; titleId is desirable. */
 static size_t gowithme_build_session(char *out, size_t out_size,
                                 const char *account,
                                 const char *title_id, const char *title,
@@ -59,17 +59,17 @@ static size_t gowithme_build_session(char *out, size_t out_size,
 	return (size_t)(p - out);
 }
 
-/* Целая сессия в строке очереди: от последнего `{"account":"` до конца.
+/* A whole session in a queue line: from the last `{"account":"` to the end.
  *
- * Строка очереди — один объект сессии. Если питание пропало посреди дозаписи,
- * обрывок остаётся без перевода строки, и следующая сессия дописывается прямо
- * за ним: `{"account":"A","titleId":"BLES0{"account":"B",…}`. Целиком такая
- * строка — не JSON; уйди она в батч, сервер отверг бы его весь, а отвергнутый
- * батч выбрасывается из очереди вместе с десятком целых сессий.
+ * A queue line is one session object. If power was lost in the middle of an append,
+ * the fragment stays without a newline, and the next session is appended right
+ * after it: `{"account":"A","titleId":"BLES0{"account":"B",…}`. As a whole such a
+ * line is not JSON; if it went into a batch, the server would reject all of it, and a rejected
+ * batch is dropped from the queue together with a dozen whole sessions.
  *
- * Начало объекта внутри значения встретиться не может — кавычки в значениях
- * экранированы (json.h), — поэтому всё от последнего такого начала и есть
- * целая сессия, а перед ним обрывок. Возвращает NULL, если целой нет. */
+ * The start of an object cannot occur inside a value: quotes in values
+ * are escaped (json.h), so everything from the last such start is a
+ * whole session, and before it is a fragment. Returns NULL if there is no whole one. */
 static const char *gowithme_queue_line_session(const char *line, size_t len, size_t *out_len)
 {
 	static const char key[] = "{\"account\":\"";
@@ -90,8 +90,8 @@ static const char *gowithme_queue_line_session(const char *line, size_t len, siz
 	return NULL;
 }
 
-/* Склеивает строки очереди в {"sessions":[...]}: из каждой строки берётся
- * целая сессия, обрывки пропускаются. Возвращает число сессий в батче. */
+/* Joins queue lines into {"sessions":[...]}: from each line the
+ * whole session is taken, fragments are skipped. Returns the number of sessions in the batch. */
 static int gowithme_batch_build(const char *lines, size_t lines_len,
                            char *out, size_t out_size, size_t *out_len)
 {
@@ -116,7 +116,7 @@ static int gowithme_batch_build(const char *lines, size_t lines_len,
 		{
 			if(count) p = gowithme_lit(p, end, ",");
 
-			/* Сессия уже готовый JSON-объект — копируем как есть. */
+			/* The session is already a ready JSON object: copy as is. */
 			for(size_t i = 0; i < session_len && p < end - 1; i++) *p++ = session[i];
 			*p = 0;
 			count++;
@@ -131,11 +131,11 @@ static int gowithme_batch_build(const char *lines, size_t lines_len,
 	return count;
 }
 
-/* Тело heartbeat. current пустой, если никто не играет, — так и задумано
- * документом: это признак «консоль включена, но игры нет». system — что
- * стоит на консоли (system.h); пустые поля не шлются, пустой объект тоже.
- * consoleId — анонимный идентификатор консоли (console_id.h); пустой тоже
- * не шлётся. */
+/* The heartbeat body. current is empty if nobody is playing, which is intended
+ * by the document: it is the sign of "console is on, but no game". system is what
+ * is installed on the console (system.h); empty fields are not sent, an empty object neither.
+ * consoleId is the anonymous console identifier (console_id.h); an empty one is
+ * not sent either. */
 static size_t gowithme_build_heartbeat(char *out, size_t out_size,
                                   const char *sent_at,
                                   int playing,
@@ -189,9 +189,9 @@ static size_t gowithme_build_heartbeat(char *out, size_t out_size,
 	return (size_t)(p - out);
 }
 
-/* Тело POST /ingest/v1/trophies — полное состояние одного сета.
- * Собирается в три приёма, потому что список трофеев читается из файла
- * поштучно и целиком в памяти не лежит. */
+/* The body of POST /ingest/v1/trophies: the full state of one set.
+ * Built in three steps, because the trophy list is read from the file
+ * one by one and does not lie in memory whole. */
 static size_t gowithme_trophies_begin(char *out, size_t out_size,
                                  const char *account, const char *set_id,
                                  const char *title)
@@ -206,9 +206,9 @@ static size_t gowithme_trophies_begin(char *out, size_t out_size,
 	p = gowithme_lit(p, end, ",");
 	p = gowithme_json_kv(p, end, "setId", set_id);
 
-	/* Название знаем только если сет принадлежит текущей игре: из TROPUSR.DAT
-	 * его не достать, а TROPCONF.SFM по документу разбирать не нужно —
-	 * сервер дообогащает данные через PSN по setId. */
+	/* We know the title only if the set belongs to the current game: it cannot be taken
+	 * from TROPUSR.DAT, and per the document TROPCONF.SFM does not need parsing:
+	 * the server enriches the data through PSN by setId. */
 	if(title && *title)
 	{
 		p = gowithme_lit(p, end, ",");

@@ -1,20 +1,20 @@
-/* Файл статуса: что плагин делает прямо сейчас.
+/* Status file: what the plugin is doing right now.
  *
- * Других следов на консоли у плагина нет: жив ли он, дошёл ли трофей, что
- * ответил сервер — всё это должно читаться за секунду.
+ * The plugin leaves no other traces on the console: whether it is alive, whether a trophy got through, what
+ * the server answered: all of it must be readable in a second.
  *
- * Отсюда и формат: `ключ = значение`, как в gowithme.club.cfg. Разбирается тремя
- * строками и читается человеком прямо по FTP, без всякого приложения.
- * Приложение экрана состояния (app/) рисует ровно эти же поля на телевизоре.
+ * Hence the format: `key = value`, as in gowithme.club.cfg. Parsed in three
+ * lines and read by a person straight over FTP, without any app.
+ * The old status screen app (removed in 1.1.0) drew exactly these fields on the TV.
  *
- * Файл переписывается целиком каждый цикл опроса. Поле updated и есть признак
- * жизни: если оно отстало больше чем на десяток секунд, поток не крутится.
+ * The file is rewritten whole every poll cycle. The updated field is the sign
+ * of life: if it lags by more than ten seconds, the thread is not running.
  *
- * Значения только ASCII. Файл читает приложение на PS3, и шрифт с кириллицей
- * там появится не завтра; подписи оно рисует свои.
+ * Values are ASCII only. The file was read by that PS3 app, and a font with Cyrillic
+ * would not appear there soon; it drew its own labels.
  *
- * Токен сюда не попадает. Файл виден по FTP и показывается на экране —
- * пишем только сам факт, что он задан.
+ * The token does not get here. The file is visible over FTP and shown on screen:
+ * we write only the fact that it is set.
  */
 
 #ifndef GOWITHME_STATUS_H
@@ -35,17 +35,17 @@
 
 #define GOWITHME_STATUS_FILE GOWITHME_QUEUE_DIR "/status.txt"
 
-/* Названия игр бывают длинными, плюс полтора десятка коротких полей. */
+/* Game titles can be long, plus a dozen and a half short fields. */
 #define GOWITHME_STATUS_MAX 1024
 
 typedef struct
 {
-	/* Сырой тик, как start_tick у сессии, а не готовая метка. Момент старта
-	 * наступает до первого ответа сервера, то есть до того, как выучена
-	 * поправка часов, — и готовая метка осталась бы сырой навсегда. На консоли,
-	 * спешащей на минуту, это давало started позже updated: время старта
-	 * в будущем относительно последней записи. Поправка добавляется при выводе,
-	 * когда она уже известна. */
+	/* A raw tick, like start_tick of a session, not a ready stamp. The start moment
+	 * comes before the first server response, that is, before the clock correction
+	 * is learned, and a ready stamp would stay raw forever. On a console
+	 * running a minute fast this gave started later than updated: a start time
+	 * in the future relative to the last write. The correction is added on output,
+	 * when it is already known. */
 	uint64_t started_tick;
 
 	char hb_at[GOWITHME_ISO_LEN];
@@ -62,9 +62,9 @@ typedef struct
 static gowithme_status_t gowithme_status;
 static char gowithme_status_body[GOWITHME_STATUS_MAX];
 
-/* Отметки о последних отправках. Ставятся там, где отправка происходит, —
- * иначе статус пришлось бы собирать по возвращаемым значениям через три
- * уровня вызовов. */
+/* Marks of the latest uploads. Set where the upload happens: otherwise the status
+ * would have to be assembled from return values through three
+ * levels of calls. */
 static void gowithme_status_hb(int code)
 {
 	gowithme_iso_from_tick(gowithme_status.hb_at, gowithme_tick_now());
@@ -84,10 +84,10 @@ static void gowithme_status_trophies(int code, const char *set_id)
 	gowithme_copy_str(gowithme_status.trop_set, sizeof(gowithme_status.trop_set), set_id);
 }
 
-/* Значение в одну строку. Управляющие символы заменяются пробелом: в названии
- * игры живёт настоящий перенос строки (PS3 переносит длинное имя в PARAM.SFO,
- * чтобы оно легло в две строки на XMB — «Uncharted 3: Drake's Deception\nGame
- * of the Year»), и сырым его писать нельзя, иначе файл развалится на два поля. */
+/* A value in one line. Control characters are replaced with a space: a game title
+ * contains a real line break (the PS3 wraps a long name in PARAM.SFO
+ * so that it lies in two lines on the XMB: "Uncharted 3: Drake's Deception\nGame
+ * of the Year"), and it must not be written raw, or the file would fall apart into two fields. */
 static char *gowithme_status_value(char *p, const char *end, const char *src)
 {
 	while(*src && p < end - 1)
@@ -105,8 +105,8 @@ static char *gowithme_status_key(char *p, const char *end, const char *key)
 	return gowithme_lit(p, end, " = ");
 }
 
-/* Код ответа со знаком: коды самого плагина отрицательные (http.h), и без
- * знака «нет связи» (-3) читалось бы как 18446744073709551613. */
+/* A signed response code: the plugin's own codes are negative (http.h), and without
+ * the sign "no connection" (-3) would be read as 18446744073709551613. */
 static char *gowithme_status_code(char *p, const char *end, int code)
 {
 	if(code < 0)
@@ -118,7 +118,7 @@ static char *gowithme_status_code(char *p, const char *end, int code)
 	return gowithme_u64(p, end, (uint64_t)code);
 }
 
-/* Метка или прочерк, если события ещё не было. */
+/* A stamp or a dash if the event has not happened yet. */
 static char *gowithme_status_stamp(char *p, const char *end, const char *iso)
 {
 	return gowithme_lit(p, end, iso[0] ? iso : "-");
@@ -136,15 +136,15 @@ static void gowithme_status_write(const gowithme_config_t *cfg, const gowithme_s
 
 	gowithme_iso_from_tick(now, gowithme_tick_now());
 
-	/* Имя профиля определяется здесь же, каждый цикл. Раньше сюда приходил
-	 * снимок, сделанный при загрузке плагина, — и после смены профиля статус
-	 * показывал того, кто вошёл первым, пока трофеи уже уезжали от другого.
-	 * Это ровно то поле, по которому такое расхождение и ловят, врать ему
-	 * нельзя. Правило то же, что у сессий и трофеев: явное имя из конфига
-	 * главнее (см. account.h).
+	/* The profile name is determined here too, every cycle. It used to come here as
+	 * a snapshot taken when the plugin loaded, and after a profile switch the status
+	 * showed whoever signed in first while trophies were already going out from another.
+	 * This is exactly the field by which such a mismatch is caught, so it must not
+	 * lie. The rule is the same as for sessions and trophies: an explicit name from the config
+	 * wins (see account.h).
 	 *
-	 * Прочерк вместо имени — тоже показание: значит, текущего профиля нет
-	 * (экран выбора пользователя), и обход трофеев в это время простаивает. */
+	 * A dash instead of a name is also a reading: it means there is no current profile
+	 * (the user selection screen), and the trophy sweep is idle at that time. */
 	if(cfg->account[0]) gowithme_copy_str(account, sizeof(account), cfg->account);
 	else gowithme_account_detect(account, sizeof(account));
 
@@ -171,7 +171,7 @@ static void gowithme_status_write(const gowithme_config_t *cfg, const gowithme_s
 	p = gowithme_lit(p, end, ":");
 	p = gowithme_u64(p, end, (uint64_t)cfg->port);
 
-	/* Не сам токен, только факт. */
+	/* Not the token itself, only the fact. */
 	p = gowithme_status_key(p, end, "\ntoken");
 	p = gowithme_lit(p, end, net_ready ? "set" : "missing");
 
@@ -203,7 +203,7 @@ static void gowithme_status_write(const gowithme_config_t *cfg, const gowithme_s
 	}
 	else p = gowithme_lit(p, end, "-");
 
-	/* Дальше — что и когда ответил сервер. Ради этих трёх строк всё и затевалось. */
+	/* Next, what the server answered and when. These three lines are what it was all for. */
 	p = gowithme_status_key(p, end, "\nheartbeat");
 	p = gowithme_status_stamp(p, end, gowithme_status.hb_at);
 	p = gowithme_lit(p, end, " ");
@@ -224,13 +224,13 @@ static void gowithme_status_write(const gowithme_config_t *cfg, const gowithme_s
 	p = gowithme_status_key(p, end, "\nqueue");
 	p = gowithme_u64(p, end, gowithme_queue_size());
 
-	/* Сколько наборов уже разобрано и не перечитывается. */
+	/* How many sets are already parsed and are not re-read. */
 	p = gowithme_status_key(p, end, "\nsets");
 	p = gowithme_u64(p, end, (uint64_t)gowithme_trophy_cache.count);
 
 	p = gowithme_lit(p, end, "\n");
 
-	cellFsMkdir(GOWITHME_QUEUE_DIR, 0777); /* уже есть — вернёт ошибку, это нормально */
+	cellFsMkdir(GOWITHME_QUEUE_DIR, 0777); /* already exists: returns an error, that is fine */
 
 	if(cellFsOpen(GOWITHME_STATUS_FILE,
 	              CELL_FS_O_CREAT | CELL_FS_O_WRONLY | CELL_FS_O_TRUNC,

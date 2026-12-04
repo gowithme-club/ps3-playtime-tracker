@@ -1,24 +1,24 @@
-/* Разбор TROPUSR.DAT — выбитые трофеи и время их получения.
+/* Parsing TROPUSR.DAT: earned trophies and the time they were earned.
  *
- * Файл лежит в /dev_hdd0/home/<профиль>/trophy/<NPWR...>/TROPUSR.DAT
- * и не зашифрован. Структуры совпадают с описанием из apollo-ps3 (GPLv3),
- * проверены на настоящих файлах с консоли.
+ * The file is at /dev_hdd0/home/<profile>/trophy/<NPWR...>/TROPUSR.DAT
+ * and is not encrypted. The structures match the description from apollo-ps3 (GPLv3),
+ * verified on real files from a console.
  *
- * Раскладка:
- *   0x00  магия (8) + число записей (4) + выравнивание (36)  = 48 байт
- *   0x30  таблица записей по 32 байта: id, размер, ?, число блоков, смещение
- *   ...   блоки; нужный нам — с id = 6, по одному на каждый трофей
+ * Layout:
+ *   0x00  magic (8) + record count (4) + padding (36)  = 48 bytes
+ *   0x30  table of 32-byte records: id, size, ?, block count, offset
+ *   ...   blocks; the one we need has id = 6, one per trophy
  *
- * Блок трофея (tropTimeInfo_t, 112 байт):
- *   +0   тип (6) | размер (96) | номер | ?
- *   +16  номер трофея | признак получения | состояние синхронизации | ?
- *   +32  время получения — тик RTC, микросекунды от 0001-01-01
+ * Trophy block (tropTimeInfo_t, 112 bytes):
+ *   +0   type (6) | size (96) | number | ?
+ *   +16  trophy number | earned flag | sync state | ?
+ *   +32  time earned: RTC tick, microseconds since 0001-01-01
  *
- * Важно: размер в заголовке блока не включает сами 16 байт заголовка,
- * поэтому шаг между блоками равен размер + 16.
+ * Note: the size in the block header does not include the 16 header bytes themselves,
+ * so the step between blocks is size + 16.
  *
- * TROPCONF.SFM разбирать не нужно: названия, грейды и иконки сервер
- * дообогащает сам через PSN по setId.
+ * TROPCONF.SFM does not need parsing: names, grades and icons are
+ * enriched by the server itself through PSN by setId.
  */
 
 #ifndef GOWITHME_TROPHY_H
@@ -35,13 +35,13 @@
 #define GOWITHME_TROP_ENTRY_PAYLOAD 96
 #define GOWITHME_TROP_ENTRY_SIZE    (GOWITHME_TROP_ENTRY_PAYLOAD + 16)
 
-/* Верхняя граница на число записей в таблице — защита от битого файла. */
+/* Upper bound on the number of records in the table: protection against a broken file. */
 #define GOWITHME_TROP_MAX_RECORDS 64
 
 typedef struct
 {
-	uint64_t offset; /* где начинаются блоки трофеев */
-	uint32_t count;  /* сколько их */
+	uint64_t offset; /* where the trophy blocks start */
+	uint32_t count;  /* how many of them */
 } gowithme_trophy_block_t;
 
 static uint32_t gowithme_be32(const uint8_t *p)
@@ -55,9 +55,9 @@ static uint64_t gowithme_be64(const uint8_t *p)
 	return ((uint64_t)gowithme_be32(p) << 32) | (uint64_t)gowithme_be32(p + 4);
 }
 
-/* Ищет в таблице запись с блоками трофеев.
- * buf — начало файла, len — сколько прочитано (заголовок с таблицей).
- * Возвращает 1, если запись нашлась. */
+/* Looks for the record with trophy blocks in the table.
+ * buf is the start of the file, len is how much was read (the header with the table).
+ * Returns 1 if the record was found. */
 static int gowithme_trophy_find_block(const uint8_t *buf, size_t len,
                                  gowithme_trophy_block_t *out)
 {
@@ -87,8 +87,8 @@ static int gowithme_trophy_find_block(const uint8_t *buf, size_t len,
 	return 0;
 }
 
-/* Разбирает один блок трофея. Возвращает 1, если трофей выбит,
- * и тогда заполняет id и тик времени получения. */
+/* Parses one trophy block. Returns 1 if the trophy is earned,
+ * and then fills id and the time-earned tick. */
 static int gowithme_trophy_decode(const uint8_t *e, uint32_t *id, uint64_t *tick)
 {
 	if(gowithme_be32(e) != GOWITHME_TROP_TIME_BLOCK_ID) return 0;

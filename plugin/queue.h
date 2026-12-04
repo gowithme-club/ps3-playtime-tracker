@@ -1,16 +1,16 @@
-/* Очередь закрытых сессий на диске.
+/* Queue of closed sessions on disk.
  *
- * Сессии копятся в файл и уезжают на сервер батчами. Консоль часто выключают
- * кнопкой и держат без сети, поэтому неотправленное обязано пережить и то,
- * и другое. Строка удаляется только после подтверждения сервером.
+ * Sessions pile up in a file and go to the server in batches. The console is often switched off
+ * with the button and kept offline, so what is unsent must survive both.
+ * A line is deleted only after the server confirms.
  *
- * Формат — JSON Lines: одна закрытая сессия на строку, дописывание в конец.
- * При обрыве питания худшее, что теряется, — последняя строка.
+ * Format: JSON Lines, one closed session per line, appended at the end.
+ * On power loss the worst that is lost is the last line.
  *
- * Метки времени в строках — **сырые часы консоли, без поправки**. В офлайне
- * поправку взять неоткуда: она приходит с заголовком Date в ответе сервера.
- * Поэтому строка пишется как есть, а сдвигается уже при отправке, когда
- * поправка известна (gowithme_batch_fix_times в upload.h).
+ * Timestamps in the lines are **raw console clock, without correction**. Offline
+ * there is nowhere to get the correction: it comes with the Date header in the server's response.
+ * So the line is written as is, and shifted only on upload, when
+ * the correction is known (gowithme_batch_fix_times in upload.h).
  */
 
 #ifndef GOWITHME_QUEUE_H
@@ -24,12 +24,12 @@
 #define GOWITHME_QUEUE_FILE GOWITHME_QUEUE_DIR "/queue.jsonl"
 #define GOWITHME_QUEUE_TMP  GOWITHME_QUEUE_DIR "/queue.tmp"
 
-/* Страховка от бесконечного роста, если сервер недоступен неделями.
- * 512 КБ — это порядка двух с половиной тысяч сессий, то есть годы игры:
- * упереться в потолок можно только если отправка сломана насовсем. */
+/* A safeguard against endless growth if the server is unreachable for weeks.
+ * 512 KB is about two and a half thousand sessions, that is, years of play:
+ * the ceiling can be hit only if sending is broken for good. */
 #define GOWITHME_QUEUE_MAX_BYTES (512 * 1024)
 
-/* Кусок, которым переписывается хвост файла. На стеке не лежит. */
+/* The chunk used to rewrite the tail of the file. It does not live on the stack. */
 #define GOWITHME_QUEUE_CHUNK 4096
 
 static char gowithme_queue_chunk[GOWITHME_QUEUE_CHUNK];
@@ -41,9 +41,9 @@ static uint64_t gowithme_queue_size(void)
 	return st.st_size;
 }
 
-/* Дойдя до потолка, перестаём принимать новое, а не выбрасываем старое:
- * накопленное уже пережило выключения консоли и заслуживает доставки
- * больше, чем очередная строка. Молча — показывать это некому. */
+/* On reaching the ceiling we stop accepting new lines instead of dropping old ones:
+ * what has piled up has already survived console shutdowns and deserves delivery
+ * more than the next line. Silently: there is nobody to show it to. */
 static int gowithme_queue_append(const char *line, size_t len)
 {
 	int fd;
@@ -51,7 +51,7 @@ static int gowithme_queue_append(const char *line, size_t len)
 
 	if(gowithme_queue_size() + len > GOWITHME_QUEUE_MAX_BYTES) return -1;
 
-	cellFsMkdir(GOWITHME_QUEUE_DIR, 0777); /* уже есть — вернёт ошибку, это нормально */
+	cellFsMkdir(GOWITHME_QUEUE_DIR, 0777); /* already exists: returns an error, that is fine */
 
 	if(cellFsOpen(GOWITHME_QUEUE_FILE,
 	              CELL_FS_O_CREAT | CELL_FS_O_WRONLY | CELL_FS_O_APPEND,
@@ -65,8 +65,8 @@ static int gowithme_queue_append(const char *line, size_t len)
 	return 0;
 }
 
-/* Читает начало очереди. Обрезает по последнему полному переводу строки:
- * недописанная строка (например, после выдёргивания питания) в батч не пойдёт. */
+/* Reads the beginning of the queue. Cuts at the last full newline:
+ * an unfinished line (for example, after pulling the power) will not go into a batch. */
 static uint64_t gowithme_queue_read(char *buf, size_t size)
 {
 	int fd;
@@ -86,13 +86,13 @@ static uint64_t gowithme_queue_read(char *buf, size_t size)
 	return got;
 }
 
-/* Выбрасывает из очереди первые consumed байт, сохраняя всё, что дописалось
- * позже. Хвост переносится через временный файл, чтобы обрыв питания посреди
- * операции не порезал ещё не отправленное.
+/* Drops the first consumed bytes from the queue, keeping everything appended
+ * later. The tail is moved through a temporary file so that a power loss in the middle of
+ * the operation does not cut up what is not yet sent.
  *
- * Очередь заменяется, только если хвост перенесён целиком. Не вышло (диск
- * полон, ошибка чтения) — очередь остаётся как была: отправленное уедет
- * ещё раз, и сервер отбросит его как дубли, а неотправленное цело. */
+ * The queue is replaced only if the tail was moved whole. If it failed (disk
+ * full, read error), the queue stays as it was: what was sent will go
+ * again and the server will discard it as duplicates, while what is unsent is intact. */
 static int gowithme_queue_consume(uint64_t consumed)
 {
 	int src, dst;
@@ -104,8 +104,8 @@ static int gowithme_queue_consume(uint64_t consumed)
 
 	if(consumed >= gowithme_queue_size())
 	{
-		/* Временный файл — первым: оставшись один, он при следующей загрузке
-		 * был бы принят за очередь (gowithme_queue_recover). */
+		/* The temporary file goes first: left alone, at the next load it
+		 * would be taken for the queue (gowithme_queue_recover). */
 		cellFsUnlink(GOWITHME_QUEUE_TMP);
 		cellFsUnlink(GOWITHME_QUEUE_FILE);
 		return 0;
@@ -152,11 +152,11 @@ static int gowithme_queue_consume(uint64_t consumed)
 	return 0;
 }
 
-/* При загрузке: выключение между удалением очереди и переименованием
- * временного файла оставляет на диске только его. Он к этому моменту
- * перенесён целиком (см. выше) — возвращаем на место. Временный файл рядом
- * с живой очередью — недописанная копия от выключения посреди переноса;
- * её убираем, чтобы она не всплыла позже со старыми сессиями. */
+/* At load: a shutdown between deleting the queue and renaming the
+ * temporary file leaves only it on disk. By then it has been
+ * moved whole (see above), so we put it back. A temporary file next
+ * to a live queue is an unfinished copy from a shutdown in the middle of a move;
+ * we remove it so that it does not surface later with old sessions. */
 static void gowithme_queue_recover(void)
 {
 	CellFsStat st;

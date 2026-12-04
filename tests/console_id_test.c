@@ -1,9 +1,9 @@
-/* Хостовый тест анонимного идентификатора консоли и SHA-256 под ним.
+/* Host test of the anonymous console identifier and the SHA-256 under it.
  *
- * Эталоны посчитаны `shasum -a 256`. Длины подобраны по границам блока:
- * 55 и 56 байт — где хвост перестаёт помещаться в один блок, 63–65 и
- * 119–120 — вокруг целых блоков. Строка, от которой считается идентификатор,
- * длиной 61 байт и идёт по двухблочному хвосту.
+ * The reference values were computed with `shasum -a 256`. The lengths are chosen at block
+ * boundaries: 55 and 56 bytes are where the tail stops fitting in one block, 63-65 and
+ * 119-120 are around whole blocks. The string the identifier is computed from
+ * is 61 bytes long and goes through a two-block tail.
  *
  *   make test-host
  */
@@ -23,7 +23,7 @@ static void check(const char *what, const char *got, const char *want)
 {
 	if(strcmp(got, want) == 0) { printf("  ok   %s\n", what); return; }
 
-	printf("  FAIL %s\n    получено:  %s\n    ожидалось: %s\n", what, got, want);
+	printf("  FAIL %s\n    got:      %s\n    expected: %s\n", what, got, want);
 	failures++;
 }
 
@@ -48,7 +48,7 @@ static void check_run(size_t len, const char *want)
 	char what[32];
 
 	memset(text, 'a', len);
-	snprintf(what, sizeof(what), "%zu байт", len);
+	snprintf(what, sizeof(what), "%zu bytes", len);
 	check_sha(what, text, len, want);
 }
 
@@ -56,7 +56,7 @@ int main(void)
 {
 	printf("SHA-256:\n");
 
-	check_sha("пустая строка", "", 0,
+	check_sha("empty string", "", 0,
 	          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 	check_sha("abc", "abc", 3,
 	          "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
@@ -73,11 +73,11 @@ int main(void)
 	{
 		static const char seed[] = GOWITHME_CONSOLE_ID_SEED "000102030405060708090a0b0c0d0e0f";
 
-		check_sha("строка идентификатора целиком", seed, sizeof(seed) - 1,
+		check_sha("the whole identifier string", seed, sizeof(seed) - 1,
 		          "af4d54b7f8800d998d404dd27bd1a21de5d95464e01df0b318a2b0892f14a957");
 	}
 
-	printf("идентификатор консоли:\n");
+	printf("console identifier:\n");
 
 	{
 		char id[GOWITHME_CONSOLE_ID_LEN];
@@ -85,21 +85,21 @@ int main(void)
 
 		for(int i = 0; i < GOWITHME_PSID_SIZE; i++) psid[i] = (uint8_t)i;
 		int ok = gowithme_console_id_text(id, psid);
-		check("первые 16 байт хеша, 32 строчных символа", id, "af4d54b7f8800d998d404dd27bd1a21d");
-		check("получен", ok ? "да" : "нет", "да");
+		check("first 16 bytes of the hash, 32 lower-case characters", id, "af4d54b7f8800d998d404dd27bd1a21d");
+		check("obtained", ok ? "yes" : "no", "yes");
 
 		for(int i = 0; i < GOWITHME_PSID_SIZE; i++) psid[i] = (uint8_t)(0xFF - i * 0x11);
 		gowithme_console_id_text(id, psid);
-		check("старшие тетрады и буквы — строчные", id, "34af78c2304d398b9820c012eb69b8a5");
+		check("high nibbles and letters are lower case", id, "34af78c2304d398b9820c012eb69b8a5");
 
 		for(int i = 0; i < GOWITHME_PSID_SIZE; i++) psid[i] = 0;
-		strcpy(id, "мусор");
+		strcpy(id, "garbage");
 		ok = gowithme_console_id_text(id, psid);
-		check("одни нули — идентификатора нет", id, "");
-		check("и сказано, что нет", ok ? "да" : "нет", "нет");
+		check("all zeros: no identifier", id, "");
+		check("and it says there is none", ok ? "yes" : "no", "no");
 	}
 
-	if(failures) { printf("провалено: %d\n", failures); return 1; }
-	printf("все проверки прошли\n");
+	if(failures) { printf("failed: %d\n", failures); return 1; }
+	printf("all checks passed\n");
 	return 0;
 }

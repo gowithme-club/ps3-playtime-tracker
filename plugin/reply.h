@@ -1,29 +1,29 @@
-/* Ответ сервера на POST /ingest/v1/sessions: итог за игру для уведомления.
+/* Server response to POST /ingest/v1/sessions: the total for the game, for the notification.
  *
- * Сервер отвечает построчно и для каждой новой записанной сессии присылает
- * totalSeconds — сколько человек наиграл в эту игру всего, уже с этой
- * сессией (docs/ingest-api-v1.md в репозитории server):
+ * The server answers line by line and for each newly recorded session sends
+ * totalSeconds: how much the person has played this game in total, already including this
+ * session (docs/ingest-api-v1.md in the server repository):
  *
  *   {"accepted":1,"duplicates":0,"rejected":[],"sessionsWatermark":"…",
  *    "sessions":[{"titleId":"…","titleName":"…","startedAt":"…",
  *                 "endedAt":"…","seconds":2820,"totalSeconds":43200}]}
  *
- * Разбора JSON здесь нет: нужны два числа и одна причина, и ищутся они по
- * именам полей.
- * Внутри названия игры такое имя встретиться не может — кавычки в значениях
- * экранированы.
+ * There is no JSON parsing here: two numbers and one reason are needed, and they are found by
+ * field names.
+ * Such a name cannot occur inside a game title: quotes in values
+ * are escaped.
  *
- * Ответ 200 ещё не значит «записано»: сервер принимает и отвергает строки
- * поштучно — утилиту вроде магазина homebrew он за игру не считает. Поэтому
- * для батча из одной сессии отсюда же берётся её судьба (accepted, rejected).
+ * A 200 response does not yet mean "recorded": the server accepts and rejects lines
+ * one by one, and it does not count a utility such as a homebrew store as a game. So
+ * for a batch of one session the fate of that session (accepted, rejected) is taken from here too.
  *
- * Итог берётся, только когда ответ однозначен: принята ровно одна сессия и
- * totalSeconds в ответе один. Иначе чьё это число, не понять, и уведомление
- * обходится без итога. Тело приходит кусками (Transfer-Encoding: chunked), и
- * если граница куска легла посреди числа, за цифрами окажется не запятая и
- * не скобка — такое число тоже не берём.
+ * The total is taken only when the response is unambiguous: exactly one session was accepted and
+ * there is one totalSeconds in the response. Otherwise it is unclear whose number it is, and the notification
+ * goes without a total. The body arrives in chunks (Transfer-Encoding: chunked), and
+ * if a chunk boundary fell in the middle of a number, the digits are followed by neither a comma nor
+ * a brace: we do not take such a number either.
  *
- * Чистые строки, проверяется хостовым тестом (tests/reply_test.c).
+ * Pure strings, covered by a host test (tests/reply_test.c).
  */
 
 #ifndef GOWITHME_REPLY_H
@@ -34,7 +34,7 @@
 
 #include "str.h"
 
-/* Следующее вхождение key в [p, end) или NULL. */
+/* The next occurrence of key in [p, end) or NULL. */
 static const char *gowithme_reply_find(const char *p, const char *end, const char *key)
 {
 	size_t n = gowithme_strlen(key);
@@ -45,8 +45,8 @@ static const char *gowithme_reply_find(const char *p, const char *end, const cha
 	return NULL;
 }
 
-/* Целое число сразу за p. Возвращает 1 и число, если за цифрами идёт то, чем
- * в JSON кончается значение; 0 — если цифр нет (null) или число оборвано. */
+/* An integer right after p. Returns 1 and the number if the digits are followed by what
+ * ends a value in JSON; 0 if there are no digits (null) or the number is cut off. */
 static int gowithme_reply_number(const char *p, const char *end, uint64_t *out)
 {
 	uint64_t v = 0;
@@ -63,17 +63,17 @@ static int gowithme_reply_number(const char *p, const char *end, uint64_t *out)
 	return 1;
 }
 
-/* Что сервер сделал с единственной сессией батча. Ответ 200 сам по себе не
- * значит «записано»: строки принимаются и отвергаются поштучно. */
-#define GOWITHME_REPLY_UNKNOWN   0 /* ответ не разобрался — судим по коду */
-#define GOWITHME_REPLY_RECORDED  1 /* записана */
-#define GOWITHME_REPLY_DUPLICATE 2 /* уже была на сервере */
-#define GOWITHME_REPLY_NOT_GAME  3 /* отвергнута: это не игра (магазин, утилита) */
-#define GOWITHME_REPLY_REFUSED   4 /* отвергнута по другой причине */
+/* What the server did with the batch's single session. A 200 response by itself does not
+ * mean "recorded": lines are accepted and rejected one by one. */
+#define GOWITHME_REPLY_UNKNOWN   0 /* the response did not parse: judge by the code */
+#define GOWITHME_REPLY_RECORDED  1 /* recorded */
+#define GOWITHME_REPLY_DUPLICATE 2 /* was already on the server */
+#define GOWITHME_REPLY_NOT_GAME  3 /* rejected: not a game (store, utility) */
+#define GOWITHME_REPLY_REFUSED   4 /* rejected for another reason */
 
-/* Разбирает ответ на батч из одной сессии. reply — ответ целиком, вместе с
- * заголовками. *total получает итог за игру в секундах или 0, если сервер
- * его не назвал либо ответ неоднозначен. */
+/* Parses the response to a batch of one session. reply is the whole response, with
+ * headers. *total receives the total for the game in seconds, or 0 if the server
+ * did not give it or the response is ambiguous. */
 static int gowithme_reply_outcome(const char *reply, size_t len, uint32_t *total)
 {
 	static const char accepted_key[] = "\"accepted\":";
@@ -113,7 +113,7 @@ static int gowithme_reply_outcome(const char *reply, size_t len, uint32_t *total
 
 	const char *value = p + sizeof(total_key) - 1;
 
-	/* Второй totalSeconds — строк в ответе больше одной: чей итог, не понять. */
+	/* A second totalSeconds: there is more than one line in the response, so it is unclear whose total it is. */
 	if(gowithme_reply_find(value, end, total_key)) return GOWITHME_REPLY_RECORDED;
 
 	if(gowithme_reply_number(value, end, &seconds))

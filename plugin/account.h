@@ -1,16 +1,16 @@
-/* Имя локального профиля консоли — поле account в протоколе.
+/* Name of the console's local profile: the account field in the protocol.
  *
- * Порядок определения:
- *   1. значение из gowithme.club.cfg, если задано явно — оно всегда главнее;
- *   2. текущий профиль через vsh (xusers()->GetCurrentUserNumber());
- *   3. единственный профиль на консоли — из файловой системы.
+ * Order of detection:
+ *   1. the value from gowithme.club.cfg, if set explicitly: it always wins;
+ *   2. the current profile through vsh (xusers()->GetCurrentUserNumber());
+ *   3. the only profile on the console, from the file system.
  *
- * Второй пункт важен именно для консолей с несколькими профилями: играть
- * могут разные люди, а account по протоколу — ключ привязки сессии к человеку.
- * Фиксированное имя в конфиге на такой консоли просто врёт.
+ * The second step matters for consoles with several profiles: different
+ * people may play, and by the protocol account is the key that ties a session to a person.
+ * A fixed name in the config on such a console is simply wrong.
  *
- * Имя определяется в момент старта сессии, а не один раз при загрузке:
- * профиль можно сменить без перезагрузки консоли.
+ * The name is determined when a session starts, not once at load:
+ * the profile can be switched without rebooting the console.
  */
 
 #ifndef GOWITHME_ACCOUNT_H
@@ -26,10 +26,10 @@
 #define GOWITHME_HOME_DIR    "/dev_hdd0/home"
 #define GOWITHME_ACCOUNT_MAX 64
 
-/* Индекс GetCurrentUserNumber в таблице методов xusers. */
+/* Index of GetCurrentUserNumber in the xusers method table. */
 #define GOWITHME_XUSERS_CURRENT_USER 12
 
-/* Номер текущего профиля, 0 — если определить не удалось. */
+/* Number of the current profile, 0 if it could not be determined. */
 static int gowithme_current_user_number(void)
 {
 	void **(*xusers)(void) = getNIDfunc("xsetting", 0xCC56EB2D);
@@ -46,7 +46,7 @@ static int gowithme_current_user_number(void)
 	return (n > 0) ? (int)n : 0;
 }
 
-/* Каталог профиля называется восемью цифрами с ведущими нулями. */
+/* A profile directory is named with eight digits, with leading zeros. */
 static void gowithme_user_dir(char *out, size_t out_size, int user)
 {
 	char digits[9];
@@ -78,17 +78,17 @@ static int gowithme_read_localusername(const char *dir, char *out, size_t out_si
 
 	out[got] = 0;
 
-	/* В файле бывает перевод строки в конце. */
+	/* The file may end with a newline. */
 	for(size_t i = 0; i < (size_t)got; i++)
 		if(out[i] == '\n' || out[i] == '\r') { out[i] = 0; break; }
 
-	/* Имя длиннее буфера режется по байтам — без половины символа в хвосте. */
+	/* A name longer than the buffer is cut by bytes, leaving no half a character at the end. */
 	gowithme_utf8_trim(out, out + gowithme_strlen(out));
 
 	return out[0] != 0;
 }
 
-/* Запасной путь без vsh: если профиль на консоли ровно один, он и есть текущий. */
+/* Fallback without vsh: if the console has exactly one profile, it is the current one. */
 static int gowithme_account_single(char *out, size_t out_size)
 {
 	int fd;
@@ -101,7 +101,7 @@ static int gowithme_account_single(char *out, size_t out_size)
 
 	while(cellFsReaddir(fd, &ent, &nread) == CELL_FS_SUCCEEDED && nread)
 	{
-		if(ent.d_name[0] < '0' || ent.d_name[0] > '9') continue; /* . .. и прочее */
+		if(ent.d_name[0] < '0' || ent.d_name[0] > '9') continue; /* . .. and the like */
 
 		char name[GOWITHME_ACCOUNT_MAX];
 		if(!gowithme_read_localusername(ent.d_name, name, sizeof(name))) continue;
@@ -112,13 +112,13 @@ static int gowithme_account_single(char *out, size_t out_size)
 
 	cellFsClosedir(fd);
 
-	if(profiles != 1) return 0; /* угадывать нельзя */
+	if(profiles != 1) return 0; /* can't guess */
 
 	gowithme_copy_str(out, out_size, found);
 	return 1;
 }
 
-/* Возвращает 1, если имя удалось определить. */
+/* Returns 1 if the name was determined. */
 static int gowithme_account_detect(char *out, size_t out_size)
 {
 	out[0] = 0;

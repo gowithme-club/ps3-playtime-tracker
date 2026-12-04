@@ -1,21 +1,21 @@
-# Окружение для сборки VSH-плагина.
+# Environment for building the VSH plugin.
 #
-# Компилятор Cell SDK существует только как win32-бинарь (PE32 i386), поэтому
-# он запускается под Wine. Сам SDK в образ НЕ кладётся — он проприетарный
-# и подключается томом, см. docs/DEVELOPMENT.ru.md.
+# The Cell SDK compiler exists only as a win32 binary (PE32 i386), so it runs
+# under Wine. The SDK itself is NOT put into the image: it is proprietary and
+# is attached as a volume, see docs/DEVELOPMENT.md.
 #
-# ВАЖНО: образ обязан выполняться на настоящем x86_64, а не под user-mode
-# эмуляцией. У ppu-lv2-gcc.exe вырезаны релокации, он грузится строго по
-# ImageBase=0x400000, и под эмуляцией этот адрес занят самим эмулятором —
-# wine падает с STATUS_CONFLICTING_ADDRESSES (c0000018).
+# IMPORTANT: the image must run on a real x86_64, not under user-mode
+# emulation. ppu-lv2-gcc.exe has its relocations stripped and loads strictly at
+# ImageBase=0x400000, and under emulation that address is taken by the emulator
+# itself, so wine fails with STATUS_CONFLICTING_ADDRESSES (c0000018).
 #
-# На Apple Silicon это решается полноценной x86_64-виртуалкой (colima --arch
-# x86_64): гостевое ядро распоряжается адресным пространством само, и коллизии
-# нет. См. docs/DEVELOPMENT.ru.md, раздел «Билд-хост».
+# On Apple Silicon this is solved with a full x86_64 VM (colima --arch
+# x86_64): the guest kernel manages the address space itself, so there is no
+# collision. See the build host section of docs/DEVELOPMENT.md.
 FROM --platform=linux/amd64 debian:trixie-slim
 
-# wine32 приносит 32-битные PE-библиотеки (i386-windows/ntdll.dll и прочие),
-# без них 64-битный wine не запускает PE32 вообще.
+# wine32 brings the 32-bit PE libraries (i386-windows/ntdll.dll and others);
+# without them 64-bit wine cannot run PE32 at all.
 RUN dpkg --add-architecture i386 \
 	&& apt-get update && apt-get install -y --no-install-recommends \
 		wine wine32:i386 make ca-certificates \

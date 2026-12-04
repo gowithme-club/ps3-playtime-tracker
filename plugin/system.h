@@ -1,23 +1,23 @@
-/* Что стоит на консоли: прошивка и пейлоад, для поля system в heartbeat.
+/* What is installed on the console: firmware and payload, for the system field in the heartbeat.
  *
- * Сайт показывает это в скобках у консоли — «(4.92, PS3HEN 3.5.0)», как у
- * Switch и PS5, — и по этой строке поддержка читает отчёт. Читаем ровно так,
- * как vsh_menu из webMAN MOD, на чьём каркасе стоит плагин
+ * The site shows this in parentheses next to the console: "(4.92, PS3HEN 3.5.0)", as for
+ * Switch and PS5, and support reads a report by this string. We read exactly as
+ * vsh_menu from webMAN MOD does, on whose skeleton the plugin is built
  * (_Projects_/vsh_menu/include/sys_info.h):
  *
- * - прошивка — системный вызов 387 (platform info): первое слово, записанное
- *   шестнадцатерично («4092000»), даёт «4.92» по первой, третьей и четвёртой
- *   цифрам;
- * - пейлоад — системный вызов 8 Cobra: 0x7000 говорит, есть ли он вообще,
- *   0x1337 отвечает 0x1337 у PS3HEN, 0x7FFF отвечает 0x666 у Mamba; версия —
- *   0x1339 у HEN, 0x7001 у Cobra и Mamba. У HEN это три тетрады, 0x0MmP
- *   (HEN_REV в его исходниках: 0x0311 — 3.1.1, 0x0360 — 3.6.0), и пишем мы
- *   её так, как HEN называет свои релизы, а не как vsh_menu («3.11»).
+ * - firmware: syscall 387 (platform info): the first word, written
+ *   in hex ("4092000"), gives "4.92" from the first, third and fourth
+ *   digits;
+ * - payload: Cobra syscall 8: 0x7000 says whether it is there at all,
+ *   0x1337 returns 0x1337 on PS3HEN, 0x7FFF returns 0x666 on Mamba; the version is
+ *   0x1339 on HEN, 0x7001 on Cobra and Mamba. On HEN it is three nibbles, 0x0MmP
+ *   (HEN_REV in its sources: 0x0311 is 3.1.1, 0x0360 is 3.6.0), and we write
+ *   it the way HEN names its releases, not the way vsh_menu does ("3.11").
  *
- * Чего не прочитали, того не шлём: пустое поле сервер просто не показывает.
- * Названия сборок CFW (Evilnat, Rebug) отсюда не видны, их и не угадываем.
+ * What we could not read we do not send: the server simply does not show an empty field.
+ * CFW build names (Evilnat, Rebug) are not visible from here, and we do not guess them.
  *
- * Форматирование отделено от системных вызовов и проверяется хостовым тестом
+ * Formatting is separate from syscalls and is covered by a host test
  * (tests/system_test.c).
  */
 
@@ -33,7 +33,7 @@ static char gowithme_hex_digit(unsigned v)
 	return (char)(v < 10 ? '0' + v : 'A' + (v - 10));
 }
 
-/* Число шестнадцатерично, без ведущих нулей, как "%X". */
+/* A number in hex, without leading zeros, like "%X". */
 static size_t gowithme_hex(char *out, size_t out_size, uint32_t v)
 {
 	char tmp[8];
@@ -46,7 +46,7 @@ static size_t gowithme_hex(char *out, size_t out_size, uint32_t v)
 	return n;
 }
 
-/* «4.92» из слова platform info; пустая строка, если оно не похоже на версию. */
+/* "4.92" from the platform info word; an empty string if it does not look like a version. */
 static void gowithme_firmware_text(char *out, size_t out_size, uint32_t firmware_version)
 {
 	char hex[9];
@@ -61,7 +61,7 @@ static void gowithme_firmware_text(char *out, size_t out_size, uint32_t firmware
 	out[4] = 0;
 }
 
-/* Дописывает число шестнадцатерично и, если просили, точку перед ним. */
+/* Appends a number in hex and, if asked, a dot before it. */
 static char *gowithme_hex_part(char *p, const char *end, int dot, uint32_t v)
 {
 	char num[9];
@@ -74,9 +74,9 @@ static char *gowithme_hex_part(char *p, const char *end, int dot, uint32_t v)
 	return p;
 }
 
-/* «PS3HEN 3.5.0», «Cobra 8.4», «Mamba 8.4». У HEN три тетрады — три числа.
- * У Cobra и Mamba — как у vsh_menu: младшая тетрада вместо байта, если в
- * ней ноль. */
+/* "PS3HEN 3.5.0", "Cobra 8.4", "Mamba 8.4". On HEN three nibbles make three numbers.
+ * On Cobra and Mamba it is as in vsh_menu: the low nibble instead of a byte if
+ * it is zero. */
 static void gowithme_payload_text(char *out, size_t out_size, int hen, int mamba, uint16_t version)
 {
 	const char *name = hen ? "PS3HEN" : mamba ? "Mamba" : "Cobra";
@@ -107,12 +107,12 @@ static void gowithme_payload_text(char *out, size_t out_size, int hen, int mamba
 static char gowithme_sys_firmware[8];
 static char gowithme_sys_cfw[24];
 
-/* Один раз на старте: прошивка и пейлоад за время работы не меняются. */
+/* Once at startup: firmware and payload do not change while running. */
 static void gowithme_system_read(void)
 {
-	/* Сколько слов пишет ядро, точно не известно — берём с запасом.
-	 * Статический массив: инициализатор на стеке обернулся бы вызовом
-	 * memset, а libc в плагин не линкуется. Вызов один, на старте. */
+	/* How many words the kernel writes is not known exactly, so we take a margin.
+	 * A static array: a stack initializer would turn into a call to
+	 * memset, and libc is not linked into the plugin. Single call, at startup. */
 	static uint32_t info[16];
 	{
 		system_call_1(387, (uint64_t)(uint32_t)info);
@@ -122,7 +122,7 @@ static void gowithme_system_read(void)
 
 	uint32_t probe = 0x99999999;
 	{ system_call_2(8, 0x7000, (uint64_t)(uint32_t)&probe); }
-	if(probe == 0x99999999) return;   /* пейлоада нет — не о чем говорить */
+	if(probe == 0x99999999) return;   /* no payload: nothing to talk about */
 
 	int hen, mamba;
 	{ system_call_1(8, 0x1337); hen = ((int)p1 == 0x1337); }

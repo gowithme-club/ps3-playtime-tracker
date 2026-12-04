@@ -1,8 +1,8 @@
-/* Язык уведомлений: русский на консоли с русским языком системы, английский
- * на всех остальных — как у PS5- и Switch-клиентов.
+/* Notification language: Russian on a console with the Russian system language, English
+ * on all others, like the PS5 and Switch clients.
  *
- * Выбор строки отделён от чтения настройки и проверяется хостовым тестом
- * (tests/msg_test.c); само чтение под GOWITHME_HOST_TEST не собирается.
+ * The choice of string is separate from reading the setting and is covered by a host test
+ * (tests/msg_test.c); the reading itself is not built under GOWITHME_HOST_TEST.
  */
 
 #ifndef GOWITHME_LANG_H
@@ -13,8 +13,8 @@
 #define GOWITHME_LANG_EN 0
 #define GOWITHME_LANG_RU 1
 
-/* Русский в настройке языка системы (xRegistry, /setting/system/language):
- * 0 — немецкий, 1 — английский, … 7 — русский. Тот же ряд у webMAN MOD
+/* Russian in the system language setting (xRegistry, /setting/system/language):
+ * 0 is German, 1 is English, ... 7 is Russian. The same series is in webMAN MOD
  * (include/init/language.h). */
 #define GOWITHME_SYSTEM_LANG_RU 7
 
@@ -29,12 +29,12 @@ static int gowithme_lang_of(int system_code)
 
 #ifndef GOWITHME_HOST_TEST
 
-/* Индекс GetSystemLanguage в таблице методов xsettings (xsetting_0AF1F161);
- * раскладка — из vsh/xregistry.h webMAN MOD, как и у xusers в account.h. */
+/* Index of GetSystemLanguage in the xsettings method table (xsetting_0AF1F161);
+ * the layout is from vsh/xregistry.h of webMAN MOD, as with xusers in account.h. */
 #define GOWITHME_XSETTINGS_GET_LANGUAGE 10
 
-/* Читает язык системы, один раз при загрузке. Что-то не нашлось — остаётся
- * английский. */
+/* Reads the system language, once at load. If something is not found, English
+ * stays. */
 static void gowithme_lang_read(void)
 {
 	void **(*xsettings)(void) = getNIDfunc("xsetting", 0x0AF1F161);

@@ -115,7 +115,7 @@ make sprx            # the plugin
 make pkg             # the installer with the plugin inside
 ```
 
-Build host, signing and console measurements (in Russian): [docs/DEVELOPMENT.ru.md](docs/DEVELOPMENT.ru.md).
+Build host, signing and console measurements: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Other platforms
 

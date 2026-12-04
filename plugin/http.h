@@ -1,20 +1,20 @@
-/* Минимальный HTTP-клиент.
+/* Minimal HTTP client.
  *
- * Ровно то, что нужно по docs/ingest-api-v1-client.md: POST с телом JSON,
- * заголовком Authorization и обязательным Content-Length. HTTP/1.1,
- * `Connection: close`, без keep-alive и без chunked. TLS не нужен — сервер
- * принимает обычный HTTP, а TLS-стека на PS3 всё равно нет.
+ * Exactly what docs/ingest-api-v1-client.md requires: POST with a JSON body,
+ * an Authorization header and a mandatory Content-Length. HTTP/1.1,
+ * `Connection: close`, no keep-alive and no chunked. TLS is not needed: the server
+ * accepts plain HTTP, and the PS3 has no TLS stack anyway.
  *
- * Плюс X-Client-Version на каждом запросе. Заголовок опционален, сервер
- * снимает его с heartbeat и показывает в строке устройства на /health.
- * Плагин уедет на консоли, до которых нам не дотянуться, и когда придёт
- * баг-репорт, это единственный способ понять, какая там сборка. Значение —
- * голая версия: платформу сервер и так знает по токену устройства и пишет
- * её в той же строке, так что имя клиента там повторяло бы её. Имя клиента
- * живёт в User-Agent, где его больше взять неоткуда — для HTTP-логов.
+ * Plus X-Client-Version on every request. The header is optional, the server
+ * takes it from the heartbeat and shows it in the device row on /health.
+ * The plugin ends up on consoles we cannot reach, and when a
+ * bug report comes in, this is the only way to tell which build it is. The value is
+ * the bare version: the server already knows the platform from the device token and writes
+ * it in the same row, so a client name there would repeat it. The client name
+ * lives in User-Agent, where it cannot be taken from anywhere else: for HTTP logs.
  *
- * Сборка запроса и разбор строки статуса отделены от сокетов и проверяются
- * хостовым тестом; сама сетевая часть под GOWITHME_HOST_TEST не собирается.
+ * Request building and status-line parsing are separate from sockets and are covered by a
+ * host test; the network part itself is not built under GOWITHME_HOST_TEST.
  */
 
 #ifndef GOWITHME_HTTP_H
@@ -26,31 +26,31 @@
 #include "json.h"
 #include "version.h"
 
-/* Значение X-Client-Version — сама версия из version.h, то есть из того же
- * места, что и в CHANGELOG. Сервер режет строку до 32 символов и оставляет
- * только печатаемый ASCII, поэтому она короткая и без кириллицы. */
+/* The X-Client-Version value is the version itself from version.h, that is, from the same
+ * place as in the CHANGELOG. The server cuts the string to 32 characters and keeps
+ * only printable ASCII, so it is short and has no Cyrillic. */
 #define GOWITHME_CLIENT_ID GOWITHME_VERSION
 
-/* User-Agent: имя клиента в той же форме, что у Switch-модуля
- * (switch-plugin/<версия>). */
+/* User-Agent: the client name in the same form as the Switch module's
+ * (switch-plugin/<version>). */
 #define GOWITHME_USER_AGENT "ps3-plugin/" GOWITHME_VERSION
 
-/* Заголовки с запасом: хост и токен ограничены конфигом. */
+/* Headers with some margin: the host and token are bounded by the config. */
 #define GOWITHME_HTTP_HEAD_MAX 512
 
-/* Сколько ждём сеть. Консоль может быть за медленным Wi-Fi, но и подвешивать
- * поток надолго нельзя — он же опрашивает игру. */
+/* How long we wait for the network. The console may be behind slow Wi-Fi, but the
+ * thread must not hang for long either: it also polls the game. */
 #define GOWITHME_HTTP_TIMEOUT_SEC 15
 
-/* Сколько ждём продолжения ответа, когда его начало уже пришло. Сервер после
- * ответа закрывает соединение сам (мы просим Connection: close); если не
- * закрыл и молчит, дольше ждать нечего. */
+/* How long we wait for the rest of a response once its beginning has arrived. After
+ * the response the server closes the connection itself (we ask for Connection: close); if it did not
+ * close and is silent, there is nothing more to wait for. */
 #define GOWITHME_HTTP_TAIL_TIMEOUT_SEC 2
 
-/* Столько читает запрос, которому от ответа нужны только код и Date. */
+/* How much is read for a request that needs only the code and Date from the response. */
 #define GOWITHME_HTTP_HEAD_READ 256
 
-/* Отрицательные коды — наши, не сервера. */
+/* Negative codes are ours, not the server's. */
 #define GOWITHME_HTTP_ERR_SOCKET  (-1)
 #define GOWITHME_HTTP_ERR_RESOLVE (-2)
 #define GOWITHME_HTTP_ERR_CONNECT (-3)
@@ -71,7 +71,7 @@ static size_t gowithme_build_request(char *out, size_t out_size,
 	p = gowithme_lit(p, end, " HTTP/1.1\r\nHost: ");
 	p = gowithme_lit(p, end, host);
 
-	/* Нестандартный порт положено указывать в Host. */
+	/* A non-standard port must be given in Host. */
 	if(port != 80)
 	{
 		p = gowithme_lit(p, end, ":");
@@ -89,7 +89,7 @@ static size_t gowithme_build_request(char *out, size_t out_size,
 	return (size_t)(p - out);
 }
 
-/* Из "HTTP/1.1 200 OK" достаём 200. Меньше 12 байт — ответ не наш. */
+/* From "HTTP/1.1 200 OK" we extract 200. Under 12 bytes, the response is not ours. */
 static int gowithme_parse_status(const char *resp, size_t len)
 {
 	if(len < 12) return GOWITHME_HTTP_ERR_PARSE;
@@ -112,7 +112,7 @@ static int gowithme_parse_status(const char *resp, size_t len)
 	return (digits == 3) ? code : GOWITHME_HTTP_ERR_PARSE;
 }
 
-/* Ответ кончился: последний кусок chunked-тела — «0» и пустая строка. */
+/* The response has ended: the last chunk of a chunked body is "0" and an empty line. */
 static int gowithme_http_reply_done(const char *reply, size_t len)
 {
 	static const char tail[] = "\r\n0\r\n\r\n";
@@ -132,12 +132,12 @@ static int gowithme_http_reply_done(const char *reply, size_t len)
 #include "config.h"
 #include "clock.h"
 
-/* Отправляет тело и возвращает HTTP-код ответа либо GOWITHME_HTTP_ERR_*.
+/* Sends the body and returns the HTTP code of the response or GOWITHME_HTTP_ERR_*.
  *
- * Ответ ложится в resp (с терминатором), его длина — в *resp_len. whole == 0:
- * читается только начало, одним recv, — код и заголовок Date; так ходят
- * heartbeat и трофеи. whole != 0: ответ дочитывается, пока сервер не закроет
- * соединение, не кончится тело или буфер, — отправке сессий нужно тело
+ * The response goes into resp (with a terminator), its length into *resp_len. whole == 0:
+ * only the beginning is read, with one recv: the code and the Date header; this is how
+ * heartbeat and trophies go. whole != 0: the response is read to the end until the server closes
+ * the connection, or the body or the buffer ends: sending sessions needs the body
  * (reply.h). */
 static int gowithme_http_exchange(const gowithme_config_t *cfg, const char *path,
                              const char *body, size_t body_len,
@@ -203,12 +203,12 @@ static int gowithme_http_exchange(const gowithme_config_t *cfg, const char *path
 
 	size_t total = (size_t)got;
 
-	/* Разбор заголовков идёт до терминатора, а не только по длине. */
+	/* Headers are parsed up to the terminator, not only by length. */
 	resp[total] = 0;
 
-	/* Заголовок Date есть в любом ответе — по нему правим часы консоли.
-	 * Сразу, по первому куску: дочитывание хвоста ниже может занять секунды,
-	 * а поправка сравнивает Date с часами в момент прихода ответа. */
+	/* The Date header is in every response: we correct the console clock by it.
+	 * Immediately, on the first chunk: reading the tail below may take seconds,
+	 * and the correction compares Date with the clock at the moment the response arrives. */
 	gowithme_clock_sync(resp, total);
 
 	int code = gowithme_parse_status(resp, total);
@@ -236,8 +236,8 @@ static int gowithme_http_exchange(const gowithme_config_t *cfg, const char *path
 	return code;
 }
 
-/* Запрос, которому от ответа нужен только код: по контракту его хватает,
- * см. docs/DEVELOPMENT.ru.md. */
+/* A request that needs only the code from the response: by the contract it is enough,
+ * see docs/DEVELOPMENT.md. */
 static int gowithme_http_post(const gowithme_config_t *cfg, const char *path,
                          const char *body, size_t body_len)
 {

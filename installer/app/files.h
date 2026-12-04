@@ -1,8 +1,8 @@
-/* Что установщик кладёт на диск консоли и забирает с него: сам плагин, его
- * конфиг с ключом, строку в autoexec.bat, страницу владельца.
+/* What the installer puts on the console's disk and takes from it: the plugin itself, its
+  * config with the key, a line in autoexec.bat, the owner's page.
  *
- * Пути и формат — плагина (plugin/config.h, plugin/autostart.h): установщик
- * пишет то, что плагин читает.
+  * Paths and format are the plugin's (plugin/config.h, plugin/autostart.h): the installer
+  * writes what the plugin reads.
  */
 
 #ifndef GOWITHME_FILES_H
@@ -17,35 +17,35 @@ typedef struct
 	unsigned port;
 } settings_t;
 
-/* Ключ и сервер из конфига плагина; без файла — gowithme.club:80 без ключа. */
+/* Key and server from the plugin's config; without a file, gowithme.club:80 with no key. */
 void settings_read(settings_t *s);
 
-/* Кладёт плагин из пакета на место. *changed — был ли он там другим или его
- * не было. 0 или код ошибки файловой системы. */
+/* Puts the plugin from the package in place. *changed says whether it was different there or
+  * missing. 0 or a filesystem error code. */
 int plugin_copy(int *changed);
 
-/* Ключ — первой строкой конфига: плагин читает только начало файла.
- * Остальные строки (свой сервер, уведомления) остаются. Пустой ключ убирает
- * строку. 0 или код ошибки. */
+/* The key goes on the first line of the config: the plugin reads only the start of the file.
+  * Other lines (own server, notifications) stay. An empty key removes the
+  * line. 0 or an error code. */
 int token_write(const char *token);
 
-/* Строка загрузки плагина в autoexec.bat webMAN: добавить, если её нет;
- * убрать вместе с файлом, если в нём больше ничего нет. */
+/* The plugin's load line in webMAN's autoexec.bat: add it if missing;
+  * remove it along with the file if nothing else is left in it. */
 int autostart_add(void);
 void autostart_drop(void);
 
-/* Страница владельца, услышанная при привязке, — для экрана привязанной
- * консоли при следующих запусках. */
+/* The owner's page, heard at pairing, for the linked-console screen
+  * on later launches. */
 void profile_read(char *out, size_t size);
 void profile_write(const char *url);
 
-/* Всё, что плагин и установщик оставили на диске, кроме самого установщика. */
+/* Everything the plugin and the installer left on disk, except the installer itself. */
 void plugin_files_remove(void);
 
-/* Обновление с плагина до 1.1.0: его конфиг с ключом и очередь переезжают на
- * новые имена, как их перенёс бы сам новый плагин (plugin/migrate.h), а
- * старый файл удаляется. Только после legacy_stop: работающий старый плагин
- * держит и то и другое. Уходит вместе с migrate.h. */
+/* Update from the plugin before 1.1.0: its config with the key and the queue move to the
+  * new names, as the new plugin itself would move them (plugin/migrate.h), and the
+  * old file is deleted. Only after legacy_stop: a running old plugin
+  * holds both. Goes away together with migrate.h. */
 void legacy_adopt(void);
 
 #endif /* GOWITHME_FILES_H */

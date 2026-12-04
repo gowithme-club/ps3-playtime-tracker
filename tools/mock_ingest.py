@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Заглушка сервера приёма — чтобы проверять плагин, пока настоящих ручек нет.
+"""Stub ingest server, to test the plugin while the real endpoints are not available.
 
-Отвечает 200 на всё, что описано в docs/ingest-api-v1-client.md, и печатает
-каждый запрос: заголовки, тело, разобранный JSON. Этого достаточно, чтобы
-увидеть, что консоль шлёт ровно то, что нужно.
+Answers 200 to everything described in docs/ingest-api-v1-client.md and prints
+every request: headers, body, parsed JSON. That is enough to see that the
+console sends exactly what it should.
 
-    python3 tools/mock_ingest.py            # слушает 0.0.0.0:8080
+    python3 tools/mock_ingest.py            # listens on 0.0.0.0:8080
 
-Затем в /dev_hdd0/plugins/gowithme.club.cfg на консоли:
+Then, in /dev_hdd0/plugins/gowithme.club.cfg on the console:
 
     token   = test
     account = Player
-    host    = <ip этой машины>
+    host    = <this machine's IP>
     port    = 8080
 """
 
@@ -23,12 +23,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
 
-# Без этого вывод буферизуется при перенаправлении в файл, и лога не видно,
-# пока процесс не завершится.
+# Without this the output is buffered when redirected to a file, and the log
+# is not visible until the process exits.
 print = functools.partial(__builtins__.print, flush=True)
 
-# Watermark отдаём, хотя PS3-клиент его не читает: пусть ответ будет
-# правдоподобным на случай, если позже появится второй клиент.
+# We return the watermark although the PS3 client does not read it: the reply
+# stays realistic in case a second client appears later.
 watermark = None
 
 
@@ -36,7 +36,7 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def log_message(self, *args):
-        pass  # свой формат ниже
+        pass  # our own format below
 
     def _stamp(self):
         return datetime.now(timezone.utc).strftime("%H:%M:%S")
@@ -59,8 +59,8 @@ class Handler(BaseHTTPRequestHandler):
 
         length = int(self.headers.get("Content-Length", 0))
         raw = self.rfile.read(length)
-        auth = self.headers.get("Authorization", "<нет>")
-        client = self.headers.get("X-Client-Version", "<нет>")
+        auth = self.headers.get("Authorization", "<none>")
+        client = self.headers.get("X-Client-Version", "<none>")
 
         print(f"\n[{self._stamp()}] POST {self.path}")
         print(f"  Authorization: {auth}")
@@ -70,29 +70,29 @@ class Handler(BaseHTTPRequestHandler):
         try:
             data = json.loads(raw)
         except Exception as exc:
-            print(f"  !! тело не разобралось: {exc}")
-            print(f"  сырое: {raw!r}")
+            print(f"  !! body could not be parsed: {exc}")
+            print(f"  raw: {raw!r}")
             self._reply({"error": "bad json"}, 400)
             return
 
-        print(f"  тело: {json.dumps(data, ensure_ascii=False)}")
+        print(f"  body: {json.dumps(data, ensure_ascii=False)}")
 
         if self.path.endswith("/heartbeat"):
             cur = data.get("current", [])
             if cur:
                 for c in cur:
-                    print(f"  -> играет: {c.get('titleName')} [{c.get('titleId')}]"
-                          f" с {c.get('startedAt')}, профиль {c.get('account')}")
+                    print(f"  -> playing: {c.get('titleName')} [{c.get('titleId')}]"
+                          f" since {c.get('startedAt')}, profile {c.get('account')}")
             else:
-                print("  -> консоль включена, никто не играет")
+                print("  -> console is on, nobody is playing")
             self._reply({"sessionsWatermark": watermark, "resyncTrophies": False})
 
         elif self.path.endswith("/sessions"):
             sessions = data.get("sessions", [])
             for s in sessions:
-                print(f"  -> сессия: {s.get('title')} [{s.get('titleId')}]"
+                print(f"  -> session: {s.get('title')} [{s.get('titleId')}]"
                       f" {s.get('startedAt')} .. {s.get('endedAt')}"
-                      f" = {s.get('seconds')} с, профиль {s.get('account')}")
+                      f" = {s.get('seconds')} s, profile {s.get('account')}")
                 if s.get("endedAt"):
                     watermark = max(watermark or "", s["endedAt"])
             self._reply({"accepted": len(sessions), "duplicates": 0,
@@ -103,5 +103,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"заглушка слушает 0.0.0.0:{PORT}, Ctrl-C для выхода")
+    print(f"stub listening on 0.0.0.0:{PORT}, Ctrl-C to exit")
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

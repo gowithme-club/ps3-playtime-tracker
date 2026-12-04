@@ -1,16 +1,16 @@
-/* SHA-256 — для анонимного идентификатора консоли (console_id.h).
+/* SHA-256, for the anonymous console identifier (console_id.h).
  *
- * libc в плагин не линкуется, поэтому своя. Два правила, которые нельзя
- * нарушить незаметно:
+ * libc is not linked into the plugin, so we have our own. Two rules that must not
+ * be broken unnoticed:
  *
- * - слова собираются из байтов и разбираются в байты сдвигами. PS3 —
- *   big-endian, хост, где идёт тест, — little-endian, и результат обязан
- *   совпадать на обоих;
- * - рабочие массивы заполняются циклами и присваиваниями. Инициализатор
- *   массива на стеке компилятор превращает в вызов memset или memcpy, а их
- *   здесь нет.
+ * - words are assembled from bytes and split into bytes with shifts. The PS3 is
+ *   big-endian, the host running the test is little-endian, and the result must
+ *   match on both;
+ * - working arrays are filled with loops and assignments. A stack array
+ *   initializer is turned by the compiler into a memset or memcpy call, and those
+ *   are not available here.
  *
- * Проверяется хостовым тестом на эталонных значениях (tests/console_id_test.c).
+ * Covered by a host test on reference values (tests/console_id_test.c).
  */
 
 #ifndef GOWITHME_SHA256_H
@@ -37,7 +37,7 @@ static uint32_t gowithme_sha256_rotr(uint32_t v, unsigned n)
 	return (v >> n) | (v << (32 - n));
 }
 
-/* Один блок в 64 байта. */
+/* One 64-byte block. */
 static void gowithme_sha256_block(uint32_t state[8], const uint8_t *block)
 {
 	uint32_t w[64];
@@ -78,7 +78,7 @@ static void gowithme_sha256_block(uint32_t state[8], const uint8_t *block)
 	state[4] += e; state[5] += f; state[6] += g; state[7] += h;
 }
 
-/* Хеш всего сообщения разом: потоковый вариант плагину не нужен. */
+/* Hash of a whole message at once: the plugin does not need a streaming variant. */
 static void gowithme_sha256(const uint8_t *data, size_t len, uint8_t out[GOWITHME_SHA256_SIZE])
 {
 	uint32_t state[8];
@@ -96,9 +96,9 @@ static void gowithme_sha256(const uint8_t *data, size_t len, uint8_t out[GOWITHM
 		len -= 64;
 	}
 
-	/* Хвост: остаток, байт 0x80, нули и длина в битах последними восемью
-	 * байтами. Остатку в 56 байт и больше длина в тот же блок не влезает —
-	 * тогда хвост занимает два. */
+	/* Tail: the remainder, the 0x80 byte, zeros and the length in bits as the last eight
+	 * bytes. For a remainder of 56 bytes or more the length does not fit in the same block,
+	 * and then the tail takes two. */
 	tail_len = (len < 56) ? 64 : 128;
 
 	for(i = 0; i < len; i++) tail[i] = data[i];

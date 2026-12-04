@@ -8,8 +8,6 @@ A resident VSH plugin for a jailbroken PS3 (CFW / PS3HEN): `gowithme.club.sprx` 
 
 People install it through `installer/`: a PKG with an ordinary program (title id `GOWITHME0`) that copies the plugin into `/dev_hdd0/plugins`, starts it without a reboot through the Cobra/HEN loader (syscall 8), links the console with a six-digit code (`/ingest/v1/pair`), adds the `autoexec.bat` line, and later shows whether the plugin runs, links the console again or removes the plugin. An install from before 1.1.0 is stopped and moved over by the same program (`installer/app/loader.c`, `plugin/migrate.h`).
 
-`app/` is an older status screen built with PSL1GHT; it never gets to `main()` on a console, and the installer has replaced it.
-
 `plugin/version.h` (`GOWITHME_VERSION`) is the single place the version lives; the Makefile reads it from there and names signed builds `dist/gowithme.club-<version>.sprx` and the installer `dist/gowithme.club-<version>.pkg`; a release attaches only the installer, as `gowithme.club.pkg`, which is what the site's download button serves. Bump it whenever on-console behaviour changes — rolling back costs a console reboot, which is why every working build is kept.
 
 ## Sibling repositories
@@ -22,13 +20,11 @@ This plugin is one client of a server that owns all the domain logic — dedup, 
 
 ## Documents and language
 
-`README.md` (English) and `README.ru.md` are the short public pages for people installing the plugin — keep them in step with each other and with the site's setup guide. `docs/DEVELOPMENT.ru.md` is in Russian and is where the reasoning lives — what was measured on the console, what was rejected and why. Read the relevant section before changing behaviour it describes, and update it in the same commit. `CHANGELOG.md` records what changed in each version, not how it was tested; `docs/TROUBLESHOOTING.md` explains what a player sees when something fails. Code comments in this repository are Russian; commit messages are English.
+`README.md` (English) and `README.ru.md` are the short public pages for people installing the plugin — keep them in step with each other and with the site's setup guide. `docs/DEVELOPMENT.md` is where the reasoning lives — what was measured on the console, what was rejected and why. Read the relevant section before changing behaviour it describes, and update it in the same commit. `CHANGELOG.md` records what changed in each version, not how it was tested; `docs/TROUBLESHOOTING.md` explains what a player sees when something fails. Everything here is in English: documents, the changelog, code comments, tool and test output, commit messages. Russian stays only in `README.ru.md` and in the strings a player reads on a console set to Russian (`plugin/msg.h`, `installer/app/screens.c`) (owner decision, 2026-12-04).
 
 ## Build
 
-Both the plugin and the installer are built with the **Cell SDK** (proprietary, expected at `sdk/cell`, which git ignores). PSL1GHT cannot produce a PRX at all: no `-mprx`, no `ecrti.o`/`ecrtn.o`, no vsh export stubs. The table in `docs/DEVELOPMENT.ru.md` settles this; do not re-open it. A PSL1GHT program does not reach `main()` on PS3HEN either, while a Cell SDK one signed the way `installer/build.sh` signs it starts, so the installer stays on the SDK too.
-
-The open **PSL1GHT / ps3dev** toolchain (`make toolchain`, `make tools-check`) builds only the old `app/` status screen.
+Both the plugin and the installer are built with the **Cell SDK** (proprietary, expected at `sdk/cell`, which git ignores). PSL1GHT cannot produce a PRX at all: no `-mprx`, no `ecrti.o`/`ecrtn.o`, no vsh export stubs. The table in `docs/DEVELOPMENT.md` settles this; do not re-open it. A PSL1GHT program does not reach `main()` on PS3HEN either, while a Cell SDK one signed the way `installer/build.sh` signs it starts, so the installer stays on the SDK too.
 
 The SDK's host binaries exist only as win32 PE32 executables with relocations stripped, so they must load at `ImageBase=0x400000`. Under user-mode emulation (Rosetta, qemu-user) that address is taken and wine dies with `c0000018`. A real x86_64 VM is the fix:
 
@@ -72,9 +68,9 @@ What the plugin leaves on the console:
 - `module_start` runs as a thread inside vsh and must end through `_sys_ppu_thread_exit`. Returning a value hangs the XMB. The frame follows `wm_vsh_menu` from webMAN MOD (GPLv3) deliberately, not stylistically.
 - The poll thread gets a `0xC000` stack and `0xA00` priority, matching webMAN's `poll_thread`. `gameInfo` goes deep into paf; the 8 KB that suffices for a vsh_menu overlay hangs the console on the first poll.
 - The `account` field must be identical in heartbeat, sessions and trophies — the server's dedup key includes it, so two spellings become two people. Explicit `account` from `gowithme.club.cfg` wins, otherwise `localusername` of the profile the data belongs to.
-- Ingest is append-only and at-least-once; retries are free, deletions do not exist. `GET /ingest/v1/sync` and watermark backfill are deliberately not implemented — the on-disk queue plays that role. See the section in `docs/DEVELOPMENT.ru.md` before adding them.
+- Ingest is append-only and at-least-once; retries are free, deletions do not exist. `GET /ingest/v1/sync` and watermark backfill are deliberately not implemented — the on-disk queue plays that role. See the section in `docs/DEVELOPMENT.md` before adding them.
 - Trophy sets are polled by `stat` on (size, `mtime`) each 10 s cycle, and at most one changed set is parsed per cycle: a full sweep at once blinds game detection for over a minute. Marks live in memory, so a plugin restart re-parses everything, which is how trophies earned while it was off get picked up.
-- Session length is measured, never inferred. PS3 keeps no playtime history, and `docs/DEVELOPMENT.ru.md` lists what was searched and found empty — do not backfill invented durations.
+- Session length is measured, never inferred. PS3 keeps no playtime history, and `docs/DEVELOPMENT.md` lists what was searched and found empty — do not backfill invented durations.
 
 ## Public texts
 
@@ -91,6 +87,6 @@ Commits land straight on `main`; the history has no merge commits.
 
 ## Brand
 
-The product is **gowithme.club**: lowercase, never shortened to "gowithme"; `GWM` names only the friends' group. The descriptor, the slogan and how to write them live in the server repository, in [`src/public/brand.js`](https://github.com/gowithme-club/server/blob/main/src/public/brand.js) and [DESIGN.md, "Голос"](https://github.com/gowithme-club/server/blob/main/DESIGN.md#голос), with [the list of every text shown outside the site](https://github.com/gowithme-club/server/blob/main/DESIGN.md#тексты-вне-сайта). Reuse that wording rather than writing a variant; when a text listed there changes here, update the list.
+The product is **gowithme.club**: lowercase, never shortened to "gowithme"; `GWM` names only the friends' group. The descriptor, the slogan and how to write them live in the server repository, in [`src/public/brand.js`](https://github.com/gowithme-club/server/blob/main/src/public/brand.js) and [DESIGN.md, "Voice"](https://github.com/gowithme-club/server/blob/main/DESIGN.md#voice), with [the list of every text shown outside the site](https://github.com/gowithme-club/server/blob/main/DESIGN.md#copy-outside-the-site). Reuse that wording rather than writing a variant; when a text listed there changes here, update the list.
 
-On the console everything is `gowithme.club` too: the plugin file, its config and folder, the notifications, the installer's XMB title and screens (`installer/build.sh`, `installer/app/screens.c`), the XMB title in `app/Makefile`, the status screen's heading in `app/source/main.cpp`, the icon in `app/icon0.svg`. Up to 1.0.x they were `gwm.sprx`, `gwm.cfg` and `/dev_hdd0/tmp/gwm`; `plugin/migrate.h` and the legacy line in `plugin/autostart.h` move an older install over, and go once no PS3 on the server reports a version below 1.1.0. Only the status app's `APPID` `GWMSTATS0` stays: a new title id would install a second app beside the old one.
+On the console everything is `gowithme.club` too: the plugin file, its config and folder, the notifications, the installer's XMB title and screens (`installer/build.sh`, `installer/app/screens.c`). Up to 1.0.x they were `gwm.sprx`, `gwm.cfg` and `/dev_hdd0/tmp/gwm`; `plugin/migrate.h` and the legacy line in `plugin/autostart.h` move an older install over, and go once no PS3 on the server reports a version below 1.1.0. `GWMSTATS0`, the title id of the status app removed in 1.1.0, stays only in `plugin/game.h`, which must not count that app as a game where it is still installed.

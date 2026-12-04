@@ -1,9 +1,9 @@
-/* Единственное место, где живёт версия плагина.
+/* The only place where the plugin version lives.
  *
- * Отсюда её берёт и сам плагин (показывает в уведомлении при загрузке),
- * и Makefile — чтобы складывать подписанные сборки в dist/ под версионными
- * именами. Откат на предыдущую версию стоит перезагрузки консоли, поэтому
- * каждая рабочая сборка сохраняется.
+ * Both the plugin itself (it shows it in the load notification)
+ * and the Makefile take it from here, to put signed builds into dist/ under versioned
+ * names. Rolling back to the previous version costs a console reboot, so
+ * every working build is kept.
  */
 
 #ifndef GOWITHME_VERSION_H

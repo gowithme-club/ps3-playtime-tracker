@@ -1,16 +1,16 @@
-/* gowithme.club для PS3: программа из пакета, которую ставят на консоль с
- * HEN или CFW и открывают из XMB.
+/* gowithme.club for PS3: the program from the package, installed on a console with
+  * HEN or CFW and opened from the XMB.
  *
- * Кладёт на место плагин, который везёт с собой, запускает его без
- * перезагрузки и привязывает консоль кодом с QR-кодом, как установщик для
- * Switch (switch-playtime-tracker/installer/source/main.cpp). Ключ, который
- * выдаёт сервер, она пишет в конфиг плагина, строку загрузки — в
- * autoexec.bat webMAN. Открытая снова, обновляет плагин и показывает, к кому
- * привязана консоль.
+  * Puts the plugin it carries in place, starts it without
+  * a reboot and pairs the console with a code and a QR code, like the installer for
+  * Switch (switch-playtime-tracker/installer/source/main.cpp). It writes the key
+  * the server issues into the plugin's config, and the load line into
+  * webMAN's autoexec.bat. Opened again, it updates the plugin and shows whom
+  * the console is linked to.
  *
- * PSID читается только для анонимного идентификатора консоли и уходит на
- * сервер хешем (plugin/console_id.h): ни он, ни идентификатор на экран не
- * попадают.
+  * The PSID is read only for an anonymous console identifier and goes to the
+  * server as a hash (plugin/console_id.h): neither it nor the identifier
+  * is shown on screen.
  */
 
 #include <stdint.h>
@@ -44,19 +44,19 @@ SYS_PROCESS_PARAM(1001, 0x40000)
 #define OWN_DIR   "/dev_hdd0/game/" TITLE_ID "/USRDIR"
 #define FONT_DIR  "/dev_flash/data/font"
 
-/* Сколько живёт код на сервере (PAIRING_TTL_MS в src/device-pairing.js);
- * когда кончается, просим новый. */
+/* How long a code lives on the server (PAIRING_TTL_MS in src/device-pairing.js);
+  * when it runs out, we ask for a new one. */
 #define CODE_LIFETIME 600
 
 #define CB_SIZE   0x10000
 #define HOST_SIZE (1024 * 1024)
 #define PAD_PORTS CELL_PAD_MAX_PORT_NUM
 
-/* ---------- экран ---------- */
+/* ---------- screen ---------- */
 
 static uint32_t width, height;
-static uint32_t *buffer[2];       /* в памяти графического процессора */
-static uint32_t *frame;           /* рисуем здесь: читать видеопамять процессору долго */
+static uint32_t *buffer[2];       /* in GPU memory */
+static uint32_t *frame;           /* we draw here: reading video memory is slow for the CPU */
 static int back;
 static int stale[2] = { 1, 1 };
 static int flip_pending;
@@ -71,8 +71,8 @@ static void on_sysutil(uint64_t status, uint64_t param, void *userdata)
 	if(status == CELL_SYSUTIL_REQUEST_EXITGAME) quit = 1;
 }
 
-/* Как в примере gcm/basic из SDK: libgcm, видеовыход в текущем
- * разрешении, два буфера в локальной памяти. */
+/* As in the SDK's gcm/basic sample: libgcm, video output at the current
+  * resolution, two buffers in local memory. */
 static int video_init(void)
 {
 	CellVideoOutState out;
@@ -122,8 +122,8 @@ static void render(void)
 	stale[0] = stale[1] = 1;
 }
 
-/* Переключение кадра ждём с пределом: застрявшее не должно лишить программу
- * выхода. */
+/* Waiting for the frame flip has a limit: a stuck one must not keep the program
+  * from exiting. */
 static void flip_wait(void)
 {
 	for(int i = 0; i < 3300 && cellGcmGetFlipStatus() != 0; i++) sys_timer_usleep(300);
@@ -148,8 +148,8 @@ static void present(void)
 	back ^= 1;
 }
 
-/* Экран, который покажется до долгого шага: запрос к серверу или копирование
- * держат программу, и без этого на экране остался бы прошлый. */
+/* The screen shown before a long step: a request to the server or copying
+  * holds the program, and without this the previous one would stay on screen. */
 static void show_now(screen_id_t screen)
 {
 	state.screen = screen;
@@ -158,14 +158,14 @@ static void show_now(screen_id_t screen)
 	present();
 }
 
-/* ---------- кнопки ---------- */
+/* ---------- buttons ---------- */
 
 enum { KEY_CONFIRM = 1, KEY_BACK = 2, KEY_TRIANGLE = 4, KEY_SQUARE = 8, KEY_LEFT = 16, KEY_RIGHT = 32 };
 
 static uint32_t held[PAD_PORTS];
 
-/* Нажатые с прошлого раза: геймпад отвечает пустыми данными, пока ничего не
- * поменялось, поэтому помним, что было зажато. */
+/* Pressed since last time: the gamepad answers with empty data while nothing has
+  * changed, so we remember what was held. */
 static int pad_pressed(void)
 {
 	static CellPadData data;
@@ -191,7 +191,7 @@ static int pad_pressed(void)
 	return keys;
 }
 
-/* ---------- установка и привязка ---------- */
+/* ---------- install and pairing ---------- */
 
 static settings_t settings;
 static pairing_t pairing;
@@ -203,7 +203,7 @@ static uint64_t now_seconds(void)
 	return sys_time_get_system_time() / 1000000;
 }
 
-/* detail — код для поддержки: что именно не вышло. */
+/* detail: a code for support, what exactly failed. */
 static void fail(failure_t failure, const char *detail_format, int code)
 {
 	state.failure = failure;
@@ -242,8 +242,8 @@ static void begin_pairing(void)
 	state.seconds_left = CODE_LIFETIME;
 	state.retrying = 0;
 
-	/* QR-код открывает страницу сайта с подставленным кодом; домашний сервер
-	 * (host и port в конфиге) — свою. */
+	/* The QR code opens the site page with the code filled in; a home server
+	  * (host and port in the config) opens its own. */
 	if(home_server())
 	{
 		char address[128];
@@ -260,7 +260,7 @@ static void begin_pairing(void)
 	state.screen = SCREEN_PAIRING;
 }
 
-/* Плагин работает с ключом: прописать в автозагрузку и запустить. */
+/* The plugin works with a key: add it to autostart and start it. */
 static void settle_linked(void)
 {
 	autostart_add();
@@ -269,9 +269,9 @@ static void settle_linked(void)
 	state.screen = SCREEN_LINKED;
 }
 
-/* Установка, затем привязка или её итог; это же делает «Повторить». Ещё не
- * привязанную консоль сначала встречает рассказ о том, что это, если
- * человек его ещё не пролистал (welcomed). */
+/* Install, then pairing or its outcome; "Retry" does the same. A console not yet
+  * linked first gets the intro about what this is, if the
+  * person has not paged through it yet (welcomed). */
 static void start(int welcomed)
 {
 	state.failure = FAILURE_NONE;
@@ -288,8 +288,8 @@ static void start(int welcomed)
 
 	show_now(SCREEN_INSTALLING);
 
-	/* Новый плагин вместо работающего старого: старый останавливается до
-	 * замены файла и запускается уже новым. */
+	/* A new plugin in place of a running old one: the old one is stopped before
+	  * the file is replaced and the new one is started. */
 	int changed = 0, was_running = state.plugin_running;
 	int code = plugin_copy(&changed);
 	if(code == 0 && changed && was_running)
@@ -307,7 +307,7 @@ static void start(int welcomed)
 	else begin_pairing();
 }
 
-/* Один проход цикла для показанного экрана. */
+/* One pass of the loop for the screen shown. */
 static void step(int keys)
 {
 	uint64_t now = now_seconds();
@@ -385,8 +385,8 @@ static void step(int keys)
 				if(keys & KEY_BACK) { state.screen = state.help_from; dirty = 1; }
 				else if(keys & KEY_SQUARE)
 				{
-					/* Старый ключ плагин держит в памяти и без файла, поэтому
-					 * до нового кода он останавливается. */
+					/* The plugin holds the old key in memory even without the file, so
+					  * it is stopped before the new code. */
 					plugin_stop();
 					token_write("");
 					profile_write("");
@@ -432,7 +432,7 @@ static void step(int keys)
 	if(dirty) render();
 }
 
-/* ---------- запуск ---------- */
+/* ---------- launch ---------- */
 
 static unsigned char *file_slurp(const char *path)
 {
@@ -461,7 +461,7 @@ static void image_load(image_t *image, const char *name)
 	if(data && cellFsStat(path, &st) == CELL_FS_SUCCEEDED) image_from(image, data, (unsigned long)st.st_size, 1.5f);
 }
 
-/* Системные шрифты PS3 — те же, которыми написан XMB; кириллица в них есть. */
+/* PS3 system fonts, the same ones XMB is written in; they have Cyrillic. */
 static int fonts_load(void)
 {
 	unsigned char *regular = file_slurp(FONT_DIR "/SCE-PS3-RD-R-LATIN.TTF");

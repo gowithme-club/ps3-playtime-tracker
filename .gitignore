@@ -1,4 +1,4 @@
-# Артефакты сборки
+# Build artifacts
 objs/
 build/
 *.o
@@ -11,33 +11,27 @@ build/
 *.sym
 *.pkg
 
-# Проприетарное и большое — в репозиторий не попадает никогда.
-# Cell SDK подключается через $CELL_SDK, тулчейн — через $PS3DEV.
+# Proprietary and large: never goes into the repository.
+# The Cell SDK is attached through $CELL_SDK, the toolchain through $PS3DEV.
 /sdk/
 /cell/
 /ps3dev/
 
-# Локальные конфиги с токеном
+# Local configs with a token
 gowithme.club.cfg
 .DS_Store
 
-# Подписывающие утилиты и ключи — тянутся скриптом, не коммитятся
+# Signing tools and keys: fetched by a script, never committed
 /vendor/
 
-# Собранные версии
+# Built versions
 /dist/
 
-# Ссылка на ключи, создаётся при подписи
+# Link to the keys, created when signing
 plugin/data
 
-# Сборка приложения
-/app/build/
-/app/*.elf
-/app/*.pkg
-
-# Пробники (probe, hello, udp) собираются в свои каталоги, чтобы не затирать
-# .elf приложения — см. цели probe/hello/udp в app/Makefile
-/app/build-*/
-
-# Локальные заметки агентов; общие инструкции — в AGENTS.md
+# Local agent notes; shared instructions live in AGENTS.md
 CLAUDE.md
+
+# Python bytecode from the tools
+__pycache__/

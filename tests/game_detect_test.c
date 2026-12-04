@@ -1,10 +1,10 @@
-/* Хостовый тест детекта игры.
+/* Host test of game detection.
  *
- * Цикл проверки на самой PS3 очень дорогой: собрать в эмулируемой виртуалке,
- * подписать, закинуть по FTP, перезагрузить консоль. Поэтому всё, что можно
- * проверить без железа, проверяется здесь — обычным clang на Mac.
+ * The check cycle on the PS3 itself is very expensive: build in an emulated VM,
+ * sign, copy over FTP, reboot the console. So everything that can be
+ * checked without the hardware is checked here, with plain clang on a Mac.
  *
- * vsh подменяется заглушками: имитируется запущенная God of War HD.
+ * vsh is replaced with stubs: a running God of War HD is imitated.
  *
  *   make test-host
  */
@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Заглушки вместо vsh: имитируем game_plugin с God of War HD */
+/* Stubs instead of vsh: imitate game_plugin with God of War HD */
 static char fake_info[0x114];
 static int32_t fake_gameInfo(void *out) { memcpy(out, fake_info, sizeof(fake_info)); return 0; }
 static void *fake_vtable[16];
