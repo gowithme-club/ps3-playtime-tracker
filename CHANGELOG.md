@@ -12,8 +12,8 @@ changed and, on one press, downloads it, checks it and starts the new version,
 which installs its plugin. "Later" keeps the offer next to the version number.
 
 **What the console has recorded.** The linked screen shows the hours, games and
-trophies recorded from this console, when the plugin last delivered, and a QR
-code of your profile.
+trophies your profile recorded from this console, a QR code of your page with
+its address, and says the tracker keeps running after you close the installer.
 
 **New screens.** The installer looks like the ones for PS5 and Switch: the same
 type, colours and layout, a two-page welcome, and help with QR codes for
