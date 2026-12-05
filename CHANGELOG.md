@@ -2,30 +2,19 @@
 
 ## 1.3.0
 
-**Every profile on the console links its own.** When someone else is signed in
-to the PS3, the installer greets them by name and shows a code and a QR code
-that link their PlayStation profile to their own page on the site. Their games
-stop going unseen, and the owner's page stays the owner's.
+**Every profile on the console links its own.** Someone else signed in to the
+PS3 gets their own code and QR code.
 
-**The installer updates itself.** When a new version is out, it shows what
-changed and, on one press, downloads it, checks it and starts the new version,
-which installs its plugin. "Later" keeps the offer next to the version number.
+**The installer updates itself.** It shows what changed and installs the new
+version on one press.
 
-**What the console has recorded.** The linked screen shows the hours, games and
-trophies your profile recorded from this console, a QR code of your page with
-its address, and says the tracker keeps running after you close the installer.
+**What the console has recorded.** The linked screen shows your hours, games
+and trophies from this console.
 
-**New screens.** The installer looks like the ones for PS5 and Switch: the same
-type, colours and layout, a two-page welcome, and help with QR codes for
-Telegram, Discord and GitHub.
+**New screens.** The same look as on PS5 and Switch, with a first screen that
+says what this is.
 
-**gowithme.club sits in the Network column.** The installer is listed with
-the network applications instead of among the games. Installing the new package
-over the old one moves it.
-
-**The installer's screen survives a screenshot.** Taking a screenshot from the
-in-game XMB could leave the installer's screen black, or flickering, until
-something on it changed. Every frame now carries the whole picture.
+**gowithme.club sits in the Network column.** Not among the games.
 
 ## 1.2.0
 
