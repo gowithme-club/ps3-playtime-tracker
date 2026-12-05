@@ -131,7 +131,7 @@ danh, là mã băm từ PSID. Bản thân PSID không bao giờ được gửi �
 mã.
 
 **Gỡ bỏ thế nào?**
-Mở **gowithme.club**, nhấn △ để vào Help, rồi △ **Remove the plugin**. Dòng
+Mở **gowithme.club**, nhấn △ để vào Help, rồi △ **Remove the tracker**. Dòng
 của plugin bị xóa khỏi `autoexec.bat`; phần còn lại của tệp được giữ nguyên.
 Nếu XMB không khởi động sau khi khởi động lại máy, hãy xem
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (tiếng Anh).

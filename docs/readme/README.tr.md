@@ -134,7 +134,7 @@ gönderilmez.
 
 **Nasıl kaldırılır?**
 Önce **gowithme.club** öğesini açın, sonra Help için △ tuşuna, ardından
-yine △ ile **Remove the plugin** seçeneğine basın. Eklentinin satırı
+yine △ ile **Remove the tracker** seçeneğine basın. Eklentinin satırı
 `autoexec.bat` dosyasından silinir; dosyanın geri kalanı olduğu gibi kalır.
 Yeniden başlatmadan sonra XMB açılmazsa
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (İngilizce) belgesine bakın.

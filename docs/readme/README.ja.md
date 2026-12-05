@@ -106,7 +106,7 @@ FTPも設定ファイルの作成も不要です。アップデートするに�
 ゲームのタイトルIDと名前、各プレイの開始・終了時刻と長さ、獲得したトロフィーとその日時、本体のユーザー名、ファームウェアのバージョン、HENまたはCobraのバージョン、プラグインのバージョン、本体名、そしてPSIDのハッシュである匿名の本体識別子です。PSIDそのものは送信されず、IDPSは読み取りません。本体をリンクするまでは、コードの要求以外は何も送信しません。
 
 **アンインストールするには？**
-**gowithme.club**を開き、△でHelpを開いてから、△で**Remove the plugin**を選びます。`autoexec.bat`からプラグインの行が削除され、ファイルのほかの部分はそのまま残ります。再起動後にXMBが起動しない場合は、[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英語）をご覧ください。
+**gowithme.club**を開き、△でHelpを開いてから、△で**Remove the tracker**を選びます。`autoexec.bat`からプラグインの行が削除され、ファイルのほかの部分はそのまま残ります。再起動後にXMBが起動しない場合は、[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英語）をご覧ください。
 
 ## ソースからビルド
 

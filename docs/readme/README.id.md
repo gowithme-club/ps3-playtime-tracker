@@ -134,7 +134,7 @@ IDPS tidak dibaca. Sebelum konsol ditautkan, tidak ada yang dikirim selain
 permintaan kode.
 
 **Bagaimana cara menghapusnya?**
-Buka **gowithme.club**, tekan △ untuk Help, lalu △ **Remove the plugin**. Baris
+Buka **gowithme.club**, tekan △ untuk Help, lalu △ **Remove the tracker**. Baris
 plugin dihapus dari `autoexec.bat`; bagian lain file tetap utuh. Jika XMB tidak
 muncul setelah restart, lihat
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (dalam bahasa Inggris).

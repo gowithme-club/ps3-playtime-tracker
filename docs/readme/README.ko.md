@@ -106,7 +106,7 @@ FTP도, 직접 작성할 설정 파일도 필요 없습니다. 업데이트하�
 게임의 타이틀 ID와 이름, 각 플레이의 시작·종료 시각과 플레이 시간, 획득한 트로피와 획득 시각, 콘솔 사용자 이름, 펌웨어·HEN·Cobra 버전, 플러그인 버전, 콘솔 이름, 그리고 PSID의 해시인 익명 콘솔 식별자입니다. PSID 자체는 전송하지 않으며, IDPS는 읽지 않습니다. 콘솔을 연결하기 전에는 코드 요청 외에 아무것도 전송하지 않습니다.
 
 **어떻게 삭제하나요?**
-**gowithme.club**을 열고 △를 눌러 Help로 이동한 다음, △ **Remove the plugin**을 누르세요. `autoexec.bat`에서 플러그인 줄만 지워지고 나머지는 그대로 남습니다. 재부팅 후 XMB가 시작되지 않으면 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)(영어)를 참고하세요.
+**gowithme.club**을 열고 △를 눌러 Help로 이동한 다음, △ **Remove the tracker**을 누르세요. `autoexec.bat`에서 플러그인 줄만 지워지고 나머지는 그대로 남습니다. 재부팅 후 XMB가 시작되지 않으면 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)(영어)를 참고하세요.
 
 ## 소스에서 빌드
 

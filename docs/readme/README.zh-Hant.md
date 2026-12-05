@@ -106,7 +106,7 @@
 遊戲的Title ID和名稱、每次遊玩的開始與結束時間及時長、已解鎖的獎盃及其解鎖時間、主機使用者名稱、韌體、HEN或Cobra版本、插件版本、主機名稱，以及匿名的主機識別碼（PSID的雜湊值）。PSID本身絕不會傳送，也不會讀取IDPS。主機連結前，除了請求驗證碼之外，不會傳送任何資料。
 
 **如何移除？**
-開啟**gowithme.club**，按△進入Help，再按△選擇**Remove the plugin**。`autoexec.bat`中屬於插件的那一行會被移除，檔案的其他內容保持不變。若重新開機後XMB無法啟動，請參閱[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
+開啟**gowithme.club**，按△進入Help，再按△選擇**Remove the tracker**。`autoexec.bat`中屬於插件的那一行會被移除，檔案的其他內容保持不變。若重新開機後XMB無法啟動，請參閱[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
 
 ## 從原始碼建置
 

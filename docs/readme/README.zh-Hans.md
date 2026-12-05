@@ -106,7 +106,7 @@
 游戏的Title ID和名称、每次游玩的开始时间、结束时间和时长、已解锁的奖杯及其解锁时间、主机用户名、固件版本、HEN或Cobra版本、插件版本、主机名称，以及匿名的主机标识符（PSID的哈希值）。PSID本身绝不会被发送，IDPS也不会被读取。主机关联之前，除了获取验证码的请求，不会发送任何数据。
 
 **如何卸载？**
-打开**gowithme.club**，按△进入Help，再按△选择**Remove the plugin**。插件对应的行会从`autoexec.bat`中删除，文件其余内容保持不变。如果重启后XMB无法启动，请参阅[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
+打开**gowithme.club**，按△进入Help，再按△选择**Remove the tracker**。插件对应的行会从`autoexec.bat`中删除，文件其余内容保持不变。如果重启后XMB无法启动，请参阅[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
 
 ## 从源码构建
 

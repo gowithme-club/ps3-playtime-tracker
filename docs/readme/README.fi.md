@@ -136,7 +136,7 @@ yhdistetty, se lähettää vain koodipyynnön.
 
 **Miten poistan sen?**
 Avaa **gowithme.club**, avaa Help painamalla △ ja paina sitten △
-**Remove the plugin**. Lisäosan rivi poistuu tiedostosta `autoexec.bat`;
+**Remove the tracker**. Lisäosan rivi poistuu tiedostosta `autoexec.bat`;
 tiedoston muu sisältö säilyy. Jos XMB ei käynnisty uudelleenkäynnistyksen
 jälkeen, katso [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (englanniksi).
 

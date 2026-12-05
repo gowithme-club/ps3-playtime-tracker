@@ -134,7 +134,7 @@ wysyłana jest tylko prośba o kod.
 
 **Jak go usunąć?**
 Otwórz **gowithme.club**, naciśnij △, aby otworzyć Help, a potem
-△ **Remove the plugin**. Wiersz wtyczki znika z `autoexec.bat`; reszta pliku
+△ **Remove the tracker**. Wiersz wtyczki znika z `autoexec.bat`; reszta pliku
 zostaje bez zmian.
 Jeśli po restarcie XMB się nie uruchamia, zajrzyj do
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (po angielsku).
