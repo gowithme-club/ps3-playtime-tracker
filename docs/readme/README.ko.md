@@ -120,8 +120,6 @@ make sprx            # 플러그인
 make pkg             # 플러그인이 포함된 설치 프로그램
 ```
 
-빌드 호스트, 서명, 콘솔 측정값: [docs/DEVELOPMENT.md](../DEVELOPMENT.md)(영어).
-
 ## 다른 플랫폼
 
 - **탈옥·CFW 콘솔:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

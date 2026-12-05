@@ -236,8 +236,7 @@ static int gowithme_http_exchange(const gowithme_config_t *cfg, const char *path
 	return code;
 }
 
-/* A request that needs only the code from the response: by the contract it is enough,
- * see docs/DEVELOPMENT.md. */
+/* A request that needs only the code from the response: by the contract it is enough. */
 static int gowithme_http_post(const gowithme_config_t *cfg, const char *path,
                          const char *body, size_t body_len)
 {

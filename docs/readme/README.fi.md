@@ -154,8 +154,6 @@ make sprx            # lisäosa
 make pkg             # asennusohjelma, jonka sisällä on lisäosa
 ```
 
-Käännösympäristö, allekirjoitus ja konsolilla tehdyt mittaukset: [docs/DEVELOPMENT.md](../DEVELOPMENT.md) (englanniksi).
-
 ## Muut alustat
 
 - **Modatut konsolit:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

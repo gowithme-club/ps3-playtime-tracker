@@ -2,7 +2,7 @@
 #
 # The Cell SDK compiler exists only as a win32 binary (PE32 i386), so it runs
 # under Wine. The SDK itself is NOT put into the image: it is proprietary and
-# is attached as a volume, see docs/DEVELOPMENT.md.
+# is attached as a volume.
 #
 # IMPORTANT: the image must run on a real x86_64, not under user-mode
 # emulation. ppu-lv2-gcc.exe has its relocations stripped and loads strictly at
@@ -11,7 +11,7 @@
 #
 # On Apple Silicon this is solved with a full x86_64 VM (colima --arch
 # x86_64): the guest kernel manages the address space itself, so there is no
-# collision. See the build host section of docs/DEVELOPMENT.md.
+# collision.
 FROM --platform=linux/amd64 debian:trixie-slim
 
 # wine32 brings the 32-bit PE libraries (i386-windows/ntdll.dll and others);

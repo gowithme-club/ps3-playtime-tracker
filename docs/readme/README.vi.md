@@ -150,8 +150,6 @@ make sprx            # plugin
 make pkg             # trình cài đặt có sẵn plugin bên trong
 ```
 
-Máy dùng để build, cách ký và số liệu đo trên máy chơi game: [docs/DEVELOPMENT.md](../DEVELOPMENT.md) (tiếng Anh).
-
 ## Nền tảng khác
 
 - **Máy đã mod:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

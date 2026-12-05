@@ -153,9 +153,6 @@ make sprx            # eklenti
 make pkg             # içinde eklentiyle birlikte yükleyici
 ```
 
-Derleme makinesi, imzalama ve konsol ölçümleri:
-[docs/DEVELOPMENT.md](../DEVELOPMENT.md) (İngilizce).
-
 ## Diğer platformlar
 
 - **Modlu konsollar:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

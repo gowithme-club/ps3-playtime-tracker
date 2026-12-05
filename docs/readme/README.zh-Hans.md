@@ -120,8 +120,6 @@ make sprx            # 插件
 make pkg             # 内含插件的安装程序
 ```
 
-构建环境、签名和主机实测数据：[docs/DEVELOPMENT.md](../DEVELOPMENT.md)（英文）。
-
 ## 其他平台
 
 - **已越狱或装有自制系统的主机**：[PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

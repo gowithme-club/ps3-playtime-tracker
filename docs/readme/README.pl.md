@@ -153,8 +153,6 @@ make sprx            # wtyczka
 make pkg             # instalator z wtyczką w środku
 ```
 
-Host do kompilacji, podpisywanie i pomiary na konsoli: [docs/DEVELOPMENT.md](../DEVELOPMENT.md) (po angielsku).
-
 ## Inne platformy
 
 - **Przerobione konsole:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

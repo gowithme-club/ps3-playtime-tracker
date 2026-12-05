@@ -6,7 +6,7 @@ SDK_IMAGE     := ps3-playtime-cellsdk
 VERSION       := $(shell sed -n 's/.*GOWITHME_VERSION "\(.*\)".*/\1/p' plugin/version.h)
 
 # Run only on a real x86_64: under user-mode emulation wine cannot start the
-# win32 compiler (see the build host section of docs/DEVELOPMENT.md). On Apple Silicon:
+# win32 compiler. On Apple Silicon:
 #   colima start --profile x86 --arch x86_64 --vm-type qemu
 DOCKER_SDK := docker run --rm \
 	-v $(CURDIR):/src \
@@ -104,7 +104,7 @@ preview:
 	dist/preview/preview "$(FONTS)" installer/assets dist/preview 1920 1080 $(LANGS)
 
 # An image with the Cell SDK under wine, for those with a real x86_64 Linux.
-# It does not work on Apple Silicon, see docs/DEVELOPMENT.md.
+# It does not work on Apple Silicon.
 sdk-image:
 	docker build --platform linux/amd64 -f docker/Dockerfile.cellsdk -t $(SDK_IMAGE) docker/
 

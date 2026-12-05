@@ -146,8 +146,6 @@ make sprx            # плагин
 make pkg             # установщик с плагином внутри
 ```
 
-Билд-хост, подпись и замеры на консоли (на английском): [docs/DEVELOPMENT.md](../DEVELOPMENT.md).
-
 ## Другие платформы
 
 - **Прошитые консоли:** [трекер для PS5](https://github.com/gowithme-club/ps5-playtime-tracker) · [трекер для Switch](https://github.com/gowithme-club/switch-playtime-tracker)

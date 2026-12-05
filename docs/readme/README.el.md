@@ -160,9 +160,6 @@ make sprx            # το plugin
 make pkg             # το πρόγραμμα εγκατάστασης με το plugin μέσα
 ```
 
-Υπολογιστής μεταγλώττισης, υπογραφή και μετρήσεις στην κονσόλα:
-[docs/DEVELOPMENT.md](../DEVELOPMENT.md) (στα αγγλικά).
-
 ## Άλλες πλατφόρμες
 
 - **Τροποποιημένες κονσόλες:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

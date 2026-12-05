@@ -150,9 +150,6 @@ make sprx            # pluginul
 make pkg             # programul de instalare, cu pluginul inclus
 ```
 
-Mașina de compilare, semnarea și măsurătorile de pe consolă:
-[docs/DEVELOPMENT.md](../DEVELOPMENT.md) (în engleză).
-
 ## Alte platforme
 
 - **Console modate:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

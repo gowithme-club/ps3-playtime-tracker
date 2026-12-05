@@ -7,7 +7,7 @@
  * By the contract the response code is enough; the body is read only when sending
  * sessions, for the game total in the notification (reply.h). GET /sync and
  * catch-up by watermark are deliberately not implemented: our source of truth is
- * the queue file on the HDD, and the server is idempotent. Details in docs/DEVELOPMENT.md.
+ * the queue file on the HDD, and the server is idempotent.
  */
 
 #ifndef GOWITHME_UPLOAD_H

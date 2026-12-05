@@ -120,8 +120,6 @@ make sprx            # プラグイン
 make pkg             # プラグインを含むインストーラー
 ```
 
-ビルド用ホスト、署名、本体での計測については[docs/DEVELOPMENT.md](../DEVELOPMENT.md)（英語）をご覧ください。
-
 ## ほかのプラットフォーム
 
 - **脱獄・CFW導入済みのゲーム機**：[PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

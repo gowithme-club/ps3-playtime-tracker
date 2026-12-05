@@ -18,7 +18,7 @@ SDK_HOST="${CELL_SDK_HOST:-$(cd "$(dirname "$0")/.." && pwd)/sdk/cell}"
 SDK_WIN="Z:$(printf '%s' "$SDK_HOST" | tr '/' '\\')"
 
 [ -d "$SDK_HOST/host-win32" ] || {
-	echo "Cell SDK not found in $SDK_HOST (see the Cell SDK section of docs/DEVELOPMENT.md)" >&2
+	echo "Cell SDK not found in $SDK_HOST" >&2
 	exit 1
 }
 
