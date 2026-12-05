@@ -61,6 +61,7 @@ collega la console tramite un codice QR.
 - Stato «sta giocando» in tempo reale sul tuo profilo; l’XMB mostra per quanto hai giocato.
 - I dati restano in coda sull’HDD anche se la console è offline o spenta; una sessione interrotta spegnendo la console a metà partita viene conservata.
 - Si avvia con la console e funziona in background.
+- Notifiche e installer in 19 lingue, nella lingua della console.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Le statistiche PS3 dello stesso profilo: ore, giochi, trofei e platini, un calendario delle attività, record e ore per mese" width="100%">

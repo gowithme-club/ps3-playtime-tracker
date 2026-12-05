@@ -61,6 +61,7 @@ pacote de instalação configura tudo e vincula o console por um código QR.
 - Status “jogando agora” em tempo real no seu perfil; o XMB mostra quanto tempo você jogou.
 - Os dados ficam em fila no HDD e não se perdem sem internet nem com o console desligado; uma sessão interrompida porque o console foi desligado no meio do jogo é mantida.
 - Inicia junto com o console e roda em segundo plano.
+- Notificações e instalador em 19 idiomas, no idioma do console.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="As estatísticas do mesmo perfil no PS3: horas, jogos, troféus e platinas, um calendário de atividade, recordes e horas por mês" width="100%">

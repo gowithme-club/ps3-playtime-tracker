@@ -57,6 +57,7 @@
 - 個人檔案上會即時顯示「正在遊玩」狀態；XMB會顯示你玩了多久。
 - 紀錄會在硬碟上排隊等候傳送，離線或關機也不會遺失；遊戲中途關閉主機而中斷的遊玩紀錄也會保留。
 - 隨主機啟動，在背景執行。
+- 通知和安裝程式支援19種語言，跟隨主機的語言設定。
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="同一份個人檔案的PS3統計資料：時數、遊戲數、獎盃和白金獎盃、活動日曆、個人紀錄，以及每月時數" width="100%">
@@ -65,7 +66,7 @@
 ## 安裝
 
 1. 從[最新版本](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)下載`gowithme.club.pkg`，再透過「遊戲」欄的**Package Manager**，從USB隨身碟的根目錄或`/dev_hdd0/packages`安裝。
-2. 在「遊戲」欄開啟**gowithme.club**。它會安裝外掛程式，不需重新開機即可啟動，並顯示6位數驗證碼和QR碼。
+2. 在「遊戲」欄開啟**gowithme.club**。它會安裝插件，不需重新開機即可啟動，並顯示6位數驗證碼和QR碼。
 3. 用手機掃描QR碼，或在[gowithme.club/ps3](https://gowithme.club/ps3)輸入驗證碼。使用Google、Telegram或Discord登入；首次登入時會自動建立新帳號。
 
 <p align="center">
@@ -73,7 +74,7 @@
   <img src="../../.github/assets/installer-linked.png" alt="連結後的安裝程式：「Console linked」和個人檔案的QR碼" width="49%">
 </p>
 
-不需要FTP，也不用編寫設定檔。若要更新，安裝較新的`gowithme.club.pkg`並開啟即可，它會直接替換外掛程式，不需重新開機。1.1.0之前的版本也能以同樣方式升級，設定和尚未傳送的遊玩紀錄都會保留。更多說明：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
+不需要FTP，也不用編寫設定檔。若要更新，安裝較新的`gowithme.club.pkg`並開啟即可，它會直接替換插件，不需重新開機。1.1.0之前的版本也能以同樣方式升級，設定和尚未傳送的遊玩紀錄都會保留。更多說明：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
 
 ## 常見問題
 
@@ -90,33 +91,33 @@
 支援。已在4.92 HFW搭配PS3HEN 3.5.0上測試。CFW也一樣可用。
 
 **會自動啟動嗎？**
-會。連結時會將外掛程式加入`/dev_hdd0/autoexec.bat`，webMAN會在開機時執行這個檔案；檔案中的其他內容保持不變。使用HEN時，外掛程式會在啟用HEN後啟動。
+會。連結時會將插件加入`/dev_hdd0/autoexec.bat`，webMAN會在開機時執行這個檔案；檔案中的其他內容保持不變。使用HEN時，插件會在啟用HEN後啟動。
 
 **安裝成功了嗎？正在執行嗎？**
-在「遊戲」欄再次開啟**gowithme.club**：它會顯示外掛程式是否正在執行，以及主機是否已連結。
+在「遊戲」欄再次開啟**gowithme.club**：它會顯示插件是否正在執行，以及主機是否已連結。
 
 **可以離線使用嗎？**
 可以。紀錄會暫存在硬碟上，主機連上網路後再傳送。
 
 **能計算安裝前的遊玩時間嗎？**
-不能。PS3不會保存遊玩時間紀錄，因此只會計算外掛程式執行期間玩的遊戲。
+不能。PS3不會保存遊玩時間紀錄，因此只會計算插件執行期間玩的遊戲。
 
 **會傳送哪些資料？**
-遊戲的Title ID和名稱、每次遊玩的開始與結束時間及時長、已解鎖的獎盃及其解鎖時間、主機使用者名稱、韌體、HEN或Cobra版本、外掛程式版本、主機名稱，以及匿名的主機識別碼（PSID的雜湊值）。PSID本身絕不會傳送，也不會讀取IDPS。主機連結前，除了請求驗證碼之外，不會傳送任何資料。
+遊戲的Title ID和名稱、每次遊玩的開始與結束時間及時長、已解鎖的獎盃及其解鎖時間、主機使用者名稱、韌體、HEN或Cobra版本、插件版本、主機名稱，以及匿名的主機識別碼（PSID的雜湊值）。PSID本身絕不會傳送，也不會讀取IDPS。主機連結前，除了請求驗證碼之外，不會傳送任何資料。
 
 **如何移除？**
-開啟**gowithme.club**，按△進入Help，再按△選擇**Remove the plugin**。`autoexec.bat`中屬於外掛程式的那一行會被移除，檔案的其他內容保持不變。若重新開機後XMB無法啟動，請參閱[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
+開啟**gowithme.club**，按△進入Help，再按△選擇**Remove the plugin**。`autoexec.bat`中屬於插件的那一行會被移除，檔案的其他內容保持不變。若重新開機後XMB無法啟動，請參閱[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
 
 ## 從原始碼建置
 
-外掛程式和安裝程式都需使用Sony的Cell SDK 4.75建置：開源的PSL1GHT工具鏈無法建置PRX。這個SDK屬於專有軟體，不包含在本專案中。
+插件和安裝程式都需使用Sony的Cell SDK 4.75建置：開源的PSL1GHT工具鏈無法建置PRX。這個SDK屬於專有軟體，不包含在本專案中。
 
 ```bash
 make test-host       # 在電腦上執行的測試，不需要主機
 make vm              # 使用sdk/cell中Cell SDK的x86_64虛擬機
 make signing-tools   # scetool，從原始碼建置
-make sprx            # 外掛程式
-make pkg             # 內含外掛程式的安裝程式
+make sprx            # 插件
+make pkg             # 內含插件的安裝程式
 ```
 
 建置環境、簽署和主機實測數據：[docs/DEVELOPMENT.md](../DEVELOPMENT.md)（英文）。

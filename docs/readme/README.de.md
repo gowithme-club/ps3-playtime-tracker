@@ -62,6 +62,7 @@ QR-Code.
 - Live-Status „spielt gerade“ in Ihrem Profil; das XMB zeigt an, wie lange Sie gespielt haben.
 - Berichte warten auf der HDD in einer Warteschlange und überstehen Offline-Zeiten und das Ausschalten; eine Sitzung, die endet, weil die Konsole mitten im Spiel ausgeschaltet wird, bleibt erhalten.
 - Startet mit der Konsole und läuft im Hintergrund.
+- Mitteilungen und Installer in 19 Sprachen, passend zur Sprache der Konsole.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Die Statistik desselben Profils für PS3: Stunden, Spiele, Trophäen und Platin-Trophäen, ein Aktivitätskalender, Rekorde und Stunden pro Monat" width="100%">

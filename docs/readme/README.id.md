@@ -61,6 +61,7 @@ installer memasang semuanya dan menautkan konsol lewat kode QR.
 - Status “sedang bermain” secara real-time di profil Anda; XMB menampilkan berapa lama Anda bermain.
 - Laporan disimpan dalam antrean di HDD dan tetap aman saat offline atau saat konsol dimatikan; sesi yang terpotong karena konsol dimatikan di tengah permainan tetap tersimpan.
 - Berjalan otomatis saat konsol dinyalakan dan bekerja di latar belakang.
+- Notifikasi dan installer dalam 19 bahasa, mengikuti bahasa konsol.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Statistik PS3 dari profil yang sama: jam, game, trofi dan platinum, kalender aktivitas, rekor, serta jam per bulan" width="100%">

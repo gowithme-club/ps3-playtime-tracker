@@ -61,6 +61,7 @@ pachet de instalare îl configurează și leagă consola printr-un cod QR.
 - Starea „joacă acum” în timp real pe profilul tău; XMB-ul arată cât ai jucat.
 - Rapoartele așteaptă la coadă pe HDD și nu se pierd când consola e offline sau oprită; o sesiune întreruptă de oprirea consolei în timpul jocului se păstrează.
 - Pornește odată cu consola și rulează în fundal.
+- Notificările și programul de instalare în 19 limbi, în limba consolei.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Statisticile aceluiași profil pentru PS3: ore, jocuri, trofee și platine, un calendar de activitate, recorduri și ore pe luni" width="100%">

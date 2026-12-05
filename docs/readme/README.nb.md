@@ -61,6 +61,7 @@ konsollen med en QR-kode.
 - Sanntidsstatus «spiller nå» på profilen din; XMB viser hvor lenge du har spilt.
 - Rapporter venter i kø på harddisken og går ikke tapt om konsollen er uten nett eller slått av; en økt som blir avbrutt fordi konsollen slås av midt i et spill, blir tatt vare på.
 - Starter med konsollen og kjører i bakgrunnen.
+- Varslene og installasjonsprogrammet finnes på 19 språk og følger språket på konsollen.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Statistikken for PS3 i samme profil: timer, spill, trofeer og platinatrofeer, en aktivitetskalender, rekorder og timer per måned" width="100%">

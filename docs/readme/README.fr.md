@@ -61,6 +61,7 @@ d’installation met tout en place et associe la console par code QR.
 - Statut « en jeu » en direct sur votre profil ; le XMB affiche combien de temps vous avez joué.
 - Les envois attendent sur le disque dur, même hors ligne ou console éteinte ; une session interrompue parce que la console a été éteinte en pleine partie est conservée.
 - Démarre avec la console et tourne en arrière-plan.
+- Notifications et installateur en 19 langues, dans la langue de la console.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Les statistiques PS3 du même profil : heures, jeux, trophées et platines, calendrier d’activité, records et heures par mois" width="100%">
