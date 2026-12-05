@@ -1,0 +1,171 @@
+<p align="center">
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 playtime tracker. gowithme.club: toàn bộ lịch sử chơi game trong một hồ sơ, từ các máy PS5, PS3 và Switch đã mod và các tài khoản PlayStation, Steam, Xbox và Nintendo chính thức" width="100%"></a>
+</p>
+
+<p align="center">
+  <a href="../../README.md">English</a> ·
+  <a href="README.ru.md" lang="ru">Русский</a> ·
+  <a href="README.ja.md" lang="ja">日本語</a> ·
+  <a href="README.fr.md" lang="fr">Français</a> ·
+  <a href="README.es.md" lang="es">Español</a> ·
+  <a href="README.de.md" lang="de">Deutsch</a> ·
+  <a href="README.it.md" lang="it">Italiano</a> ·
+  <a href="README.nl.md" lang="nl">Nederlands</a> ·
+  <a href="README.pt.md" lang="pt">Português (Portugal)</a> ·
+  <a href="README.ko.md" lang="ko">한국어</a> ·
+  <a href="README.zh-Hant.md" lang="zh-Hant">繁體中文</a> ·
+  <a href="README.zh-Hans.md" lang="zh-Hans">简体中文</a> ·
+  <a href="README.fi.md" lang="fi">Suomi</a> ·
+  <a href="README.sv.md" lang="sv">Svenska</a> ·
+  <a href="README.da.md" lang="da">Dansk</a> ·
+  <a href="README.nb.md" lang="nb">Norsk</a> ·
+  <a href="README.pl.md" lang="pl">Polski</a> ·
+  <a href="README.pt-BR.md" lang="pt-BR">Português (Brasil)</a> ·
+  <a href="README.tr.md" lang="tr">Türkçe</a> ·
+  <a href="README.cs.md" lang="cs">Čeština</a> ·
+  <a href="README.hu.md" lang="hu">Magyar</a> ·
+  <a href="README.el.md" lang="el">Ελληνικά</a> ·
+  <a href="README.ro.md" lang="ro">Română</a> ·
+  <a href="README.th.md" lang="th">ไทย</a> ·
+  <b>Tiếng Việt</b> ·
+  <a href="README.id.md" lang="id">Bahasa Indonesia</a> ·
+  <a href="README.uk.md" lang="uk">Українська</a> ·
+  <a href="README.ar.md" lang="ar">العربية</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest"><img alt="Bản phát hành mới nhất" src="https://img.shields.io/github/v/release/gowithme-club/ps3-playtime-tracker?style=flat-square&labelColor=131C16&color=C7F547&label=release"></a>
+  <img alt="PS3 chạy HEN hoặc CFW" src="https://img.shields.io/badge/PS3-HEN%20%7C%20CFW-C7F547?style=flat-square&labelColor=131C16">
+  <a href="../../LICENSE"><img alt="Giấy phép MIT" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
+</p>
+
+# PS3 playtime tracker
+
+Trình theo dõi thời gian chơi homebrew mã nguồn mở dành cho PS3 chạy PS3HEN
+hoặc custom firmware. Ghi lại thời gian chơi, các phiên chơi, số giờ đã chơi và
+danh hiệu, rồi đồng bộ lên hồ sơ [gowithme.club](https://gowithme.club) của
+bạn. Không cần tài khoản PSN. Chỉ cần một gói cài đặt để thiết lập mọi thứ và
+liên kết máy bằng mã QR.
+
+**Yêu cầu:** PS3 chạy CFW, hoặc HFW với PS3HEN, đã cài webMAN, và một tài khoản gowithme.club miễn phí.<br>
+**Đã thử trên:** 4.92 HFW với PS3HEN 3.5.0.
+
+<p align="center">
+  <img src="../../.github/assets/profile.png" alt="Một hồ sơ gowithme.club hiển thị các game PS3: 85 giờ chơi và số giờ đã chơi ở từng game" width="100%">
+</p>
+
+## Tính năng
+
+- Mọi phiên chơi, kèm thời điểm bắt đầu, kết thúc và thời lượng, cho game đĩa, game trên HDD và game PSN.
+- Danh hiệu được đọc từ hồ sơ trên máy, không cần PSN.
+- Trạng thái “đang chơi” trực tiếp trên hồ sơ của bạn; XMB cho biết bạn đã chơi bao lâu.
+- Dữ liệu nằm chờ trên HDD, không mất khi mất mạng hay tắt máy; phiên chơi bị cắt ngang do tắt máy giữa chừng vẫn được giữ lại.
+- Tự khởi động cùng máy và chạy nền.
+
+<p align="center">
+  <img src="../../.github/assets/profile-stats.png" alt="Thống kê PS3 của cùng hồ sơ đó: số giờ, game, danh hiệu và danh hiệu bạch kim, lịch hoạt động, kỷ lục và số giờ theo tháng" width="100%">
+</p>
+
+## Cài đặt
+
+1. Tải `gowithme.club.pkg` từ
+   [bản phát hành mới nhất](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
+   rồi cài bằng **Package Manager** trong cột Game, từ thư mục gốc của USB hoặc
+   từ `/dev_hdd0/packages`.
+2. Mở **gowithme.club** trong cột Game. Ứng dụng sẽ cài plugin, chạy plugin mà
+   không cần khởi động lại, rồi hiện mã gồm sáu chữ số kèm mã QR.
+3. Quét mã QR bằng điện thoại, hoặc nhập mã tại
+   [gowithme.club/ps3](https://gowithme.club/ps3). Đăng nhập bằng Google,
+   Telegram hoặc Discord; tài khoản mới được tạo ở lần đăng nhập đầu tiên.
+
+<p align="center">
+  <img src="../../.github/assets/installer-pairing.png" alt="Trình cài đặt trên máy: “Link this console”, mã gồm sáu chữ số và mã QR" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Trình cài đặt sau khi liên kết: “Console linked” và mã QR của hồ sơ" width="49%">
+</p>
+
+Không cần FTP, không cần viết tệp cấu hình. Để cập nhật, hãy cài
+`gowithme.club.pkg` mới hơn rồi mở nó; plugin được thay thế mà không cần khởi
+động lại. Bản cài từ trước 1.1.0 cũng được chuyển sang theo cách đó, giữ nguyên
+thiết lập và các phiên chơi chưa gửi. Trợ giúp thêm:
+[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (tiếng Anh).
+
+## Câu hỏi thường gặp
+
+**Làm sao theo dõi thời gian chơi trên PS3 chạy HEN hoặc CFW?**
+Cài `gowithme.club.pkg`, mở nó và liên kết máy bằng mã hiện ra. Sau đó các
+phiên chơi, số giờ và danh hiệu sẽ xuất hiện trên hồ sơ của bạn.
+
+**Có cần tài khoản PSN không?**
+Không. Danh hiệu được đọc từ hồ sơ trên máy.
+
+**Nó có đồng bộ danh hiệu lên PSN không?**
+Không. Nó đọc danh hiệu từ hồ sơ trên máy và gửi lên gowithme.club, không phải
+lên PSN.
+
+**Có chạy được với PS3HEN không?**
+Có. Đã thử trên 4.92 HFW với PS3HEN 3.5.0. Với CFW cũng hoạt động như vậy.
+
+**Nó có tự khởi động không?**
+Có. Khi liên kết, plugin được thêm vào `/dev_hdd0/autoexec.bat`, tệp mà webMAN
+chạy lúc khởi động; các dòng khác trong tệp này được giữ nguyên. Trên HEN,
+plugin khởi động ngay khi HEN được bật.
+
+**Đã cài xong chưa? Nó có đang chạy không?**
+Mở lại **gowithme.club** trong cột Game: ứng dụng sẽ cho biết plugin có đang
+chạy không và máy đã được liên kết chưa.
+
+**Có hoạt động khi không có mạng không?**
+Có. Dữ liệu nằm chờ trên HDD và được gửi đi khi máy có mạng.
+
+**Có tính được thời gian chơi từ trước khi cài không?**
+Không. PS3 không lưu lịch sử thời gian chơi, nên chỉ những game chơi khi plugin
+đang chạy mới được tính.
+
+**Nó gửi những gì?**
+Title ID và tên game, thời điểm bắt đầu, kết thúc và thời lượng của từng phiên
+chơi, danh hiệu đã mở khóa kèm thời điểm, tên hồ sơ trên máy, phiên bản
+firmware, HEN hoặc Cobra, phiên bản plugin, tên máy và một mã định danh máy ẩn
+danh, là mã băm từ PSID. Bản thân PSID không bao giờ được gửi đi, và IDPS không
+được đọc. Khi máy chưa được liên kết, không có gì được gửi đi ngoài yêu cầu lấy
+mã.
+
+**Gỡ bỏ thế nào?**
+Mở **gowithme.club**, nhấn △ để vào Help, rồi △ **Remove the plugin**. Dòng
+của plugin bị xóa khỏi `autoexec.bat`; phần còn lại của tệp được giữ nguyên.
+Nếu XMB không khởi động sau khi khởi động lại máy, hãy xem
+[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (tiếng Anh).
+
+## Biên dịch từ mã nguồn
+
+Cả plugin lẫn trình cài đặt đều được build bằng Cell SDK 4.75 của Sony: bộ
+công cụ mã nguồn mở PSL1GHT không build được PRX. SDK này là phần mềm độc quyền
+và không được kèm theo.
+
+```bash
+make test-host       # kiểm thử trên máy tính, không cần máy chơi game
+make vm              # máy ảo x86_64 với Cell SDK từ sdk/cell
+make signing-tools   # scetool, build từ mã nguồn
+make sprx            # plugin
+make pkg             # trình cài đặt có sẵn plugin bên trong
+```
+
+Máy dùng để build, cách ký và số liệu đo trên máy chơi game: [docs/DEVELOPMENT.md](../DEVELOPMENT.md) (tiếng Anh).
+
+## Nền tảng khác
+
+- **Máy đã mod:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)
+- **Tài khoản chính thức:** PlayStation · Steam · Xbox · Nintendo · Discord, trên [gowithme.club](https://gowithme.club)
+
+## Hỗ trợ
+
+[Hỗ trợ qua Telegram](https://t.me/gowithme_club_support) ·
+[GitHub Issues](https://github.com/gowithme-club/ps3-playtime-tracker/issues) ·
+luôn hoan nghênh pull request.
+
+## Giấy phép
+
+[MIT](../../LICENSE).
+
+Homebrew không chính thức, không trực thuộc và không được Sony Interactive
+Entertainment chứng thực. PlayStation và PS3 là nhãn hiệu của các chủ sở hữu
+tương ứng.

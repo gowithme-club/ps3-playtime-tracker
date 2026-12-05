@@ -3,7 +3,34 @@
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.ru.md">Русский</a>
+  <b>English</b> ·
+  <a href="docs/readme/README.ru.md" lang="ru">Русский</a> ·
+  <a href="docs/readme/README.ja.md" lang="ja">日本語</a> ·
+  <a href="docs/readme/README.fr.md" lang="fr">Français</a> ·
+  <a href="docs/readme/README.es.md" lang="es">Español</a> ·
+  <a href="docs/readme/README.de.md" lang="de">Deutsch</a> ·
+  <a href="docs/readme/README.it.md" lang="it">Italiano</a> ·
+  <a href="docs/readme/README.nl.md" lang="nl">Nederlands</a> ·
+  <a href="docs/readme/README.pt.md" lang="pt">Português (Portugal)</a> ·
+  <a href="docs/readme/README.ko.md" lang="ko">한국어</a> ·
+  <a href="docs/readme/README.zh-Hant.md" lang="zh-Hant">繁體中文</a> ·
+  <a href="docs/readme/README.zh-Hans.md" lang="zh-Hans">简体中文</a> ·
+  <a href="docs/readme/README.fi.md" lang="fi">Suomi</a> ·
+  <a href="docs/readme/README.sv.md" lang="sv">Svenska</a> ·
+  <a href="docs/readme/README.da.md" lang="da">Dansk</a> ·
+  <a href="docs/readme/README.nb.md" lang="nb">Norsk</a> ·
+  <a href="docs/readme/README.pl.md" lang="pl">Polski</a> ·
+  <a href="docs/readme/README.pt-BR.md" lang="pt-BR">Português (Brasil)</a> ·
+  <a href="docs/readme/README.tr.md" lang="tr">Türkçe</a> ·
+  <a href="docs/readme/README.cs.md" lang="cs">Čeština</a> ·
+  <a href="docs/readme/README.hu.md" lang="hu">Magyar</a> ·
+  <a href="docs/readme/README.el.md" lang="el">Ελληνικά</a> ·
+  <a href="docs/readme/README.ro.md" lang="ro">Română</a> ·
+  <a href="docs/readme/README.th.md" lang="th">ไทย</a> ·
+  <a href="docs/readme/README.vi.md" lang="vi">Tiếng Việt</a> ·
+  <a href="docs/readme/README.id.md" lang="id">Bahasa Indonesia</a> ·
+  <a href="docs/readme/README.uk.md" lang="uk">Українська</a> ·
+  <a href="docs/readme/README.ar.md" lang="ar">العربية</a>
 </p>
 
 <p align="center">
