@@ -1,8 +1,9 @@
 /* Host test of the XMB notification texts.
  *
  * The message is seen by a person at the TV, and checking it on the console costs
- * a reboot, so the format is caught here, before the plugin is built. Both languages:
- * Russian on a Russian console, English on the rest.
+ * a reboot, so the format is caught here, before the plugin is built. English and
+ * Russian word for word; every other language for width, whole characters and
+ * the buffer (the translations themselves are checked by tests/lang_test.c).
  *
  *   make test-host
  */
@@ -61,21 +62,29 @@ static const char *trimmed(char *buf, const char *text)
 	return buf;
 }
 
-static const char *capped(char *buf, const char *text)
+/* A Japanese, Chinese or Korean character, or a full-width sign: it takes two
+ * columns. Unicode's East Asian Width W and F, the ranges our strings use. */
+static int wide(uint32_t c)
 {
-	strcpy(buf, text);
-	gowithme_cap_first(buf);
-	return buf;
+	return (c >= 0x1100 && c <= 0x115F) || (c >= 0x2E80 && c <= 0x303E) ||
+	       (c >= 0x3041 && c <= 0x33FF) || (c >= 0x3400 && c <= 0x4DBF) ||
+	       (c >= 0x4E00 && c <= 0x9FFF) || (c >= 0xA000 && c <= 0xA4CF) ||
+	       (c >= 0xAC00 && c <= 0xD7A3) || (c >= 0xF900 && c <= 0xFAFF) ||
+	       (c >= 0xFE30 && c <= 0xFE4F) || (c >= 0xFF00 && c <= 0xFF60) ||
+	       (c >= 0xFFE0 && c <= 0xFFE6);
 }
 
-/* How many characters are in the longest line of the message, starting from line from
+/* How many columns the longest line of the message takes, starting from line from
  * (0 is the first). The toast breaks a line longer than 28 characters by itself, and not always
- * where we would like; we do not shorten the game title, everything else is ours. */
+ * where we would like; we do not shorten the game title, everything else is ours.
+ * How wide the toast is for CJK is not known, so a wide character counts as two:
+ * the safe side. */
 static int widest_line(const char *msg, int from)
 {
 	int line = 0, width = 0, widest = 0;
+	const unsigned char *p = (const unsigned char *)msg;
 
-	for(const unsigned char *p = (const unsigned char *)msg; ; p++)
+	for(;;)
 	{
 		if(*p == '\n' || !*p)
 		{
@@ -83,8 +92,14 @@ static int widest_line(const char *msg, int from)
 			if(!*p) break;
 			line++;
 			width = 0;
+			p++;
+			continue;
 		}
-		else if((*p & 0xC0) != 0x80) width++; /* start of a character */
+
+		int extra = *p < 0x80 ? 0 : *p >= 0xF0 ? 3 : *p >= 0xE0 ? 2 : 1;
+		uint32_t c = extra ? *p & (0x3F >> extra) : *p;
+		for(p++; extra-- && (*p & 0xC0) == 0x80; p++) c = c << 6 | (*p & 0x3F);
+		width += wide(c) ? 2 : 1;
 	}
 
 	return widest;
@@ -96,11 +111,12 @@ static void fits(const char *what, const char *msg, int from)
 
 	if(width <= GOWITHME_TOAST_COLS) return;
 
-	printf("  FAIL line wider than the toast (%d > %d): %s\n    %s\n", width, GOWITHME_TOAST_COLS, what, msg);
+	printf("  FAIL line wider than the toast (%d > %d): %s, %s\n    %s\n", width, GOWITHME_TOAST_COLS,
+	       gowithme_lang_tags[gowithme_lang], what, msg);
 	failures++;
 }
 
-/* Every message in both languages, with the longest numbers and reasons:
+/* Every message in every language, with the longest numbers and reasons:
  * none of our lines is wider than the toast. The game title and the profile name are short:
  * their length is not ours to control. */
 static void all_fit(void)
@@ -116,7 +132,7 @@ static void all_fit(void)
 	char buf[GOWITHME_MSG_MAX];
 	int before = failures;
 
-	for(int lang = GOWITHME_LANG_EN; lang <= GOWITHME_LANG_RU; lang++)
+	for(int lang = 0; lang < GOWITHME_LANG_COUNT; lang++)
 	{
 		gowithme_lang = lang;
 
@@ -141,20 +157,13 @@ static void all_fit(void)
 		}
 	}
 
-	if(failures == before) printf("  ok   no line is wider than %d characters, both languages\n", GOWITHME_TOAST_COLS);
+	if(failures == before)
+		printf("  ok   no line is wider than %d columns, %d languages\n", GOWITHME_TOAST_COLS, GOWITHME_LANG_COUNT);
 }
 
 int main(void)
 {
 	char buf[GOWITHME_MSG_MAX];
-
-	printf("language:\n");
-
-	if(gowithme_lang_of(GOWITHME_SYSTEM_LANG_RU) == GOWITHME_LANG_RU &&
-	   gowithme_lang_of(1) == GOWITHME_LANG_EN && gowithme_lang_of(-1) == GOWITHME_LANG_EN &&
-	   gowithme_lang_of(0) == GOWITHME_LANG_EN)
-		printf("  ok   Russian only on a Russian console\n");
-	else { printf("  FAIL language choice\n"); failures++; }
 
 	gowithme_lang = GOWITHME_LANG_EN;
 	printf("English: startup:\n");
@@ -358,19 +367,6 @@ int main(void)
 	      session(buf, sizeof(buf), "BLES00932", 2820, 0, 1, 200),
 	      "BLES00932\nЗаписано 47 мин");
 
-	printf("first letter of the reason:\n");
-
-	{
-		char word[32];
-
-		check("Latin", capped(word, "token rejected"), "Token rejected");
-		check("Cyrillic, first half of the alphabet", capped(word, "нет связи"), "Нет связи");
-		check("Cyrillic, second half of the alphabet", capped(word, "сервер не найден"), "Сервер не найден");
-		check("yo", capped(word, "ёж"), "Ёж");
-		check("a digit stays", capped(word, "401"), "401");
-		check("empty string", capped(word, ""), "");
-	}
-
 	printf("trimming by character:\n");
 
 	{
@@ -396,8 +392,10 @@ int main(void)
 		char small[GOWITHME_MSG_MAX + GUARD];
 		int ok = 1;
 
+		for(int lang = 0; lang < GOWITHME_LANG_COUNT && ok; lang++)
 		for(size_t limit = 8; limit <= GOWITHME_MSG_MAX && ok; limit++)
 		{
+			gowithme_lang = lang;
 			memset(small, 0x7F, sizeof(small));
 
 			size_t n = gowithme_msg_session(small, limit, "Ведьмак 3: Дикая Охота",
@@ -406,28 +404,60 @@ int main(void)
 			for(size_t i = limit; i < limit + GUARD; i++) if(small[i] != 0x7F) ok = 0;
 			if(n >= limit || small[n] != 0 || !utf8_whole(small)) ok = 0;
 
-			if(!ok) printf("  FAIL buffer %zu: n=%zu «%s»\n", limit, n, small);
+			if(!ok) printf("  FAIL %s, buffer %zu: n=%zu «%s»\n", gowithme_lang_tags[lang], limit, n, small);
 		}
 
-		if(ok) printf("  ok   any buffer size: no overrun and no half a character\n");
+		if(ok) printf("  ok   any buffer size, every language: no overrun and no half a character\n");
 		else failures++;
 	}
 
 	{
 		/* The longest real message must fit into GOWITHME_MSG_MAX
 		 * whole: a cut-off tail is a lost reason. A title of
-		 * 63 bytes and the longest Russian reason. */
-		char title[TITLE_MAX];
+		 * 63 bytes, the longest durations and every reason, in every language. */
+		static const int codes[] = {
+			GOWITHME_HTTP_ERR_SOCKET, GOWITHME_HTTP_ERR_RESOLVE, GOWITHME_HTTP_ERR_CONNECT,
+			GOWITHME_HTTP_ERR_SEND, GOWITHME_HTTP_ERR_RECV, GOWITHME_HTTP_ERR_PARSE,
+			400, 401, 403, 404, 413, 429, 500, 418, -99, 0, 200, GOWITHME_MSG_REFUSED,
+		};
+		char title[TITLE_MAX], reason[GOWITHME_MSG_MAX];
+		size_t longest = 0;
+		int ok = 1;
 
 		memset(title, 'W', sizeof(title) - 1);
 		title[sizeof(title) - 1] = 0;
 
-		size_t n = gowithme_msg_session(buf, sizeof(buf), title, 4294967295u, 0, 1, 429);
+		for(int lang = 0; lang < GOWITHME_LANG_COUNT; lang++)
+		{
+			gowithme_lang = lang;
 
-		if(n < sizeof(buf) - 1 && strstr(buf, "Слишком часто (429)"))
-			printf("  ok   a long title does not eat the reason (%zu of %d)\n",
-			       n, GOWITHME_MSG_MAX);
-		else { printf("  FAIL tail cut off: %s\n", buf); failures++; }
+			for(size_t c = 0; c < sizeof(codes) / sizeof(codes[0]); c++)
+			{
+				size_t n = gowithme_msg_session(buf, sizeof(buf), title, 35940, 4294967295u, 1, codes[c]);
+				if(n > longest) longest = n;
+
+				gowithme_code_text(reason, reason + sizeof(reason), codes[c]);
+				int has_reason = codes[c] == 0 || codes[c] == 200 || codes[c] == GOWITHME_MSG_REFUSED ||
+				                 strstr(buf, reason) != NULL;
+
+				if(n >= sizeof(buf) - 1 || !has_reason)
+				{
+					printf("  FAIL %s, code %d: tail cut off: %s\n", gowithme_lang_tags[lang], codes[c], buf);
+					ok = 0;
+				}
+
+				n = gowithme_msg_session(buf, sizeof(buf), title, 35940, 0, 0, codes[c]);
+				if(n > longest) longest = n;
+				n = gowithme_msg_trophies(buf, sizeof(buf), codes[c]);
+				if(n > longest) longest = n;
+				n = gowithme_msg_offline(buf, sizeof(buf), codes[c]);
+				if(n > longest) longest = n;
+			}
+		}
+
+		if(ok && longest < sizeof(buf) - 1)
+			printf("  ok   a long title does not eat the reason (longest %zu of %d)\n", longest, GOWITHME_MSG_MAX);
+		else failures++;
 	}
 
 	if(failures) { printf("failed: %d\n", failures); return 1; }

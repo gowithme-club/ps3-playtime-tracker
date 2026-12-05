@@ -43,6 +43,7 @@ void canvas_fit(canvas_t *c, uint32_t *pixels, int width, int height, int stride
 int font_load(font_t *font, const unsigned char *data, int id)
 {
 	font->id = id;
+	font->fallback = NULL;
 	font->loaded = data != NULL && stbtt_InitFont(&font->info, data, stbtt_GetFontOffsetForIndex(data, 0)) != 0;
 	return font->loaded;
 }
@@ -300,29 +301,50 @@ static uint32_t next_codepoint(const char **text)
 	return value;
 }
 
+/* U+200B, the zero-width space: a place to break a line, never drawn. No
+  * firmware font has a glyph for it. */
+#define ZWSP 0x200B
+
+static int at_zwsp(const char *p)
+{
+	return (unsigned char)p[0] == 0xE2 && (unsigned char)p[1] == 0x80 && (unsigned char)p[2] == 0x8B;
+}
+
 /* Walks the string by glyphs; c == NULL means measure only. Width in
-  * grid units. */
+  * grid units. Each character comes from the first font in the fallback
+  * chain that has it; one that none has is drawn as '?'. */
 static float layout_line(canvas_t *c, const font_t *font, const char *text, float x, float baseline,
                          float size, color_t color)
 {
 	if(!font->loaded) return 0;
 
-	const float scale = stbtt_ScaleForPixelHeight(&font->info, size);
 	const float px = c ? size * c->scale : size;
 	float pen = 0;
+	const font_t *previous_font = NULL;
 	int previous = 0;
 
 	while(*text)
 	{
 		uint32_t codepoint = next_codepoint(&text);
-		int glyph = stbtt_FindGlyphIndex(&font->info, (int)codepoint);
+		if(codepoint == ZWSP) continue;
+
+		const font_t *from = font;
+		int glyph = 0;
+		for(const font_t *f = font; f && !glyph; f = f->fallback)
+		{
+			if(!f->loaded) continue;
+			glyph = stbtt_FindGlyphIndex(&f->info, (int)codepoint);
+			if(glyph) from = f;
+		}
 		if(glyph == 0) glyph = stbtt_FindGlyphIndex(&font->info, '?');
 
-		if(previous) pen += scale * stbtt_GetGlyphKernAdvance(&font->info, previous, glyph);
+		const float scale = stbtt_ScaleForPixelHeight(&from->info, size);
+		/* Kerning pairs exist only within one font. */
+		if(previous && previous_font == from) pen += scale * stbtt_GetGlyphKernAdvance(&from->info, previous, glyph);
 
 		if(c)
 		{
-			const glyph_t *g = glyph_get(font, glyph, px);
+			const glyph_t *g = glyph_get(from, glyph, px);
 			if(g->bitmap)
 			{
 				const int left = px_x(c, x + pen) + g->x0, top = px_y(c, baseline) + g->y0;
@@ -342,9 +364,10 @@ static float layout_line(canvas_t *c, const font_t *font, const char *text, floa
 		}
 
 		int advance = 0, bearing = 0;
-		stbtt_GetGlyphHMetrics(&font->info, glyph, &advance, &bearing);
+		stbtt_GetGlyphHMetrics(&from->info, glyph, &advance, &bearing);
 		pen += scale * advance;
 		previous = glyph;
+		previous_font = from;
 	}
 	return pen;
 }
@@ -364,19 +387,22 @@ int draw_paragraph(canvas_t *c, const font_t *font, const char *utf8, float x, f
 {
 	char line[512], candidate[512];
 	const char *p = utf8;
+	/* What stood before this word: a space is kept inside a line, U+200B joins
+	  * the phrases with nothing. */
+	int spaced = 0;
 
 	line[0] = 0;
 	while(*p)
 	{
 		const char *end = p;
-		while(*end && *end != ' ') end++;
+		while(*end && *end != ' ' && !at_zwsp(end)) end++;
 
 		size_t word = (size_t)(end - p), have = strlen(line);
 		if(word && have + word + 2 < sizeof(candidate))
 		{
 			memcpy(candidate, line, have);
 			size_t at = have;
-			if(have) candidate[at++] = ' ';
+			if(have && spaced) candidate[at++] = ' ';
 			memcpy(candidate + at, p, word);
 			candidate[at + word] = 0;
 
@@ -389,7 +415,8 @@ int draw_paragraph(canvas_t *c, const font_t *font, const char *utf8, float x, f
 			}
 			else memcpy(line, candidate, at + word + 1);
 		}
-		p = *end ? end + 1 : end;
+		if(*end) spaced = (!word && spaced) || *end == ' ';
+		p = !*end ? end : *end == ' ' ? end + 1 : end + 3;
 	}
 	if(line[0]) draw_text(c, font, line, x, baseline, size, color);
 	return (int)baseline;

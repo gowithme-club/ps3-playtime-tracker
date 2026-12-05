@@ -461,15 +461,38 @@ static void image_load(image_t *image, const char *name)
 	if(data && cellFsStat(path, &st) == CELL_FS_SUCCEEDED) image_from(image, data, (unsigned long)st.st_size, 1.5f);
 }
 
-/* PS3 system fonts, the same ones XMB is written in; they have Cyrillic. */
+/* PS3 system fonts, the same ones XMB is written in. LATIN2 adds Polish and
+  * Turkish to LATIN's Latin and Cyrillic; Japanese, Korean and Chinese come from
+  * their own font under it (screens.h, wide_font_file). */
 static int fonts_load(void)
 {
-	unsigned char *regular = file_slurp(FONT_DIR "/SCE-PS3-RD-R-LATIN.TTF");
-	unsigned char *bold = file_slurp(FONT_DIR "/SCE-PS3-RD-B-LATIN.TTF");
+	unsigned char *regular = file_slurp(FONT_DIR "/SCE-PS3-RD-R-LATIN2.TTF");
+	unsigned char *bold = file_slurp(FONT_DIR "/SCE-PS3-RD-B-LATIN2.TTF");
 
+	if(!regular) regular = file_slurp(FONT_DIR "/SCE-PS3-RD-R-LATIN.TTF");
+	if(!bold) bold = file_slurp(FONT_DIR "/SCE-PS3-RD-B-LATIN.TTF");
 	if(!regular) return 0;
 	if(!bold) bold = regular;
-	return font_load(&assets.regular, regular, 0) && font_load(&assets.bold, bold, 1);
+	if(!font_load(&assets.regular, regular, 0) || !font_load(&assets.bold, bold, 1)) return 0;
+
+	const char *wide = wide_font_file(state.lang, 0), *wide_bold = wide_font_file(state.lang, 1);
+	if(!wide) return 1;
+
+	char path[128];
+	snprintf(path, sizeof(path), FONT_DIR "/%s", wide);
+	unsigned char *wide_data = file_slurp(path);
+	unsigned char *wide_bold_data = wide_data;
+	if(strcmp(wide, wide_bold) != 0)
+	{
+		snprintf(path, sizeof(path), FONT_DIR "/%s", wide_bold);
+		wide_bold_data = file_slurp(path);
+		if(!wide_bold_data) wide_bold_data = wide_data;
+	}
+
+	/* Without it the screens still draw, with '?' in place of what is missing. */
+	if(font_load(&assets.wide_regular, wide_data, 2)) assets.regular.fallback = &assets.wide_regular;
+	if(font_load(&assets.wide_bold, wide_bold_data, 3)) assets.bold.fallback = &assets.wide_bold;
+	return 1;
 }
 
 static void read_console(void)
@@ -477,7 +500,7 @@ static void read_console(void)
 	int value = 0;
 
 	if(cellSysutilGetSystemParamInt(CELL_SYSUTIL_SYSTEMPARAM_ID_LANG, &value) == CELL_OK)
-		state.ru = value == CELL_SYSUTIL_LANG_RUSSIAN;
+		state.lang = gowithme_lang_of_sysutil(value);
 	if(cellSysutilGetSystemParamInt(CELL_SYSUTIL_SYSTEMPARAM_ID_ENTER_BUTTON_ASSIGN, &value) == CELL_OK)
 		state.circle_enter = value == CELL_SYSUTIL_ENTER_BUTTON_ASSIGN_CIRCLE;
 	cellSysutilGetSystemParamString(CELL_SYSUTIL_SYSTEMPARAM_ID_NICKNAME, device_name, sizeof(device_name));

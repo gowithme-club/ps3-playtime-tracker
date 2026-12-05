@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "texts.h"
+
 /* The site's dark theme (src/public/tokens.css in the server repository). */
 #define BACKGROUND 0x16181Au
 #define TEXT       0xF2F3F4u
@@ -27,9 +29,11 @@ typedef struct
 	const char *label;
 } hint_t;
 
-static const char *say(const screen_state_t *s, const char *ru, const char *en)
+/* A string in the console's language, English where the translation has none. */
+static const char *say(const screen_state_t *s, int id)
 {
-	return s->ru ? ru : en;
+	const char *text = installer_strings[id][s->lang];
+	return text ? text : installer_strings[id][GOWITHME_LANG_EN];
 }
 
 /* The confirm and cancel buttons: on Japanese consoles they are swapped. */
@@ -76,14 +80,28 @@ static void draw_footer_rule(canvas_t *c)
 	blend_rect(c, LEFT, 624, RIGHT - LEFT, 2, TEXT, 36);
 }
 
+/* One line no wider than max_width: one that does not fit is set smaller, down to 18 px. */
+static float fit_size(const font_t *font, const char *text, float size, float max_width)
+{
+	int width = text_width(font, text, size);
+	if(width > max_width) size = size * max_width / width;
+	return size < 18 ? 18 : size;
+}
+
+/* One line from x to the right margin, set smaller if it does not fit. */
+static void draw_line(canvas_t *c, const font_t *font, const char *text, float x, float baseline, float size,
+                      color_t color)
+{
+	draw_text(c, font, text, x, baseline, fit_size(font, text, size, RIGHT - x), color);
+}
+
 static void draw_pairing(canvas_t *c, const assets_t *a, const screen_state_t *s)
 {
 	const int qr_size = 344, qr_x = RIGHT - qr_size, qr_y = QR_BOTTOM - qr_size;
-	char text[256];
+	char text[SCREEN_TEXT_MAX];
 
-	draw_title(c, a, say(s, "Привяжите консоль", "Link this console"));
-	snprintf(text, sizeof(text), say(s, "Отсканируйте QR-код телефоном или введите код на %s",
-	                                    "Scan the QR code or enter the code at %s"), s->pair_address);
+	draw_title(c, a, say(s, S_LINK_TITLE));
+	snprintf(text, sizeof(text), say(s, S_SCAN), s->pair_address);
 	draw_lead(c, a, text, qr_x - LEFT - 48, MUTED);
 
 	const int baseline = 450;
@@ -93,29 +111,21 @@ static void draw_pairing(canvas_t *c, const assets_t *a, const screen_state_t *s
 	draw_text(c, &a->bold, spaced, LEFT - 4, baseline, 100, TEXT);
 
 	if(s->retrying)
-		snprintf(text, sizeof(text), "%s", say(s, "Нет связи с gowithme.club, пробуем снова",
-		                                         "Can't reach gowithme.club, retrying"));
+		snprintf(text, sizeof(text), "%s", say(s, S_RETRYING));
 	else
 	{
 		int left = s->seconds_left < 0 ? 0 : s->seconds_left;
-		snprintf(text, sizeof(text), say(s, "Код сменится через %d:%02d", "The code changes in %d:%02d"),
+		snprintf(text, sizeof(text), say(s, S_CODE_CHANGES),
 		         left / 60, left % 60);
 	}
-	draw_text(c, &a->regular, text, LEFT, baseline + 48, 24, s->retrying ? DANGER : MUTED);
+	draw_text(c, &a->regular, text, LEFT, baseline + 48, fit_size(&a->regular, text, 24, qr_x - LEFT - 48),
+	          s->retrying ? DANGER : MUTED);
 
 	draw_qr(c, s->pair_url, qr_x, qr_y, qr_size);
 	draw_footer_rule(c);
-	hint_t hints[] = { { BUTTON_TRIANGLE, say(s, "Помощь", "Help") },
-	                   { back_button(s), say(s, "Выйти", "Exit") } };
+	hint_t hints[] = { { BUTTON_TRIANGLE, say(s, S_HELP) },
+	                   { back_button(s), say(s, S_EXIT) } };
 	draw_hints(c, a, hints, 2);
-}
-
-/* One line no wider than max_width: one that does not fit is set smaller, down to 18 px. */
-static float fit_size(const font_t *font, const char *text, float size, float max_width)
-{
-	int width = text_width(font, text, size);
-	if(width > max_width) size = size * max_width / width;
-	return size < 18 ? 18 : size;
 }
 
 static void draw_centered(canvas_t *c, const font_t *font, const char *text, float centre, float baseline,
@@ -182,26 +192,22 @@ static void draw_linked(canvas_t *c, const assets_t *a, const screen_state_t *s)
 	const char *nick = profile_nick(s->profile_url);
 	const int qr_size = 196, qr_top = QR_BOTTOM - qr_size;
 
-	draw_title(c, a, say(s, "Консоль привязана", "Console linked"));
+	draw_title(c, a, say(s, S_LINKED_TITLE));
 
 	if(!s->plugin_running)
 	{
-		draw_lead(c, a, s->hen ? say(s, "Плагин запустится после перезагрузки консоли и включения HEN.",
-		                             "The plugin starts after you restart the console and enable HEN.")
-		                       : say(s, "Плагин запустится после перезагрузки консоли.",
-		                             "The plugin starts after you restart the console."),
+		draw_lead(c, a, s->hen ? say(s, S_STARTS_HEN)
+		                       : say(s, S_STARTS),
 		          RIGHT - LEFT, DANGER);
 	}
 	else if(!nick[0])
 	{
-		draw_lead(c, a, say(s, "Плагин работает в фоне: игры и часы загружаются в ваш профиль на gowithme.club.",
-		                    "The plugin runs in the background: games and hours go to your gowithme.club profile."),
+		draw_lead(c, a, say(s, S_RUNS_YOUR_PROFILE),
 		          RIGHT - LEFT, MUTED);
 	}
 	else
 	{
-		const char *lead = say(s, "Плагин работает в фоне: игры и часы загружаются в профиль",
-		                       "The plugin runs in the background: games and hours go to the profile");
+		const char *lead = say(s, S_RUNS_THE_PROFILE);
 		const int baseline = draw_lead(c, a, lead, RIGHT - LEFT, MUTED);
 		const int width = 260, qr_centre = RIGHT - width / 2;
 		/* The arrow comes down to the middle of the code or as close to it as
@@ -214,12 +220,24 @@ static void draw_linked(canvas_t *c, const assets_t *a, const screen_state_t *s)
 
 	if(nick[0])
 		draw_labelled_qr(c, a, s->profile_url, RIGHT - 130, qr_top, qr_size, NULL, nick, BRAND,
-		                 say(s, "профиль на gowithme.club", "profile on gowithme.club"), 260);
+		                 say(s, S_PROFILE_CAPTION), 260);
 
 	draw_footer_rule(c);
-	hint_t hints[] = { { BUTTON_TRIANGLE, say(s, "Помощь", "Help") },
-	                   { confirm_button(s), say(s, "Готово", "Done") } };
+	hint_t hints[] = { { BUTTON_TRIANGLE, say(s, S_HELP) },
+	                   { confirm_button(s), say(s, S_DONE) } };
 	draw_hints(c, a, hints, 2);
+}
+
+const char *wide_font_file(int lang, int bold)
+{
+	switch(lang)
+	{
+		case GOWITHME_LANG_JA: return bold ? "SCE-PS3-NR-B-JPN.TTF" : "SCE-PS3-NR-R-JPN.TTF";
+		case GOWITHME_LANG_KO: return bold ? "SCE-PS3-YG-B-KOR.TTF" : "SCE-PS3-YG-R-KOR.TTF";
+		case GOWITHME_LANG_ZH_HANT:
+		case GOWITHME_LANG_ZH_HANS: return "SCE-PS3-DH-R-CGB.TTF";
+	}
+	return NULL;
 }
 
 int help_manages(const screen_state_t *s)
@@ -236,14 +254,13 @@ static void draw_help(canvas_t *c, const assets_t *a, const screen_state_t *s)
 {
 	struct { const char *url; const image_t *icon; const char *name, *detail; } contacts[] = {
 		{ "https://t.me/gowithme_club_support", &a->telegram, "Telegram", "@gowithme_club_support" },
-		{ "https://discord.gg/Zyn8TFWPEv", &a->discord, "Discord", say(s, "Канал #support", "The #support channel") },
-		{ "https://github.com/gowithme-club/ps3-playtime-tracker", &a->github, "GitHub", say(s, "Открытый код", "Open source") },
+		{ "https://discord.gg/Zyn8TFWPEv", &a->discord, "Discord", say(s, S_SUPPORT_CHANNEL) },
+		{ "https://github.com/gowithme-club/ps3-playtime-tracker", &a->github, "GitHub", say(s, S_OPEN_SOURCE) },
 	};
 	const int count = 3, column = (RIGHT - LEFT) / count;
 
-	draw_title(c, a, say(s, "Помощь", "Help"));
-	draw_lead(c, a, say(s, "Есть вопрос или что-то не работает? Пишите — с радостью поможем.",
-	                    "Got a question, or something isn't working? Write to us, we're happy to help."),
+	draw_title(c, a, say(s, S_HELP));
+	draw_lead(c, a, say(s, S_HELP_LEAD),
 	          RIGHT - LEFT, MUTED);
 	for(int i = 0; i < count; i++)
 		draw_labelled_qr(c, a, contacts[i].url, LEFT + column * i + column / 2, QR_BOTTOM - 200, 200,
@@ -252,13 +269,13 @@ static void draw_help(canvas_t *c, const assets_t *a, const screen_state_t *s)
 	draw_footer_rule(c);
 	if(help_manages(s))
 	{
-		hint_t hints[] = { { BUTTON_SQUARE, say(s, "Привязать заново", "Link again") },
-		                   { BUTTON_TRIANGLE, say(s, "Удалить плагин", "Remove the plugin") },
-		                   { back_button(s), say(s, "Назад", "Back") } };
+		hint_t hints[] = { { BUTTON_SQUARE, say(s, S_LINK_AGAIN) },
+		                   { BUTTON_TRIANGLE, say(s, S_REMOVE_PLUGIN) },
+		                   { back_button(s), say(s, S_BACK) } };
 		draw_hints(c, a, hints, 3);
 		return;
 	}
-	hint_t hints[] = { { back_button(s), say(s, "Назад", "Back") } };
+	hint_t hints[] = { { back_button(s), say(s, S_BACK) } };
 	draw_hints(c, a, hints, 1);
 }
 
@@ -273,30 +290,28 @@ static void draw_failed(canvas_t *c, const assets_t *a, const screen_state_t *s)
 	switch(s->failure)
 	{
 		case FAILURE_INSTALL:
-			draw_message(c, a, say(s, "Не удалось установить плагин", "Couldn't install the plugin"),
-			             say(s, "Проверьте, что на диске консоли есть место, и попробуйте ещё раз.",
-			                 "Check that the console's hard drive has free space, and try again."));
+			draw_message(c, a, say(s, S_INSTALL_FAILED),
+			             say(s, S_INSTALL_FAILED_TEXT));
 			break;
 		case FAILURE_REFUSED:
-			draw_message(c, a, say(s, "Не удалось получить код", "Couldn't get a code"),
-			             say(s, "Попробуйте ещё раз через минуту.", "Try again in a minute."));
+			draw_message(c, a, say(s, S_NO_CODE),
+			             say(s, S_NO_CODE_TEXT));
 			break;
 		default:
-			draw_message(c, a, say(s, "Нет связи с gowithme.club", "Can't reach gowithme.club"),
-			             say(s, "Проверьте подключение консоли к интернету. Если обновления заблокированы через DNS, разрешите gowithme.club.",
-			                 "Check the console's internet connection. If you block updates through DNS, let gowithme.club through."));
+			draw_message(c, a, say(s, S_OFFLINE),
+			             say(s, S_OFFLINE_TEXT));
 			break;
 	}
 	if(s->failure_detail[0])
 	{
-		char text[96];
-		snprintf(text, sizeof(text), say(s, "Код для поддержки: %s", "Code for support: %s"), s->failure_detail);
-		draw_text(c, &a->regular, text, LEFT, 400, 22, MUTED);
+		char text[SCREEN_SHORT_TEXT_MAX];
+		snprintf(text, sizeof(text), say(s, S_SUPPORT_CODE), s->failure_detail);
+		draw_text(c, &a->regular, text, LEFT, 400, fit_size(&a->regular, text, 22, RIGHT - LEFT), MUTED);
 	}
 	draw_footer_rule(c);
-	hint_t hints[] = { { BUTTON_TRIANGLE, say(s, "Помощь", "Help") },
-	                   { confirm_button(s), say(s, "Повторить", "Try again") },
-	                   { back_button(s), say(s, "Выйти", "Exit") } };
+	hint_t hints[] = { { BUTTON_TRIANGLE, say(s, S_HELP) },
+	                   { confirm_button(s), say(s, S_TRY_AGAIN) },
+	                   { back_button(s), say(s, S_EXIT) } };
 	draw_hints(c, a, hints, 3);
 }
 
@@ -313,43 +328,41 @@ static void draw_welcome(canvas_t *c, const assets_t *a, const screen_state_t *s
 {
 	if(s->welcome_page == 0)
 	{
-		draw_text(c, &a->bold, say(s, "Вся ваша игровая история.", "Your whole gaming history."), LEFT, 246, 60, TEXT);
-		draw_text(c, &a->bold, say(s, "В одном профиле.", "In one profile."), LEFT, 318, 60, BRAND);
-		draw_text(c, &a->regular, say(s, "Бесплатный кросс-платформенный трекер игровой статистики.",
-		                              "Free cross-platform game tracker."), LEFT, 386, 28, MUTED);
-		draw_text(c, &a->regular, say(s, "PlayStation, Steam, Xbox, Nintendo и прошитые консоли",
-		                              "PlayStation, Steam, Xbox, Nintendo and jailbroken consoles"), LEFT, 470, 24, TEXT);
+		draw_line(c, &a->bold, say(s, S_HEADLINE1), LEFT, 246, 60, TEXT);
+		draw_line(c, &a->bold, say(s, S_HEADLINE2), LEFT, 318, 60, BRAND);
+		draw_line(c, &a->regular, say(s, S_TAGLINE), LEFT, 386, 28, MUTED);
+		draw_line(c, &a->regular, say(s, S_PLATFORMS), LEFT, 470, 24, TEXT);
 		draw_footer_rule(c);
 		draw_page_dots(c, s);
-		hint_t hints[] = { { back_button(s), say(s, "Выйти", "Exit") },
-		                   { confirm_button(s), say(s, "Далее", "Next") } };
+		hint_t hints[] = { { back_button(s), say(s, S_EXIT) },
+		                   { confirm_button(s), say(s, S_NEXT) } };
 		draw_hints(c, a, hints, 2);
 		return;
 	}
 
 	struct { const char *title, *text; } steps[] = {
-		{ say(s, "Привяжите консоль", "Link this console"),
-		  say(s, "Отсканируйте QR-код телефоном на следующем экране.", "Scan the QR code on the next screen with your phone.") },
-		{ say(s, "Войдите на сайт", "Sign in"),
-		  say(s, "Через Google, Telegram или Discord.", "With Google, Telegram or Discord.") },
-		{ say(s, "Играйте", "Play"),
-		  say(s, "Игры и часы появятся в профиле.", "Games and hours show up in your profile.") },
+		{ say(s, S_LINK_TITLE),
+		  say(s, S_SCAN_STEP_TEXT) },
+		{ say(s, S_SIGN_IN_TITLE),
+		  say(s, S_SIGN_IN_TEXT) },
+		{ say(s, S_PLAY_TITLE),
+		  say(s, S_PLAY_TEXT) },
 	};
 
-	draw_title(c, a, say(s, "Три шага — дальше всё само.", "Three steps. The rest runs itself."));
+	draw_title(c, a, say(s, S_THREE_STEPS));
 	int baseline = 318;
 	for(int i = 0; i < 3; i++, baseline += 96)
 	{
 		char digit[2] = { (char)('1' + i), 0 };
 		fill_circle(c, LEFT + 22, baseline - 10, 22, BRAND);
 		draw_text(c, &a->bold, digit, LEFT + 22 - text_width(&a->bold, digit, 26) / 2.0f, baseline, 26, BACKGROUND);
-		draw_text(c, &a->bold, steps[i].title, LEFT + 68, baseline - 4, 26, TEXT);
-		draw_text(c, &a->regular, steps[i].text, LEFT + 68, baseline + 34, 22, MUTED);
+		draw_line(c, &a->bold, steps[i].title, LEFT + 68, baseline - 4, 26, TEXT);
+		draw_line(c, &a->regular, steps[i].text, LEFT + 68, baseline + 34, 22, MUTED);
 	}
 	draw_footer_rule(c);
 	draw_page_dots(c, s);
-	hint_t hints[] = { { back_button(s), say(s, "Назад", "Back") },
-	                   { confirm_button(s), say(s, "Привязать PS3", "Link this PS3") } };
+	hint_t hints[] = { { back_button(s), say(s, S_BACK) },
+	                   { confirm_button(s), say(s, S_LINK_PS3) } };
 	draw_hints(c, a, hints, 2);
 }
 
@@ -365,10 +378,10 @@ void draw_screen(canvas_t *c, const assets_t *a, const screen_state_t *s)
 			draw_welcome(c, a, s);
 			break;
 		case SCREEN_INSTALLING:
-			draw_message(c, a, say(s, "Устанавливаем плагин…", "Installing the plugin…"), NULL);
+			draw_message(c, a, say(s, S_INSTALLING), NULL);
 			break;
 		case SCREEN_CONNECTING:
-			draw_message(c, a, say(s, "Получаем код…", "Getting a code…"), NULL);
+			draw_message(c, a, say(s, S_GETTING_CODE), NULL);
 			break;
 		case SCREEN_PAIRING:
 			draw_pairing(c, a, s);
@@ -378,25 +391,22 @@ void draw_screen(canvas_t *c, const assets_t *a, const screen_state_t *s)
 			break;
 		case SCREEN_CONFIRM_REMOVE:
 		{
-			draw_message(c, a, say(s, "Удалить плагин?", "Remove the plugin?"),
-			             say(s, "Консоль перестанет отправлять игры на gowithme.club. История в профиле останется.",
-			                 "The console will stop sending games to gowithme.club. The history on your profile stays."));
+			draw_message(c, a, say(s, S_REMOVE_TITLE),
+			             say(s, S_REMOVE_TEXT));
 			draw_footer_rule(c);
-			hint_t hints[] = { { back_button(s), say(s, "Отмена", "Cancel") },
-			                   { confirm_button(s), say(s, "Удалить", "Remove") } };
+			hint_t hints[] = { { back_button(s), say(s, S_CANCEL) },
+			                   { confirm_button(s), say(s, S_REMOVE) } };
 			draw_hints(c, a, hints, 2);
 			break;
 		}
 		case SCREEN_REMOVED:
 		{
-			draw_message(c, a, say(s, "Плагин удалён", "Plugin removed"),
+			draw_message(c, a, say(s, S_REMOVED_TITLE),
 			             s->plugin_running
-			                 ? say(s, "Он перестанет работать после перезагрузки консоли.",
-			                       "It stops once you restart the console.")
-			                 : say(s, "Чтобы вернуть его, откройте это приложение снова.",
-			                       "Open this app again to bring it back."));
+			                 ? say(s, S_REMOVED_RUNNING)
+			                 : say(s, S_REMOVED_GONE));
 			draw_footer_rule(c);
-			hint_t hints[] = { { confirm_button(s), say(s, "Выйти", "Exit") } };
+			hint_t hints[] = { { confirm_button(s), say(s, S_EXIT) } };
 			draw_hints(c, a, hints, 1);
 			break;
 		}

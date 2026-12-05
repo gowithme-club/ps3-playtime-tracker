@@ -1,5 +1,5 @@
-/* What the installer shows: one screen at a time, in the console's language (Russian,
-  * otherwise English). The screens are the same as in the Switch installer
+/* What the installer shows: one screen at a time, in the console's language
+  * (texts.h), English where there is no translation. The screens are the same as in the Switch installer
   * (switch-playtime-tracker/installer/source/screens.cpp), with PlayStation buttons.
  *
   * Like canvas.h, nothing console-specific: screen snapshots are built on a computer.
@@ -9,6 +9,13 @@
 #define GOWITHME_SCREENS_H
 
 #include "canvas.h"
+#include "lang.h"
+
+/* The buffers a screen fills a translated template into: the pairing line with
+  * pair_address, and the support code with failure_detail. tests/lang_test.c
+  * checks that the longest of each fits in every language. */
+#define SCREEN_TEXT_MAX       256
+#define SCREEN_SHORT_TEXT_MAX 96
 
 typedef enum
 {
@@ -36,7 +43,7 @@ typedef enum
 
 typedef struct
 {
-	int ru;
+	int lang;                    /* GOWITHME_LANG_* (lang.h) */
 	int circle_enter;            /* confirm is ○ (Japanese consoles), cancel is ✕ */
 	int hen;                     /* after a reboot HEN is turned on again */
 	screen_id_t screen;
@@ -62,6 +69,8 @@ typedef struct
 typedef struct
 {
 	font_t regular, bold;
+	/* Under regular and bold for Japanese, Korean and Chinese (their fallback). */
+	font_t wide_regular, wide_bold;
 	image_t wordmark;
 	/* Services that help leads to, with their own marks. */
 	image_t telegram, discord, github;
@@ -70,6 +79,10 @@ typedef struct
 /* Whether help offers to pair again and remove the plugin: only when opened from the
   * linked-console screen. */
 int help_manages(const screen_state_t *state);
+
+/* The firmware font a language needs under the Latin one, or NULL: Japanese,
+  * Korean and Chinese. Chinese has no bold. */
+const char *wide_font_file(int lang, int bold);
 
 void draw_screen(canvas_t *c, const assets_t *assets, const screen_state_t *state);
 

@@ -13,9 +13,11 @@ DOCKER_SDK := docker run --rm \
 	-v $(CELL_SDK_HOST):/opt/cell-win:ro \
 	$(SDK_IMAGE)
 
-.PHONY: sdk-image sdk-check sprx pkg preview sdk-shell test-host vm vm-shell signing-tools
+.PHONY: sdk-image sdk-check sprx pkg preview sdk-shell test test-host vm vm-shell signing-tools
 
 # Tests that need neither a PS3 nor the Cell SDK: they run natively on the host.
+test: test-host
+
 test-host:
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_game_detect_test tests/game_detect_test.c
 	@/tmp/gowithme_game_detect_test && echo "game detection: OK"
@@ -33,6 +35,8 @@ test-host:
 	@/tmp/gowithme_offline_time_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_msg_test tests/msg_test.c
 	@/tmp/gowithme_msg_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -Iinstaller/app -Iinstaller/third_party -o /tmp/gowithme_lang_test tests/lang_test.c
+	@/tmp/gowithme_lang_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_config_test tests/config_test.c
 	@/tmp/gowithme_config_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_autostart_test tests/autostart_test.c
@@ -86,17 +90,18 @@ vm-shell:
 pkg: sprx
 	installer/build.sh
 
-# Installer screens on a computer, without a console: PPM snapshots in both
-# languages in dist/preview. FONTS is the dev_flash/data/font directory from a
+# Installer screens on a computer, without a console: PPM snapshots in Russian
+# and English, or in the LANGS named, in dist/preview. FONTS is the dev_flash/data/font directory from a
 # console or from RPCS3:
-#   make preview FONTS=<directory>
+#   make preview FONTS=<directory> [LANGS="ja zh-Hans"]
+LANGS ?= ru en
 preview:
 	@test -n "$(FONTS)" || { echo "set the firmware fonts: make preview FONTS=<dev_flash/data/font>"; exit 1; }
 	@mkdir -p dist/preview
-	@cc -std=gnu99 -O2 -Wall -Wno-unused-function -Iinstaller/third_party -Iinstaller/app \
+	@cc -std=gnu99 -O2 -Wall -Wno-unused-function -Iinstaller/third_party -Iinstaller/app -Iplugin \
 		installer/app/preview.c installer/app/canvas.c installer/app/screens.c \
 		installer/third_party/qrcodegen.c -lm -o dist/preview/preview
-	dist/preview/preview "$(FONTS)" installer/assets dist/preview
+	dist/preview/preview "$(FONTS)" installer/assets dist/preview 1920 1080 $(LANGS)
 
 # An image with the Cell SDK under wine, for those with a real x86_64 Linux.
 # It does not work on Apple Silicon, see docs/DEVELOPMENT.md.

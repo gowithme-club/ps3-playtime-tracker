@@ -1,7 +1,8 @@
-/* The installer screens drawn on a computer, in both languages: PPM snapshots
-  * to check the layout by eye, without a console or an emulator.
+/* The installer screens drawn on a computer: PPM snapshots to check the layout
+  * by eye, without a console or an emulator. Russian and English unless other
+  * languages are named:
  *
-  *   make preview FONTS=<firmware fonts directory>
+  *   make preview FONTS=<firmware fonts directory> [LANGS="ja zh-Hans"]
  *
   * The fonts are the PS3 system fonts (dev_flash/data/font), the same ones the
   * installer reads on the console.
@@ -12,6 +13,7 @@
 #include <string.h>
 
 #include "screens.h"
+#include "version.h"
 
 static unsigned char *slurp(const char *path, unsigned long *size)
 {
@@ -25,6 +27,14 @@ static unsigned char *slurp(const char *path, unsigned long *size)
 	fclose(f);
 	*size = (unsigned long)n;
 	return data;
+}
+
+static unsigned char *font_file(const char *dir, const char *name)
+{
+	char path[512];
+	unsigned long size;
+	snprintf(path, sizeof(path), "%s/%s", dir, name);
+	return slurp(path, &size);
 }
 
 static void image(image_t *out, const char *dir, const char *name)
@@ -53,7 +63,7 @@ static void save(const canvas_t *c, const char *dir, const char *name)
 
 int main(int argc, char **argv)
 {
-	if(argc < 4) { fprintf(stderr, "preview <fonts> <assets> <out> [width height]\n"); return 2; }
+	if(argc < 4) { fprintf(stderr, "preview <fonts> <assets> <out> [width height [language...]]\n"); return 2; }
 
 	const char *fonts = argv[1], *assets_dir = argv[2], *out = argv[3];
 	const int width = argc > 5 ? atoi(argv[4]) : 1920, height = argc > 5 ? atoi(argv[5]) : 1080;
@@ -61,10 +71,9 @@ int main(int argc, char **argv)
 	unsigned long size;
 	assets_t assets;
 
-	snprintf(path, sizeof(path), "%s/SCE-PS3-RD-R-LATIN.TTF", fonts);
-	font_load(&assets.regular, slurp(path, &size), 0);
-	snprintf(path, sizeof(path), "%s/SCE-PS3-RD-B-LATIN.TTF", fonts);
-	font_load(&assets.bold, slurp(path, &size), 1);
+	(void)size;
+	font_load(&assets.regular, font_file(fonts, "SCE-PS3-RD-R-LATIN2.TTF"), 0);
+	font_load(&assets.bold, font_file(fonts, "SCE-PS3-RD-B-LATIN2.TTF"), 1);
 	image(&assets.wordmark, assets_dir, "wordmark");
 	image(&assets.telegram, assets_dir, "telegram");
 	image(&assets.discord, assets_dir, "discord");
@@ -85,14 +94,36 @@ int main(int argc, char **argv)
 		{ SCREEN_CONFIRM_REMOVE, "9-remove", 0, 1, 1, SCREEN_LINKED, FAILURE_NONE },
 	};
 
-	for(int lang = 0; lang < 2; lang++)
+	static const char *const default_langs[] = { "ru", "en" };
+	const char *const *langs = argc > 6 ? (const char *const *)argv + 6 : default_langs;
+	const int lang_count = argc > 6 ? argc - 6 : 2;
+
+	for(int l = 0; l < lang_count; l++)
+	{
+		int lang = -1;
+		for(int t = 0; t < GOWITHME_LANG_COUNT; t++) if(strcmp(langs[l], gowithme_lang_tags[t]) == 0) lang = t;
+		if(lang < 0) { fprintf(stderr, "no language %s\n", langs[l]); return 2; }
+
+		/* The same fallback the installer sets up on a console in that language (main.c). */
+		const char *wide = wide_font_file(lang, 0), *wide_bold = wide_font_file(lang, 1);
+		assets.regular.fallback = assets.bold.fallback = NULL;
+		if(wide)
+		{
+			/* New ones for every language: the glyph cache knows a font by its address. */
+			font_t *regular = calloc(1, sizeof(font_t)), *bold = calloc(1, sizeof(font_t));
+			font_load(regular, font_file(fonts, wide), 2 + lang * 2);
+			font_load(bold, font_file(fonts, wide_bold), 3 + lang * 2);
+			assets.regular.fallback = regular;
+			assets.bold.fallback = bold;
+		}
+
 		for(size_t i = 0; i < sizeof(shots) / sizeof(shots[0]); i++)
 		{
 			screen_state_t s;
 			memset(&s, 0, sizeof(s));
-			s.ru = lang == 0;
+			s.lang = lang;
 			s.hen = 1;
-			s.version = "1.1.0";
+			s.version = GOWITHME_VERSION;
 			s.screen = shots[i].screen;
 			s.welcome_page = shots[i].page;
 			s.plugin_running = shots[i].running;
@@ -106,8 +137,9 @@ int main(int argc, char **argv)
 			if(s.failure == FAILURE_OFFLINE) strcpy(s.failure_detail, "-3");
 
 			draw_screen(&canvas, &assets, &s);
-			snprintf(path, sizeof(path), "%s-%s", shots[i].name, lang == 0 ? "ru" : "en");
+			snprintf(path, sizeof(path), "%s-%s", shots[i].name, langs[l]);
 			save(&canvas, out, path);
 		}
+	}
 	return 0;
 }
