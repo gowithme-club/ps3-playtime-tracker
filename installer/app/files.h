@@ -15,6 +15,7 @@ typedef struct
 	char token[128];
 	char host[96];
 	unsigned port;
+	char account[64];       /* the name the config fixes for every profile; usually empty */
 } settings_t;
 
 /* Key and server from the plugin's config; without a file, gowithme.club:80 with no key. */
@@ -38,6 +39,20 @@ void autostart_drop(void);
   * on later launches. */
 void profile_read(char *out, size_t size);
 void profile_write(const char *url);
+
+/* The profile open on the console under the name the plugin sends as account
+  * (plugin/account.h): the config's fixed name, else the local user name of the
+  * signed-in user. Empty when it cannot be told. */
+void foreground_account(const settings_t *s, char *out, size_t size);
+
+/* Minutes between the plugin's last accepted heartbeat and its last look
+  * (status.txt, which it rewrites every cycle); -1 when it has delivered nothing. */
+int sent_minutes(void);
+
+/* Unpacks an update file over the program's own folder: a line "gowithme.club update 1", then
+  * for each file a line "<size> <path>" and its bytes. Every file lands under a
+  * temporary name first and they change places together. 0 or an error code. */
+int update_apply(const unsigned char *data, size_t size);
 
 /* Everything the plugin and the installer left on disk, except the installer itself. */
 void plugin_files_remove(void);

@@ -76,3 +76,9 @@ rm -f "$OUT/back.elf"
 python3 "$TOOLS/elf_same.py" "$APP/installer.stripped.elf" "$OUT/back.elf"
 python3 "$TOOLS/pkg.py" check "$PKG" "$STAGE"
 ls -l "$PKG" | awk '{print "   " $5 " bytes  " $9}'
+
+# The same files for a copy already installed, which updates itself from them.
+UPDATE=$ROOT/dist/gowithme.club_v$VERSION.update
+python3 "$TOOLS/update.py" build "$STAGE" "$UPDATE"
+python3 "$TOOLS/update.py" check "$UPDATE" "$STAGE"
+ls -l "$UPDATE" | awk '{print "   " $5 " bytes  " $9}'

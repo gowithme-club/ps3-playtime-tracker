@@ -269,7 +269,7 @@ static const glyph_t *glyph_get(const font_t *font, int glyph, float px)
 	g->glyph = glyph;
 	g->px4 = px4;
 
-	float scale = stbtt_ScaleForPixelHeight(&font->info, px4 / 4.0f);
+	float scale = stbtt_ScaleForMappingEmToPixels(&font->info, px4 / 4.0f);
 	int x1, y1;
 	stbtt_GetGlyphBitmapBox(&font->info, glyph, scale, scale, &g->x0, &g->y0, &x1, &y1);
 	g->w = x1 - g->x0;
@@ -310,11 +310,11 @@ static int at_zwsp(const char *p)
 	return (unsigned char)p[0] == 0xE2 && (unsigned char)p[1] == 0x80 && (unsigned char)p[2] == 0x8B;
 }
 
-/* Walks the string by glyphs; c == NULL means measure only. Width in
+/* Walks the string up to end by glyphs; c == NULL means measure only. Width in
   * grid units. Each character comes from the first font in the fallback
   * chain that has it; one that none has is drawn as '?'. */
-static float layout_line(canvas_t *c, const font_t *font, const char *text, float x, float baseline,
-                         float size, color_t color)
+static float layout_run(canvas_t *c, const font_t *font, const char *text, const char *end, float x,
+                        float baseline, float size, color_t color)
 {
 	if(!font->loaded) return 0;
 
@@ -323,7 +323,7 @@ static float layout_line(canvas_t *c, const font_t *font, const char *text, floa
 	const font_t *previous_font = NULL;
 	int previous = 0;
 
-	while(*text)
+	while(text < end && *text)
 	{
 		uint32_t codepoint = next_codepoint(&text);
 		if(codepoint == ZWSP) continue;
@@ -338,7 +338,7 @@ static float layout_line(canvas_t *c, const font_t *font, const char *text, floa
 		}
 		if(glyph == 0) glyph = stbtt_FindGlyphIndex(&font->info, '?');
 
-		const float scale = stbtt_ScaleForPixelHeight(&from->info, size);
+		const float scale = stbtt_ScaleForMappingEmToPixels(&from->info, size);
 		/* Kerning pairs exist only within one font. */
 		if(previous && previous_font == from) pen += scale * stbtt_GetGlyphKernAdvance(&from->info, previous, glyph);
 
@@ -372,9 +372,20 @@ static float layout_line(canvas_t *c, const font_t *font, const char *text, floa
 	return pen;
 }
 
+static float layout_line(canvas_t *c, const font_t *font, const char *text, float x, float baseline,
+                         float size, color_t color)
+{
+	return layout_run(c, font, text, text + strlen(text), x, baseline, size, color);
+}
+
 int text_width(const font_t *font, const char *utf8, float size)
 {
 	return (int)ceilf(layout_line(NULL, font, utf8, 0, 0, size, 0));
+}
+
+float text_advance(const font_t *font, const char *utf8, float size)
+{
+	return layout_line(NULL, font, utf8, 0, 0, size, 0);
 }
 
 int draw_text(canvas_t *c, const font_t *font, const char *utf8, float x, float baseline, float size, color_t color)
@@ -382,105 +393,132 @@ int draw_text(canvas_t *c, const font_t *font, const char *utf8, float x, float 
 	return (int)ceilf(layout_line(c, font, utf8, x, baseline, size, color));
 }
 
-int draw_paragraph(canvas_t *c, const font_t *font, const char *utf8, float x, float baseline,
-                   float max_width, float size, float line_height, color_t color)
+float line_baseline(const font_t *font, float size, float line_box)
 {
-	char line[512], candidate[512];
-	const char *p = utf8;
-	/* What stood before this word: a space is kept inside a line, U+200B joins
-	  * the phrases with nothing. */
-	int spaced = 0;
+	if(!font->loaded) return line_box * 0.8f;
 
-	line[0] = 0;
+	int ascent, descent, gap;
+	stbtt_GetFontVMetrics(&font->info, &ascent, &descent, &gap);
+	const float em = stbtt_ScaleForMappingEmToPixels(&font->info, size);
+	return (line_box - (ascent - descent) * em) / 2 + ascent * em;
+}
+
+float ink_middle(const font_t *font, uint32_t codepoint, float size)
+{
+	int x0, y0, x1, y1;
+	if(!font->loaded || !stbtt_GetCodepointBox(&font->info, (int)codepoint, &x0, &y0, &x1, &y1)) return 0;
+	return (y0 + y1) / 2.0f * stbtt_ScaleForMappingEmToPixels(&font->info, size);
+}
+
+static int at_break(const char *p)
+{
+	return *p == ' ' || at_zwsp(p);
+}
+
+/* One line, from start to end of the source, with the marked bytes in their color. */
+static void draw_marked_run(canvas_t *c, const font_t *font, const char *start, const char *end, float x,
+                            float baseline, float size, color_t color, const char *mark, const char *mark_end,
+                            color_t mark_color)
+{
+	if(mark == NULL || mark_end <= start || mark >= end)
+	{
+		layout_run(c, font, start, end, x, baseline, size, color);
+		return;
+	}
+	const char *from = mark > start ? mark : start, *to = mark_end < end ? mark_end : end;
+	float pen = layout_run(c, font, start, from, x, baseline, size, color);
+	pen += layout_run(c, font, from, to, x + pen, baseline, size, mark_color);
+	layout_run(c, font, to, end, x + pen, baseline, size, color);
+}
+
+float draw_paragraph_marked(canvas_t *c, const font_t *font, const char *utf8, float x, float baseline,
+                            float max_width, float size, float line_height, color_t color,
+                            const char *mark, int mark_length, color_t mark_color)
+{
+	/* A line is a stretch of the source from its first word to the end of its
+	  * last: the spaces inside it are drawn, U+200B is not (layout_run). */
+	const char *start = NULL, *end = NULL, *p = utf8;
+	const char *mark_end = mark ? mark + mark_length : NULL;
+
 	while(*p)
 	{
-		const char *end = p;
-		while(*end && *end != ' ' && !at_zwsp(end)) end++;
+		while(*p && at_break(p)) p += *p == ' ' ? 1 : 3;
+		if(!*p) break;
 
-		size_t word = (size_t)(end - p), have = strlen(line);
-		if(word && have + word + 2 < sizeof(candidate))
+		const char *word_end = p;
+		while(*word_end && !at_break(word_end)) word_end++;
+
+		if(start && layout_run(NULL, font, start, word_end, 0, 0, size, 0) > max_width)
 		{
-			memcpy(candidate, line, have);
-			size_t at = have;
-			if(have && spaced) candidate[at++] = ' ';
-			memcpy(candidate + at, p, word);
-			candidate[at + word] = 0;
-
-			if(have && text_width(font, candidate, size) > max_width)
-			{
-				draw_text(c, font, line, x, baseline, size, color);
-				baseline += line_height;
-				memcpy(line, p, word);
-				line[word] = 0;
-			}
-			else memcpy(line, candidate, at + word + 1);
+			draw_marked_run(c, font, start, end, x, baseline, size, color, mark, mark_end, mark_color);
+			baseline += line_height;
+			start = NULL;
 		}
-		if(*end) spaced = (!word && spaced) || *end == ' ';
-		p = !*end ? end : *end == ' ' ? end + 1 : end + 3;
+		if(!start) start = p;
+		end = word_end;
+		p = word_end;
 	}
-	if(line[0]) draw_text(c, font, line, x, baseline, size, color);
-	return (int)baseline;
+	if(start) draw_marked_run(c, font, start, end, x, baseline, size, color, mark, mark_end, mark_color);
+	return baseline;
+}
+
+float draw_paragraph(canvas_t *c, const font_t *font, const char *utf8, float x, float baseline,
+                     float max_width, float size, float line_height, color_t color)
+{
+	return draw_paragraph_marked(c, font, utf8, x, baseline, max_width, size, line_height, color, NULL, 0, 0);
 }
 
 /* ---------- buttons ---------- */
 
-int button_width(float size)
+void draw_button(canvas_t *c, int button, float x, float top, float size, color_t color)
 {
-	return (int)ceilf(size * 0.8f);
-}
-
-int draw_button(canvas_t *c, int button, float x, float baseline, float size, color_t color)
-{
-	const float d = size * 0.8f;                 /* side of the icon square */
-	const float top = baseline - d + size * 0.04f;
-	const float stroke = size * 0.09f > 2 ? size * 0.09f : 2;
-	const float in = stroke / 2 + d * 0.04f;     /* so the line does not stick out of the square */
-	float p[34 * 2];
+	/* The marks are drawn on a 22-unit square, as in the mock-up's SVG. */
+	const float k = size / 22, stroke = 2.4f * k;
+	float p[49 * 2];
 	int n = 0;
 
 	switch(button)
 	{
 		case BUTTON_CROSS:
 		{
-			const float a = d * 0.16f;
-			float one[] = { x + a, top + a, x + d - a, top + d - a };
-			float two[] = { x + d - a, top + a, x + a, top + d - a };
+			float one[] = { x + 4 * k, top + 4 * k, x + 18 * k, top + 18 * k };
+			float two[] = { x + 18 * k, top + 4 * k, x + 4 * k, top + 18 * k };
 			stroke_path(c, one, 2, stroke, color);
 			stroke_path(c, two, 2, stroke, color);
-			return (int)ceilf(d);
+			return;
 		}
 		case BUTTON_CIRCLE:
-		{
-			const float r = d / 2 - in;
-			for(int i = 0; i <= 32; i++, n++)
+			for(n = 0; n <= 48; n++)
 			{
-				p[n * 2] = x + d / 2 + r * cosf(6.2831853f * i / 32);
-				p[n * 2 + 1] = top + d / 2 + r * sinf(6.2831853f * i / 32);
+				p[n * 2] = x + 11 * k + 8 * k * cosf(6.2831853f * n / 48);
+				p[n * 2 + 1] = top + 11 * k + 8 * k * sinf(6.2831853f * n / 48);
 			}
 			break;
-		}
 		case BUTTON_TRIANGLE:
 		{
-			const float h = (d - 2 * in) * 0.866f, y0 = top + (d - h) / 2;
-			float t[] = { x + d / 2, y0, x + in, y0 + h, x + d - in, y0 + h, x + d / 2, y0 };
+			float t[] = { x + 11 * k, top + 3 * k, x + 19.5f * k, top + 18 * k, x + 2.5f * k, top + 18 * k,
+			              x + 11 * k, top + 3 * k };
 			memcpy(p, t, sizeof(t));
 			n = 4;
 			break;
 		}
 		default:
 		{
-			const float a = in + d * 0.06f;
-			float s[] = { x + a, top + a, x + d - a, top + a, x + d - a, top + d - a, x + a, top + d - a, x + a, top + a };
-			memcpy(p, s, sizeof(s));
+			float q[] = { x + 3.5f * k, top + 3.5f * k, x + 18.5f * k, top + 3.5f * k, x + 18.5f * k, top + 18.5f * k,
+			              x + 3.5f * k, top + 18.5f * k, x + 3.5f * k, top + 3.5f * k };
+			memcpy(p, q, sizeof(q));
 			n = 5;
 			break;
 		}
 	}
 	stroke_path(c, p, n, stroke, color);
-	return (int)ceilf(d);
 }
 
 /* ---------- QR ---------- */
+
+/* The white margin and the corner radius of the plate, in grid units. */
+#define QR_PADDING 14
+#define QR_RADIUS  16
 
 int draw_qr(canvas_t *c, const char *text, float x, float y, float size)
 {
@@ -492,19 +530,163 @@ int draw_qr(canvas_t *c, const char *text, float x, float y, float size)
 		return 0;
 
 	const int modules = qrcodegen_getSize(qr);
-	const int quiet = 3;
 	const int pixels = px_len(c, size);
-	int module = pixels / (modules + quiet * 2);
+	/* Whole pixels per module keep the code sharp; what is left over widens the margin. */
+	int module = px_len(c, size - 2 * QR_PADDING) / modules;
 	if(module < 1) module = 1;
 	const int drawn = module * modules;
 	const int ox = px_x(c, x), oy = px_y(c, y);
 	const int offset = (pixels - drawn) / 2;
 
-	round_pixels(c, ox, oy, pixels, pixels, pixels / 16.0f, 0xFFFFFF);
+	round_pixels(c, ox, oy, pixels, pixels, QR_RADIUS * c->scale, 0xFFFFFF);
 	for(int row = 0; row < modules; row++)
 		for(int col = 0; col < modules; col++)
 			if(qrcodegen_getModule(qr, col, row))
 				blend_pixels(c, ox + offset + col * module, oy + offset + row * module,
 				             ox + offset + (col + 1) * module, oy + offset + (row + 1) * module, 0x000000, 255);
 	return 1;
+}
+
+/* ---------- shapes ---------- */
+
+#define SHAPE_MAX_POINTS 1024
+#define SHAPE_MAX_RINGS  16
+#define SHAPE_SUBROWS    4       /* samples per pixel row, for the antialiasing */
+#define CURVE_STEPS      16
+
+/* A number of an SVG path: an optional sign, digits, a fraction. */
+static const char *path_number(const char *p, float *out)
+{
+	float value = 0, sign = 1, place = 0.1f;
+	int digits = 0;
+
+	while(*p == ' ' || *p == ',' || *p == '\n' || *p == '\t') p++;
+	if(*p == '-' || *p == '+') sign = *p++ == '-' ? -1 : 1;
+	for(; *p >= '0' && *p <= '9'; p++, digits++) value = value * 10 + (*p - '0');
+	if(*p == '.')
+		for(p++; *p >= '0' && *p <= '9'; p++, digits++, place *= 0.1f) value += (*p - '0') * place;
+	*out = sign * value;
+	return digits ? p : NULL;
+}
+
+void fill_svg_path(canvas_t *c, const char *path, float x, float y, float scale, color_t color)
+{
+	static float xy[SHAPE_MAX_POINTS * 2];
+	int ends[SHAPE_MAX_RINGS], rings = 0, n = 0;
+	float cx = 0, cy = 0;
+	char command = 0;
+	const char *p = path;
+
+	/* Flatten the path into closed rings of screen pixels. */
+	while(*p)
+	{
+		while(*p == ' ' || *p == ',' || *p == '\n' || *p == '\t') p++;
+		if(!*p) break;
+		if((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z')) command = *p++;
+		if(command == 'Z' || command == 'z')
+		{
+			command = 0;
+			continue;
+		}
+
+		float v[6];
+		const int need = command == 'C' ? 6 : command == 'M' || command == 'L' ? 2 : 0;
+		const char *q = p;
+		for(int i = 0; i < need && q; i++) q = path_number(q, &v[i]);
+		if(!need || !q) break;  /* a command this parser does not know */
+		p = q;
+
+		if(command == 'M')
+		{
+			if(n > 0 && rings < SHAPE_MAX_RINGS) ends[rings++] = n;
+			command = 'L';  /* pairs after a moveto are linetos */
+		}
+		if(command == 'C')
+		{
+			for(int step = 1; step <= CURVE_STEPS && n < SHAPE_MAX_POINTS; step++, n++)
+			{
+				const float t = (float)step / CURVE_STEPS, u = 1 - t;
+				const float a = u * u * u, b = 3 * u * u * t, d = 3 * u * t * t, e = t * t * t;
+				xy[n * 2] = a * cx + b * v[0] + d * v[2] + e * v[4];
+				xy[n * 2 + 1] = a * cy + b * v[1] + d * v[3] + e * v[5];
+			}
+			cx = v[4];
+			cy = v[5];
+		}
+		else if(n < SHAPE_MAX_POINTS)
+		{
+			xy[n * 2] = cx = v[0];
+			xy[n * 2 + 1] = cy = v[1];
+			n++;
+		}
+	}
+	if(n > 0 && rings < SHAPE_MAX_RINGS) ends[rings++] = n;
+	if(n < 3) return;
+
+	float top = 1e9f, bottom = -1e9f, left = 1e9f, right = -1e9f;
+	for(int i = 0; i < n; i++)
+	{
+		xy[i * 2] = c->left + (x + xy[i * 2] * scale) * c->scale;
+		xy[i * 2 + 1] = c->top + (y + xy[i * 2 + 1] * scale) * c->scale;
+		left = fminf(left, xy[i * 2]);
+		right = fmaxf(right, xy[i * 2]);
+		top = fminf(top, xy[i * 2 + 1]);
+		bottom = fmaxf(bottom, xy[i * 2 + 1]);
+	}
+
+	const int x0 = (int)fmaxf(floorf(left), 0), x1 = (int)fminf(ceilf(right), (float)c->width);
+	const int y0 = (int)fmaxf(floorf(top), 0), y1 = (int)fminf(ceilf(bottom), (float)c->height);
+	if(x1 <= x0 || y1 <= y0) return;
+
+	float *cover = (float *)malloc(sizeof(float) * (size_t)(x1 - x0 + 1));
+	if(cover == NULL) return;
+
+	/* Even-odd scanlines, a few per pixel row; a span's ends cover their pixels in part. */
+	for(int py = y0; py < y1; py++)
+	{
+		memset(cover, 0, sizeof(float) * (size_t)(x1 - x0 + 1));
+		for(int sub = 0; sub < SHAPE_SUBROWS; sub++)
+		{
+			const float sy = py + (sub + 0.5f) / SHAPE_SUBROWS;
+			float cross[64];
+			int crossings = 0;
+
+			for(int ring = 0, first = 0; ring < rings; first = ends[ring++])
+				for(int i = first; i < ends[ring]; i++)
+				{
+					const int j = i + 1 < ends[ring] ? i + 1 : first;
+					const float ax = xy[i * 2], ay = xy[i * 2 + 1], bx = xy[j * 2], by = xy[j * 2 + 1];
+					if(((ay <= sy && by > sy) || (by <= sy && ay > sy)) && crossings < 64)
+						cross[crossings++] = ax + (sy - ay) * (bx - ax) / (by - ay);
+				}
+
+			for(int i = 1; i < crossings; i++)
+				for(int j = i; j > 0 && cross[j - 1] > cross[j]; j--)
+				{
+					const float t = cross[j];
+					cross[j] = cross[j - 1];
+					cross[j - 1] = t;
+				}
+
+			for(int i = 0; i + 1 < crossings; i += 2)
+			{
+				const float a = fmaxf(cross[i], (float)x0), b = fminf(cross[i + 1], (float)x1);
+				if(b <= a) continue;
+				const int ia = (int)floorf(a), ib = (int)floorf(b);
+				const float w = 1.0f / SHAPE_SUBROWS;
+				if(ia == ib) { cover[ia - x0] += (b - a) * w; continue; }
+				cover[ia - x0] += (ia + 1 - a) * w;
+				for(int k = ia + 1; k < ib; k++) cover[k - x0] += w;
+				if(ib < x1) cover[ib - x0] += (b - ib) * w;
+			}
+		}
+
+		uint32_t *row = c->pixels + (long)py * c->stride;
+		for(int px = x0; px < x1; px++)
+		{
+			const float k = cover[px - x0];
+			if(k > 0) blend_pixel(&row[px], color, k >= 1 ? 255 : (int)(k * 255 + 0.5f));
+		}
+	}
+	free(cover);
 }
