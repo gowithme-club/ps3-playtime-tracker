@@ -21,7 +21,7 @@ VERSION=$(sed -n 's/.*GOWITHME_VERSION "\(.*\)".*/\1/p' "$ROOT/plugin/version.h"
 OUT=$ROOT/dist/installer
 STAGE=$OUT/stage
 CID=UP0001-${TITLE_ID}_00-0000000000000000
-PKG=$ROOT/dist/gowithme.club-$VERSION.pkg
+PKG=$ROOT/dist/gowithme.club_v$VERSION.pkg
 PLUGIN=$ROOT/plugin/gowithme_club.sprx
 SCETOOL=$ROOT/vendor/scetool-src/scetool
 

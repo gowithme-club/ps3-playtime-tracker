@@ -69,7 +69,7 @@ konsolen med en QR-kod.
 
 ## Installation
 
-1. Ladda ned `gowithme.club.pkg` från
+1. Ladda ned `gowithme.club_v<version>.pkg` från
    [den senaste versionen](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    och installera paketet med **Package Manager** i kolumnen Spel, från roten
    av ett USB-minne eller från `/dev_hdd0/packages`.
@@ -86,7 +86,7 @@ konsolen med en QR-kod.
 </p>
 
 Ingen FTP och ingen konfigurationsfil att skriva. Uppdatera genom att
-installera en nyare `gowithme.club.pkg` och öppna den; den ersätter pluginet
+installera en nyare `gowithme.club_v<version>.pkg` och öppna den; den ersätter pluginet
 utan omstart. En installation som är äldre än 1.1.0 flyttas över på samma
 sätt, med sina inställningar och oskickade spelpass. Mer hjälp:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (på engelska).
@@ -94,7 +94,7 @@ sätt, med sina inställningar och oskickade spelpass. Mer hjälp:
 ## Vanliga frågor
 
 **Hur spårar jag speltid på en PS3 med HEN eller CFW?**
-Installera `gowithme.club.pkg`, öppna den och länka konsolen med koden som
+Installera `gowithme.club_v<version>.pkg`, öppna den och länka konsolen med koden som
 visas. Spelpass, timmar och trophies visas sedan på din profil.
 
 **Behöver jag ett PSN-konto?**

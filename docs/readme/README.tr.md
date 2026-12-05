@@ -70,7 +70,7 @@ ilişkilendirir.
 ## Kurulum
 
 1. [Son sürüm](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
-   sayfasından `gowithme.club.pkg` dosyasını indirin ve Oyun (Game)
+   sayfasından `gowithme.club_v<version>.pkg` dosyasını indirin ve Oyun (Game)
    sütunundaki **Package Manager** ile USB belleğin kök dizininden ya da
    `/dev_hdd0/packages` klasöründen kurun.
 2. Oyun sütununda **gowithme.club** öğesini açın. Eklentiyi kurar, yeniden
@@ -85,7 +85,7 @@ ilişkilendirir.
 </p>
 
 FTP gerekmez, yapılandırma dosyası yazmanız da gerekmez. Güncellemek için daha
-yeni bir `gowithme.club.pkg` kurun ve açın; eklentiyi yeniden başlatmadan
+yeni bir `gowithme.club_v<version>.pkg` kurun ve açın; eklentiyi yeniden başlatmadan
 değiştirir. 1.1.0 öncesi bir kurulum da ayarları ve gönderilmemiş oturumlarıyla
 aynı şekilde taşınır. Daha fazla yardım:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (İngilizce).
@@ -93,7 +93,7 @@ aynı şekilde taşınır. Daha fazla yardım:
 ## Sık sorulan sorular
 
 **HEN veya CFW yüklü PS3'te oynama süresi nasıl takip edilir?**
-`gowithme.club.pkg` paketini kurun, açın ve gösterdiği kodla konsolu
+`gowithme.club_v<version>.pkg` paketini kurun, açın ve gösterdiği kodla konsolu
 ilişkilendirin. Ardından oturumlar, saatler ve kupalar profilinizde görünür.
 
 **PSN hesabı gerekir mi?**

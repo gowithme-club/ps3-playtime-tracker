@@ -69,7 +69,7 @@ collega la console tramite un codice QR.
 
 ## Installazione
 
-1. Scarica `gowithme.club.pkg` dall’[ultima
+1. Scarica `gowithme.club_v<version>.pkg` dall’[ultima
    versione](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    e installalo con **Package Manager** nella colonna Gioco (Game), dalla
    radice di una chiavetta USB o da `/dev_hdd0/packages`.
@@ -85,7 +85,7 @@ collega la console tramite un codice QR.
 </p>
 
 Niente FTP e nessun file di configurazione da scrivere. Per aggiornare,
-installa un `gowithme.club.pkg` più recente e aprilo: sostituisce il plugin
+installa un `gowithme.club_v<version>.pkg` più recente e aprilo: sostituisce il plugin
 senza riavviare la console. Un’installazione precedente alla 1.1.0 si aggiorna
 allo stesso modo, con le sue impostazioni e le sessioni non ancora inviate.
 Risoluzione dei problemi:
@@ -94,7 +94,7 @@ Risoluzione dei problemi:
 ## Domande frequenti
 
 **Come si tiene traccia del tempo di gioco su una PS3 con HEN o CFW?**
-Installa `gowithme.club.pkg`, aprilo e collega la console con il codice che
+Installa `gowithme.club_v<version>.pkg`, aprilo e collega la console con il codice che
 mostra. Sessioni, ore e trofei compariranno poi sul tuo profilo.
 
 **Serve un account PSN?**

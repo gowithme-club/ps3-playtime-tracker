@@ -647,7 +647,7 @@ would write it back.
 
 ## Installer
 
-The player installs `gowithme.club.pkg` and opens it in the Game section. It is
+The player installs `gowithme.club_v<version>.pkg` and opens it in the Game section. It is
 an ordinary program (`installer/app`, title id `GOWITHME0`), not a plugin: it
 runs while open and cannot hang the XMB. In order (`start` in
 `installer/app/main.c`):

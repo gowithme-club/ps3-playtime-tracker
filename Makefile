@@ -79,13 +79,13 @@ sprx:
 	@test -x $(SCETOOL) || { echo "scetool is missing: run make signing-tools"; exit 1; }
 	@cd plugin && ln -sfn ../vendor/data data && \
 		../$(SCETOOL) $(SCETOOL_FLAGS) -e gowithme_club.prx gowithme_club.sprx | tail -2
-	@mkdir -p dist && cp plugin/gowithme_club.sprx dist/gowithme.club-$(VERSION).sprx
-	@ls -la plugin/gowithme_club.prx dist/gowithme.club-$(VERSION).sprx
+	@mkdir -p dist && cp plugin/gowithme_club.sprx dist/gowithme.club_v$(VERSION).sprx
+	@ls -la plugin/gowithme_club.prx dist/gowithme.club_v$(VERSION).sprx
 
 vm-shell:
 	colima ssh --profile x86
 
-# The installer with the plugin inside: dist/gowithme.club-<version>.pkg. Built
+# The installer with the plugin inside: dist/gowithme.club_v<version>.pkg. Built
 # in the same VM and signed with the same scetool (installer/build.sh).
 pkg: sprx
 	installer/build.sh

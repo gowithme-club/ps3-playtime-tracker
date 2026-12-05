@@ -69,7 +69,7 @@ console via een QR-code.
 
 ## Installatie
 
-1. Download `gowithme.club.pkg` van de
+1. Download `gowithme.club_v<version>.pkg` van de
    [nieuwste release](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    en installeer het met **Package Manager** in de kolom Spel (Game), vanaf de
    root van een USB-stick of vanuit `/dev_hdd0/packages`.
@@ -86,7 +86,7 @@ console via een QR-code.
 </p>
 
 Geen FTP en geen configuratiebestand om te schrijven. Om bij te werken,
-installeer je een nieuwere `gowithme.club.pkg` en open je die; hij vervangt de
+installeer je een nieuwere `gowithme.club_v<version>.pkg` en open je die; hij vervangt de
 plug-in zonder herstart. Een installatie van vóór 1.1.0 gaat op dezelfde manier
 over, met de instellingen en de nog niet verstuurde sessies. Meer hulp:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (in het Engels).
@@ -94,7 +94,7 @@ over, met de instellingen en de nog niet verstuurde sessies. Meer hulp:
 ## Veelgestelde vragen
 
 **Hoe houd ik mijn speeltijd bij op een PS3 met HEN of CFW?**
-Installeer `gowithme.club.pkg`, open het en koppel de console met de code die
+Installeer `gowithme.club_v<version>.pkg`, open het en koppel de console met de code die
 het toont. Sessies, uren en trofeeën verschijnen daarna op je profiel.
 
 **Heb ik een PSN-account nodig?**

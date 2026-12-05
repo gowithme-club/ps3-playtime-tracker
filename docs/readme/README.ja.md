@@ -65,7 +65,7 @@ PS3HENまたはカスタムファームウェア（CFW）を導入したPS3向�
 
 ## インストール
 
-1. [最新リリース](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)から`gowithme.club.pkg`をダウンロードし、USBメモリーのルートまたは`/dev_hdd0/packages`から、XMBの「ゲーム」にある**Package Manager**でインストールします。
+1. [最新リリース](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)から`gowithme.club_v<version>.pkg`をダウンロードし、USBメモリーのルートまたは`/dev_hdd0/packages`から、XMBの「ゲーム」にある**Package Manager**でインストールします。
 2. 「ゲーム」にある**gowithme.club**を開きます。プラグインがインストールされ、再起動なしで起動し、6桁のコードとQRコードが表示されます。
 3. スマートフォンでQRコードを読み取るか、[gowithme.club/ps3](https://gowithme.club/ps3)でコードを入力します。Google、Telegram、Discordのいずれかでサインインしてください。初回のサインイン時に新しいアカウントが作成されます。
 
@@ -74,12 +74,12 @@ PS3HENまたはカスタムファームウェア（CFW）を導入したPS3向�
   <img src="../../.github/assets/installer-linked.png" alt="リンク後のインストーラー：「Console linked」とプロフィールのQRコード" width="49%">
 </p>
 
-FTPも設定ファイルの作成も不要です。アップデートするには、新しい`gowithme.club.pkg`をインストールして開きます。再起動なしでプラグインが置き換わります。1.1.0より前のバージョンからも同じ方法で移行でき、設定と未送信のプレイ履歴も引き継がれます。その他のヘルプ：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英語）。
+FTPも設定ファイルの作成も不要です。アップデートするには、新しい`gowithme.club_v<version>.pkg`をインストールして開きます。再起動なしでプラグインが置き換わります。1.1.0より前のバージョンからも同じ方法で移行でき、設定と未送信のプレイ履歴も引き継がれます。その他のヘルプ：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英語）。
 
 ## よくある質問
 
 **HENまたはCFWのPS3でプレイ時間を記録するには？**
-`gowithme.club.pkg`をインストールして開き、表示されるコードで本体をリンクします。すると、プレイ履歴、プレイ時間、トロフィーがプロフィールに表示されます。
+`gowithme.club_v<version>.pkg`をインストールして開き、表示されるコードで本体をリンクします。すると、プレイ履歴、プレイ時間、トロフィーがプロフィールに表示されます。
 
 **PSNアカウントは必要ですか？**
 いいえ。トロフィーは本体のユーザーから読み取ります。

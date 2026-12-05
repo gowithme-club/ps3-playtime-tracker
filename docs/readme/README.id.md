@@ -69,7 +69,7 @@ installer memasang semuanya dan menautkan konsol lewat kode QR.
 
 ## Instalasi
 
-1. Unduh `gowithme.club.pkg` dari
+1. Unduh `gowithme.club_v<version>.pkg` dari
    [rilis terbaru](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    lalu instal dengan **Package Manager** di kolom Game, dari root flashdisk USB
    atau dari `/dev_hdd0/packages`.
@@ -86,7 +86,7 @@ installer memasang semuanya dan menautkan konsol lewat kode QR.
 </p>
 
 Tidak perlu FTP dan tidak perlu menulis file konfigurasi. Untuk memperbarui,
-instal `gowithme.club.pkg` yang lebih baru lalu buka; plugin akan diganti tanpa
+instal `gowithme.club_v<version>.pkg` yang lebih baru lalu buka; plugin akan diganti tanpa
 restart. Instalasi dari versi sebelum 1.1.0 dipindahkan dengan cara yang sama,
 beserta pengaturan dan sesi yang belum terkirim. Bantuan lainnya:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (dalam bahasa Inggris).
@@ -94,7 +94,7 @@ beserta pengaturan dan sesi yang belum terkirim. Bantuan lainnya:
 ## Pertanyaan umum
 
 **Bagaimana cara melacak waktu bermain di PS3 dengan HEN atau CFW?**
-Instal `gowithme.club.pkg`, buka, lalu tautkan konsol dengan kode yang
+Instal `gowithme.club_v<version>.pkg`, buka, lalu tautkan konsol dengan kode yang
 ditampilkan. Setelah itu, sesi, jam bermain, dan trofi akan muncul di profil
 Anda.
 

@@ -8,7 +8,7 @@ A resident VSH plugin for a jailbroken PS3 (CFW / PS3HEN): `gowithme.club.sprx` 
 
 People install it through `installer/`: a PKG with an ordinary program (title id `GOWITHME0`) that copies the plugin into `/dev_hdd0/plugins`, starts it without a reboot through the Cobra/HEN loader (syscall 8), links the console with a six-digit code (`/ingest/v1/pair`), adds the `autoexec.bat` line, and later shows whether the plugin runs, links the console again or removes the plugin. An install from before 1.1.0 is stopped and moved over by the same program (`installer/app/loader.c`, `plugin/migrate.h`).
 
-`plugin/version.h` (`GOWITHME_VERSION`) is the single place the version lives; the Makefile reads it from there and names signed builds `dist/gowithme.club-<version>.sprx` and the installer `dist/gowithme.club-<version>.pkg`; a release attaches only the installer, as `gowithme.club.pkg`, which is what the site's download button serves. Bump it whenever on-console behaviour changes — rolling back costs a console reboot, which is why every working build is kept.
+`plugin/version.h` (`GOWITHME_VERSION`) is the single place the version lives; the Makefile reads it from there and names signed builds `dist/gowithme.club_v<version>.sprx` and the installer `dist/gowithme.club_v<version>.pkg`; a release attaches only the installer, `gowithme.club_v<version>.pkg`, which is what the site's download button serves, and its notes carry a SHA-256 table with that one row. Bump it whenever on-console behaviour changes — rolling back costs a console reboot, which is why every working build is kept.
 
 ## Sibling repositories
 

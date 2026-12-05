@@ -70,7 +70,7 @@ konzoli přes QR kód.
 
 ## Instalace
 
-1. Stáhni `gowithme.club.pkg`
+1. Stáhni `gowithme.club_v<version>.pkg`
    z [nejnovějšího vydání](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    a nainstaluj ho přes **Package Manager** ve sloupci Hra (Game), z kořenové
    složky USB flash disku nebo z `/dev_hdd0/packages`.
@@ -86,14 +86,14 @@ konzoli přes QR kód.
 </p>
 
 Žádné FTP ani ruční psaní konfiguračního souboru. Pro aktualizaci nainstaluj
-novější `gowithme.club.pkg` a otevři ho; plugin nahradí bez restartu. Instalace
+novější `gowithme.club_v<version>.pkg` a otevři ho; plugin nahradí bez restartu. Instalace
 starší než 1.1.0 se převede stejně, i s nastavením a neodeslanými relacemi.
 Další pomoc: [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (anglicky).
 
 ## Časté dotazy
 
 **Jak sledovat herní čas na konzoli PS3 s HEN nebo CFW?**
-Nainstaluj `gowithme.club.pkg`, otevři ho a propoj konzoli kódem, který ukáže.
+Nainstaluj `gowithme.club_v<version>.pkg`, otevři ho a propoj konzoli kódem, který ukáže.
 Relace, hodiny a trofeje se pak objeví v tvém profilu.
 
 **Potřebuju účet PSN?**
