@@ -61,6 +61,7 @@ konsolen med en QR-kod.
 - Status ”spelar nu” i realtid på din profil; XMB visar hur länge du spelade.
 - Rapporter köas på hårddisken och klarar både offlineläge och avstängning; ett spelpass som avbryts när konsolen stängs av mitt i ett spel sparas.
 - Startar med konsolen och körs i bakgrunden.
+- Aviseringar och installationsprogrammet på 19 språk, enligt konsolens språk.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Samma profils statistik för PS3: timmar, spel, trophies och platinum, en aktivitetskalender, rekord och timmar per månad" width="100%">

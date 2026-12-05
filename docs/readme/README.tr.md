@@ -61,6 +61,7 @@ ilişkilendirir.
 - Profilinizde canlı “şu an oynuyor” durumu; XMB ne kadar oynadığınızı gösterir.
 - Raporlar HDD'de sırada bekler, çevrimdışı kalmaktan ya da konsolun kapanmasından etkilenmez; oyunun ortasında konsol kapatılınca yarıda kalan oturum da korunur.
 - Konsolla birlikte başlar ve arka planda çalışır.
+- Bildirimler ve yükleyici 19 dilde, konsolun diline göre.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Aynı profilin PS3 istatistikleri: saatler, oyunlar, kupalar ve platinler, etkinlik takvimi, rekorlar ve aylara göre saatler" width="100%">

@@ -62,6 +62,7 @@ konzoli přes QR kód.
 - Záznamy čekají ve frontě na HDD a přečkají výpadek připojení i vypnutí;
   relace přerušená vypnutím konzole uprostřed hry se neztratí.
 - Spouští se s konzolí a běží na pozadí.
+- Oznámení a instalátor v 19 jazycích, podle jazyka konzole.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Statistiky stejného profilu pro PS3: hodiny, hry, trofeje a platiny, kalendář aktivity, rekordy a hodiny po měsících" width="100%">

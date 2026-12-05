@@ -61,6 +61,7 @@ pacote de instalação configura tudo e vincula a consola através de um código
 - Estado «a jogar agora» em tempo real no teu perfil; o XMB mostra quanto tempo jogaste.
 - Os dados ficam em fila de espera no HDD, mesmo sem ligação ou com a consola desligada; se desligares a consola a meio de um jogo, a sessão interrompida é guardada.
 - Arranca com a consola e funciona em segundo plano.
+- Notificações e instalador em 19 idiomas, no idioma da consola.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Estatísticas de PS3 do mesmo perfil: horas, jogos, troféus e platinas, um calendário de atividade, recordes e horas por mês" width="100%">

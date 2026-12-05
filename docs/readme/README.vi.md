@@ -61,6 +61,7 @@ liên kết máy bằng mã QR.
 - Trạng thái “đang chơi” trực tiếp trên hồ sơ của bạn; XMB cho biết bạn đã chơi bao lâu.
 - Dữ liệu nằm chờ trên HDD, không mất khi mất mạng hay tắt máy; phiên chơi bị cắt ngang do tắt máy giữa chừng vẫn được giữ lại.
 - Tự khởi động cùng máy và chạy nền.
+- Thông báo và trình cài đặt có 19 ngôn ngữ, theo ngôn ngữ của máy.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Thống kê PS3 của cùng hồ sơ đó: số giờ, game, danh hiệu và danh hiệu bạch kim, lịch hoạt động, kỷ lục và số giờ theo tháng" width="100%">

@@ -61,6 +61,7 @@ kod QR.
 - Status „gra teraz” na żywo w profilu; XMB pokazuje, ile trwała gra.
 - Raporty czekają w kolejce na HDD i przetrwają brak internetu lub wyłączenie konsoli; sesja przerwana wyłączeniem konsoli w trakcie gry zostaje zachowana.
 - Uruchamia się razem z konsolą i działa w tle.
+- Powiadomienia i instalator w 19 językach, zgodnie z językiem konsoli.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Statystyki tego samego profilu dla PS3: godziny, gry, trofea i platyny, kalendarz aktywności, rekordy i godziny w poszczególnych miesiącach" width="100%">

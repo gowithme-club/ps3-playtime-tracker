@@ -62,6 +62,7 @@ código QR.
 - Estado «jugando ahora» en directo en tu perfil; el XMB muestra cuánto tiempo has jugado.
 - Los datos esperan en cola en el disco duro y no se pierden aunque la consola esté sin conexión o apagada; si apagas la consola en mitad de una partida, la sesión interrumpida se conserva.
 - Se inicia con la consola y funciona en segundo plano.
+- Notificaciones e instalador en 19 idiomas, en el idioma de la consola.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Estadísticas de PS3 del mismo perfil: horas, juegos, trofeos y platinos, un calendario de actividad, récords y horas por mes" width="100%">

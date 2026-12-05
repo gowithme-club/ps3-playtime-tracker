@@ -61,6 +61,7 @@ profiloddal. Nem kell hozzá PSN-fiók. Egyetlen telepítőcsomag beállít mind
 - Élő „most játszik” állapot a profilodon; az XMB kiírja, mennyit játszottál.
 - A jelentések a merevlemezen várnak sorban, így az offline állapotot és a kikapcsolást is átvészelik; ha játék közben kikapcsolod a konzolt, a félbeszakadt játékmenet is megmarad.
 - A konzollal együtt indul, és a háttérben fut.
+- Értesítések és telepítő 19 nyelven, a konzol nyelvét követve.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Ugyanennek a profilnak a PS3-statisztikái: órák, játékok, trófeák és platinák, aktivitási naptár, rekordok és havi órák" width="100%">

@@ -61,6 +61,7 @@ asennuspaketti asentaa kaiken ja yhdistää konsolin QR-koodilla.
 - Reaaliaikainen ”pelaa nyt” -tila profiilissasi; XMB näyttää, kuinka kauan pelasit.
 - Tiedot odottavat jonossa kiintolevyllä ja säilyvät, vaikka verkkoyhteys tai virta katkeaisi; myös pelikerta, joka katkeaa konsolin sammuttamiseen kesken pelin, säilyy.
 - Käynnistyy konsolin mukana ja toimii taustalla.
+- Ilmoitukset ja asennusohjelma 19 kielellä konsolin kielen mukaan.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Saman profiilin PS3-tilastot: tunnit, pelit, trophyt ja platinat, aktiivisuuskalenteri, ennätykset ja tunnit kuukausittain" width="100%">

@@ -61,6 +61,7 @@ installationspakke sætter det hele op og tilknytter konsollen med en QR-kode.
 - Live-status »spiller nu« på din profil; XMB viser, hvor længe du har spillet.
 - Rapporter venter i kø på harddisken og overlever, at konsollen er offline eller slukket; en session, der bliver afbrudt, fordi konsollen slukkes midt i et spil, bliver gemt.
 - Starter sammen med konsollen og kører i baggrunden.
+- Meddelelser og installationsprogrammet på 19 sprog, der følger konsollens sprog.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="Samme profils statistik for PS3: timer, spil, trofæer og platintrofæer, en aktivitetskalender, rekorder og timer pr. måned" width="100%">

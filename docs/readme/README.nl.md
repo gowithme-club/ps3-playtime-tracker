@@ -61,6 +61,7 @@ console via een QR-code.
 - Live status “speelt nu” op je profiel; de XMB toont hoe lang je hebt gespeeld.
 - De gegevens wachten in een wachtrij op de HDD en blijven bewaard als de console offline is of uitstaat; een sessie die wordt afgebroken doordat je de console midden in een game uitzet, gaat niet verloren.
 - Start samen met de console en draait op de achtergrond.
+- Meldingen en het installatieprogramma in 19 talen, in de taal van de console.
 
 <p align="center">
   <img src="../../.github/assets/profile-stats.png" alt="De statistieken van hetzelfde profiel voor PS3: uren, games, trofeeën en platina's, een activiteitenkalender, records en uren per maand" width="100%">
