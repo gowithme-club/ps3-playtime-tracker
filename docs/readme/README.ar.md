@@ -127,7 +127,7 @@
 على رمز.
 
 **كيف أزيله؟**
-افتح **gowithme.club**، واضغط △ لفتح Help، ثم △ لاختيار **Remove the plugin**.
+افتح **gowithme.club**، واضغط △ لفتح Help، ثم △ لاختيار **Remove the tracker**.
 يُحذف سطرها من `autoexec.bat`، ويبقى باقي الملف كما هو. إذا لم يبدأ XMB بعد إعادة
 التشغيل، فراجع [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (بالإنجليزية).
 

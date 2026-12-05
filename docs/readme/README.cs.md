@@ -130,7 +130,7 @@ konzole není propojená, odesílá se jen žádost o kód.
 
 **Jak ho odstranit?**
 Otevři **gowithme.club**, tlačítkem △ přejdi do Help a pak zvol
-△ **Remove the plugin**. Jeho řádek z `autoexec.bat` zmizí; zbytek souboru
+△ **Remove the tracker**. Jeho řádek z `autoexec.bat` zmizí; zbytek souboru
 zůstane. Pokud se po restartu nespustí XMB, podívej se do
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (anglicky).
 

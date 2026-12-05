@@ -135,7 +135,7 @@ letto. Finché la console non è collegata, non viene inviato nulla tranne la
 richiesta di un codice.
 
 **Come lo rimuovo?**
-Apri **gowithme.club**, premi △ per Help, poi △ **Remove the plugin**. La sua
+Apri **gowithme.club**, premi △ per Help, poi △ **Remove the tracker**. La sua
 riga viene tolta da `autoexec.bat`; il resto del file rimane invariato. Se dopo
 un riavvio l’XMB non parte, consulta
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (in inglese).

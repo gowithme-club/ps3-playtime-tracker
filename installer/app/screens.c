@@ -48,6 +48,7 @@
 /* One size for every code: the three on Help fit in a row with their captions,
   * and a phone reads the pairing one from the sofa. */
 #define QR_SIZE         200
+#define QR_SIDE         260   /* the code beside a screen's text */
 #define ICON_SIZE       24
 #define BUTTON_BOX      30
 #define CAP_HEIGHT      0.73f   /* of the em, in the console's font */
@@ -251,8 +252,8 @@ static float draw_status(canvas_t *c, const assets_t *a, const char *text, float
 static void draw_qr_caption(canvas_t *c, const assets_t *a, const char *url, float centre, float top,
                             const char *name, color_t name_color, const char *detail)
 {
-	draw_qr(c, url, centre - QR_SIZE / 2.0f, top, QR_SIZE);
-	float y = top + QR_SIZE + 8;
+	draw_qr(c, url, centre - QR_SIDE / 2.0f, top, QR_SIDE);
+	float y = top + QR_SIDE + 8;
 	const float name_box = BODY_SIZE * CAPTION_LINE;  /* the caption's line height, at Body size */
 	draw_text(c, &a->regular, name, centre - text_advance(&a->regular, name, BODY_SIZE) / 2,
 	          baseline_at(&a->regular, y, BODY_SIZE, CAPTION_LINE), BODY_SIZE, name_color);
@@ -264,18 +265,21 @@ static void draw_qr_caption(canvas_t *c, const assets_t *a, const char *url, flo
 /* ---------- screens ---------- */
 
 /* What someone sees who found the program without knowing the site: what
-  * gowithme.club is, in the words of the home page, then three steps from here. */
+  * they have opened and what it does, then three steps from here. */
 static void draw_welcome(canvas_t *c, const assets_t *a, const screen_state_t *s)
 {
 	const float width = RIGHT - LEFT;
 
 	if(s->welcome_page == 0)
 	{
-		float y = BODY_TOP;
-		y = draw_block(c, &a->bold, say(s, S_HEADLINE1), LEFT, y, width, DISPLAY_SIZE, DISPLAY_LINE, TEXT);
-		y = draw_block(c, &a->bold, say(s, S_HEADLINE2), LEFT, y, width, DISPLAY_SIZE, DISPLAY_LINE, BRAND);
-		y = draw_lead(c, a, say(s, S_TAGLINE), y, width, MUTED);
-		draw_block(c, &a->regular, say(s, S_PLATFORMS), LEFT, y + 32, width, BODY_SIZE, BODY_LINE, TEXT);
+		const int points[] = { S_POINT_BACKGROUND, S_POINT_LINK, S_POINT_FREE };
+		float y = draw_title(c, a, say(s, S_WELCOME_TITLE), width);
+		y = draw_block(c, &a->regular, say(s, S_WELCOME_LEAD), LEFT, y + 16, 900, BODY_SIZE, BODY_LINE, MUTED) + 32;
+		for(int i = 0; i < 3; i++)
+		{
+			fill_circle(c, LEFT + 5, y + BODY_SIZE * BODY_LINE / 2, 5, BRAND);
+			y = draw_block(c, &a->regular, say(s, points[i]), LEFT + 24, y, width - 24, BODY_SIZE, BODY_LINE, TEXT) + 16;
+		}
 		draw_page_dots(c, s);
 		hint_t hints[] = { { back_button(s), say(s, S_EXIT), 0 },
 		                   { confirm_button(s), say(s, S_NEXT), 1 } };
@@ -322,7 +326,7 @@ static void draw_code(canvas_t *c, const assets_t *a, const char *code, float x,
 
 static void draw_pairing(canvas_t *c, const assets_t *a, const screen_state_t *s)
 {
-	const float qr_x = RIGHT - QR_SIZE, width = qr_x - COLUMN_GAP - LEFT;
+	const float qr_x = RIGHT - QR_SIDE, width = qr_x - COLUMN_GAP - LEFT;
 	char text[SCREEN_TEXT_MAX];
 
 	/* The same screen links a console and, on a linked one, the profile of
@@ -351,9 +355,10 @@ static void draw_pairing(canvas_t *c, const assets_t *a, const screen_state_t *s
 		snprintf(text, sizeof(text), say(s, S_CODE_CHANGES), left / 60, left % 60);
 	}
 	if(text[0])
-		draw_block(c, &a->regular, text, LEFT, y + 8, width, CAPTION_SIZE, CAPTION_LINE, s->retrying ? DANGER : MUTED);
+		y = draw_block(c, &a->regular, text, LEFT, y + 8, width, CAPTION_SIZE, CAPTION_LINE, s->retrying ? DANGER : MUTED);
 
-	draw_qr(c, s->pair_url, qr_x, BODY_TOP, QR_SIZE);
+	/* The code's middle on the text's middle. */
+	draw_qr(c, s->pair_url, qr_x, BODY_TOP + (y - BODY_TOP - QR_SIDE) / 2, QR_SIDE);
 	hint_t hints[] = { { BUTTON_TRIANGLE, say(s, S_HELP), 0 },
 	                   { back_button(s), say(s, S_EXIT), 0 } };
 	draw_footer(c, a, hints, 2);
@@ -401,7 +406,7 @@ static void draw_linked(canvas_t *c, const assets_t *a, const screen_state_t *s)
 	if(!running) side = EMBLEM_WIDTH;
 	else if(nick[0])
 	{
-		side = QR_SIZE;
+		side = QR_SIDE;
 		side = fmaxf(side, text_advance(&a->regular, say(s, S_YOUR_PROFILE), BODY_SIZE));
 		const char *address = strstr(s->profile_url, "://");
 		side = fmaxf(side, text_advance(&a->regular, address ? address + 3 : s->profile_url, CAPTION_SIZE));
@@ -459,7 +464,9 @@ static void draw_linked(canvas_t *c, const assets_t *a, const screen_state_t *s)
 	if(nick[0])
 	{
 		const char *address = strstr(s->profile_url, "://");
-		draw_qr_caption(c, a, s->profile_url, RIGHT - side / 2, BODY_TOP, say(s, S_YOUR_PROFILE), BRAND,
+		const float block = QR_SIDE + 8 + BODY_SIZE * CAPTION_LINE + CAPTION_SIZE * CAPTION_LINE;
+		draw_qr_caption(c, a, s->profile_url, RIGHT - side / 2, BODY_TOP + (y - BODY_TOP - block) / 2,
+		                say(s, S_YOUR_PROFILE), BRAND,
 		                address ? address + 3 : s->profile_url);
 	}
 
@@ -692,5 +699,5 @@ void draw_screen(canvas_t *c, const assets_t *a, const screen_state_t *s)
 			draw_update(c, a, s);
 			break;
 	}
-	if(s->screen == SCREEN_LINKED) centre_body(c);
+	if(s->screen == SCREEN_LINKED || s->screen == SCREEN_PAIRING || s->screen == SCREEN_CLAIM) centre_body(c);
 }

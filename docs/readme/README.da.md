@@ -132,7 +132,7 @@ en kode.
 
 **Hvordan fjerner jeg den?**
 Åbn **gowithme.club**, tryk på △ for Help og derefter på △ for
-**Remove the plugin**. Pluginets linje fjernes fra `autoexec.bat`; resten af
+**Remove the tracker**. Pluginets linje fjernes fra `autoexec.bat`; resten af
 filen bliver stående. Hvis XMB ikke starter efter en genstart, så se
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (på engelsk).
 

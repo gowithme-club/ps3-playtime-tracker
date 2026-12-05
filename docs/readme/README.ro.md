@@ -131,7 +131,7 @@ ei. PSID-ul propriu-zis nu se trimite niciodată, iar IDPS-ul nu este citit.
 Până la legarea consolei nu se trimite nimic în afară de cererea unui cod.
 
 **Cum îl dezinstalez?**
-Deschide **gowithme.club**, apasă △ pentru Help, apoi △ **Remove the plugin**.
+Deschide **gowithme.club**, apasă △ pentru Help, apoi △ **Remove the tracker**.
 Linia pluginului dispare din `autoexec.bat`; restul fișierului rămâne. Dacă
 XMB-ul nu pornește după repornire, vezi
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (în engleză).

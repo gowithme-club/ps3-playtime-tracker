@@ -134,7 +134,7 @@ PSID. De PSID zelf wordt nooit verstuurd en de IDPS wordt niet gelezen. Zolang
 de console niet gekoppeld is, wordt alleen het verzoek om een code verstuurd.
 
 **Hoe verwijder ik hem?**
-Open **gowithme.club**, druk op △ voor Help en daarna op △ **Remove the plugin**.
+Open **gowithme.club**, druk op △ voor Help en daarna op △ **Remove the tracker**.
 De regel van de plug-in verdwijnt uit `autoexec.bat`; de rest van het bestand
 blijft staan. Als de XMB na een herstart niet opstart, zie dan
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (in het Engels).

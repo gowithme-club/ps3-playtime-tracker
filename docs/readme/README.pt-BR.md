@@ -133,7 +133,7 @@ e um identificador anônimo do console, que é um hash do PSID. O PSID em si nun
 do pedido de um código.
 
 **Como removo?**
-Abra **gowithme.club**, pressione △ (Help) e depois △ **Remove the plugin**. A
+Abra **gowithme.club**, pressione △ (Help) e depois △ **Remove the tracker**. A
 linha dele sai do `autoexec.bat`; o resto do arquivo continua igual. Se o XMB
 não iniciar depois de reiniciar, consulte
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (em inglês).

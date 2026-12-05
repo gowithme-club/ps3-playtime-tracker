@@ -131,7 +131,7 @@ sent, and the IDPS is not read. Until the console is linked, nothing but the
 request for a code is sent.
 
 **How do I remove it?**
-Open **gowithme.club**, press △ for Help, then △ **Remove the plugin**. Its
+Open **gowithme.club**, press △ for Help, then △ **Remove the tracker**. Its
 line leaves `autoexec.bat`; the rest of the file stays. If the XMB does not
 start after a reboot, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 

@@ -135,7 +135,7 @@ HEN або Cobra, версію плагіна, назву консолі й ан
 
 **Як його видалити?**
 Відкрийте **gowithme.club**, натисніть △, щоб відкрити Help, а потім △ —
-**Remove the plugin**. Його рядок зникне з `autoexec.bat`; решта файлу
+**Remove the tracker**. Його рядок зникне з `autoexec.bat`; решта файлу
 залишиться. Якщо після перезавантаження XMB не запускається, див.
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (англійською).
 
