@@ -121,6 +121,33 @@ static void show_msg(const char *msg)
 	if(vshtask_notify) vshtask_notify(0, msg);
 }
 
+#include "lang.h"
+
+/* Index of GetSystemLanguage in the xsettings method table (xsetting_0AF1F161);
+ * the layout is from vsh/xregistry.h of webMAN MOD, as with xusers in account.h. */
+#define GOWITHME_XSETTINGS_GET_LANGUAGE 10
+
+/* Reads the system language, once at load. If something is not found, English
+ * stays. */
+static void gowithme_lang_read(void)
+{
+	void **(*xsettings)(void) = getNIDfunc("xsetting", 0x0AF1F161);
+	if(!xsettings) return;
+
+	void **iface = xsettings();
+	if(!iface) return;
+
+	int32_t (*GetSystemLanguage)(int32_t *) =
+		(int32_t (*)(int32_t *))iface[GOWITHME_XSETTINGS_GET_LANGUAGE];
+	if(!GetSystemLanguage) return;
+
+	int32_t code = -1;
+	GetSystemLanguage(&code);
+
+	gowithme_lang_code = (int)code;
+	gowithme_lang = gowithme_lang_of_xregistry((int)code);
+}
+
 #include "game.h"
 #include "account.h"
 #include "session.h"

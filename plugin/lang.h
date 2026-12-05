@@ -1,58 +1,90 @@
-/* Notification language: Russian on a console with the Russian system language, English
- * on all others, like the PS5 and Switch clients.
+/* The language a player reads: the console's system language, or English
+ * where we have no translation.
  *
- * The choice of string is separate from reading the setting and is covered by a host test
- * (tests/msg_test.c); the reading itself is not built under GOWITHME_HOST_TEST.
+ * GOWITHME_LANG_* is the column of the string tables: the plugin's
+ * notifications (messages.h) and the installer's screens
+ * (installer/app/texts.h). Both are generated, one line per language.
+ *
+ * The PS3 numbers its languages twice. A game, the installer among them, reads
+ * cellSysutil's CELL_SYSUTIL_SYSTEMPARAM_ID_LANG. The plugin lives inside vsh
+ * and reads the setting from xRegistry (/setting/system/language, main.c),
+ * where the first nine languages come in another order. Each numbering has its
+ * map below; a code outside it is English.
+ *
+ * No vsh and no SDK here: tests/lang_test.c covers both maps.
  */
 
 #ifndef GOWITHME_LANG_H
 #define GOWITHME_LANG_H
 
-#include <stdint.h>
-
-#define GOWITHME_LANG_EN 0
-#define GOWITHME_LANG_RU 1
-
-/* Russian in the system language setting (xRegistry, /setting/system/language):
- * 0 is German, 1 is English, ... 7 is Russian. The same series is in webMAN MOD
- * (include/init/language.h). */
-#define GOWITHME_SYSTEM_LANG_RU 7
-
-static int gowithme_lang = GOWITHME_LANG_EN;
-
-#define GOWITHME_TR(en, ru) (gowithme_lang == GOWITHME_LANG_RU ? (ru) : (en))
-
-static int gowithme_lang_of(int system_code)
+/* English and Russian first, then in cellSysutil's order. */
+enum
 {
-	return system_code == GOWITHME_SYSTEM_LANG_RU ? GOWITHME_LANG_RU : GOWITHME_LANG_EN;
+	GOWITHME_LANG_EN,
+	GOWITHME_LANG_RU,
+	GOWITHME_LANG_JA,
+	GOWITHME_LANG_FR,
+	GOWITHME_LANG_ES,
+	GOWITHME_LANG_DE,
+	GOWITHME_LANG_IT,
+	GOWITHME_LANG_NL,
+	GOWITHME_LANG_PT,
+	GOWITHME_LANG_KO,
+	GOWITHME_LANG_ZH_HANT,
+	GOWITHME_LANG_ZH_HANS,
+	GOWITHME_LANG_FI,
+	GOWITHME_LANG_SV,
+	GOWITHME_LANG_DA,
+	GOWITHME_LANG_NB,
+	GOWITHME_LANG_PL,
+	GOWITHME_LANG_PT_BR,
+	GOWITHME_LANG_TR,
+	GOWITHME_LANG_COUNT
+};
+
+/* For status.txt and the logs. */
+static const char *const gowithme_lang_tags[GOWITHME_LANG_COUNT] __attribute__((unused)) = {
+	"en", "ru", "ja", "fr", "es", "de", "it", "nl", "pt", "ko",
+	"zh-Hant", "zh-Hans", "fi", "sv", "da", "nb", "pl", "pt-BR", "tr",
+};
+
+/* cellSysutil (sysutil_common.h, CELL_SYSUTIL_LANG_*): 0 Japanese,
+ * 1 English (US), 2 French ... 18 English (UK), 19 Turkish. */
+static const unsigned char gowithme_lang_by_sysutil[] __attribute__((unused)) = {
+	GOWITHME_LANG_JA, GOWITHME_LANG_EN, GOWITHME_LANG_FR, GOWITHME_LANG_ES,
+	GOWITHME_LANG_DE, GOWITHME_LANG_IT, GOWITHME_LANG_NL, GOWITHME_LANG_PT,
+	GOWITHME_LANG_RU, GOWITHME_LANG_KO, GOWITHME_LANG_ZH_HANT, GOWITHME_LANG_ZH_HANS,
+	GOWITHME_LANG_FI, GOWITHME_LANG_SV, GOWITHME_LANG_DA, GOWITHME_LANG_NB,
+	GOWITHME_LANG_PL, GOWITHME_LANG_PT_BR, GOWITHME_LANG_EN, GOWITHME_LANG_TR,
+};
+
+/* xRegistry: 0 German, 1 English (US), 2 Spanish ... 7 Russian, 8 Japanese;
+ * from 9 on the same as cellSysutil. The series is webMAN MOD's
+ * (include/init/language.h), which ends at 18 English (UK); 19 Turkish follows
+ * cellSysutil. */
+static const unsigned char gowithme_lang_by_xregistry[] __attribute__((unused)) = {
+	GOWITHME_LANG_DE, GOWITHME_LANG_EN, GOWITHME_LANG_ES, GOWITHME_LANG_FR,
+	GOWITHME_LANG_IT, GOWITHME_LANG_NL, GOWITHME_LANG_PT, GOWITHME_LANG_RU,
+	GOWITHME_LANG_JA, GOWITHME_LANG_KO, GOWITHME_LANG_ZH_HANT, GOWITHME_LANG_ZH_HANS,
+	GOWITHME_LANG_FI, GOWITHME_LANG_SV, GOWITHME_LANG_DA, GOWITHME_LANG_NB,
+	GOWITHME_LANG_PL, GOWITHME_LANG_PT_BR, GOWITHME_LANG_EN, GOWITHME_LANG_TR,
+};
+
+/* The plugin's language, chosen once at load (main.c), and the setting's raw
+ * value, -1 until read: status.txt shows both. */
+static int gowithme_lang __attribute__((unused)) = GOWITHME_LANG_EN;
+static int gowithme_lang_code __attribute__((unused)) = -1;
+
+static __attribute__((unused)) int gowithme_lang_of_sysutil(int code)
+{
+	if(code < 0 || code >= (int)sizeof(gowithme_lang_by_sysutil)) return GOWITHME_LANG_EN;
+	return gowithme_lang_by_sysutil[code];
 }
 
-#ifndef GOWITHME_HOST_TEST
-
-/* Index of GetSystemLanguage in the xsettings method table (xsetting_0AF1F161);
- * the layout is from vsh/xregistry.h of webMAN MOD, as with xusers in account.h. */
-#define GOWITHME_XSETTINGS_GET_LANGUAGE 10
-
-/* Reads the system language, once at load. If something is not found, English
- * stays. */
-static void gowithme_lang_read(void)
+static __attribute__((unused)) int gowithme_lang_of_xregistry(int code)
 {
-	void **(*xsettings)(void) = getNIDfunc("xsetting", 0x0AF1F161);
-	if(!xsettings) return;
-
-	void **iface = xsettings();
-	if(!iface) return;
-
-	int32_t (*GetSystemLanguage)(int32_t *) =
-		(int32_t (*)(int32_t *))iface[GOWITHME_XSETTINGS_GET_LANGUAGE];
-	if(!GetSystemLanguage) return;
-
-	int32_t code = -1;
-	GetSystemLanguage(&code);
-
-	gowithme_lang = gowithme_lang_of((int)code);
+	if(code < 0 || code >= (int)sizeof(gowithme_lang_by_xregistry)) return GOWITHME_LANG_EN;
+	return gowithme_lang_by_xregistry[code];
 }
-
-#endif /* GOWITHME_HOST_TEST */
 
 #endif /* GOWITHME_LANG_H */

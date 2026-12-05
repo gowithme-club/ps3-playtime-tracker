@@ -35,7 +35,7 @@ Only the power button helps.
 
 ## What the notifications mean
 
-A console set to Russian shows these in Russian.
+The notifications speak the console's system language; here they are in English.
 
 | Notification | What it means |
 |---|---|
@@ -74,6 +74,7 @@ browser: `http://<console-ip>/dev_hdd0/tmp/gowithme.club/status.txt`.
 | Line | What it says |
 |---|---|
 | `updated` | the time of the last write: if it is fresh, the plugin is alive |
+| `language` | the console's system language as the setting gives it and the language of the notifications: `7 ru` |
 | `account` | whose profile the plugin considers current; a dash means the console is on the user selection screen |
 | `token` | `set` — the console is linked |
 | `game` | the current game, a dash means the XMB |

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+**Every language the PS3 offers.** The notifications and the installer's
+screens follow the console's system language: English, Russian, Japanese,
+French, Spanish, German, Italian, Dutch, Portuguese, Korean, Chinese
+(Traditional and Simplified), Finnish, Swedish, Danish, Norwegian, Polish,
+Portuguese (Brazil) and Turkish. The installer draws them with the console's
+own fonts. `status.txt` gains a `language` line: the system language as the
+setting gives it and the one the notifications use.
+
 ## 1.1.0
 
 **An installer instead of FTP and a token.** The release is a package,

@@ -61,6 +61,7 @@ code.
 - Live “playing now” status on your profile; the XMB shows how long you played.
 - Reports queue on the HDD and survive being offline or powered off; a session cut short by switching the console off mid-game is kept.
 - Starts with the console and runs in the background.
+- Notifications and the installer in 19 languages, following the console's.
 
 <p align="center">
   <img src=".github/assets/profile-stats.png" alt="The same profile's statistics for PS3: hours, games, trophies and platinums, an activity calendar, records and hours by month" width="100%">

@@ -31,11 +31,14 @@ typedef struct
 	int left, top;              /* where the grid starts on screen */
 } canvas_t;
 
-typedef struct
+typedef struct font
 {
 	stbtt_fontinfo info;
 	int loaded;
 	int id;                     /* tells fonts apart in the glyph cache */
+	/* Where a character this font lacks is taken from: the Japanese, Korean or
+	  * Chinese font under the Latin one. */
+	const struct font *fallback;
 } font_t;
 
 /* An image from installer/assets: width and height as 32-bit little-endian words,
@@ -66,7 +69,8 @@ void draw_image(canvas_t *c, const image_t *image, float x, float y);
 /* Width in grid units; draw_text returns the same. */
 int text_width(const font_t *font, const char *utf8, float size);
 int draw_text(canvas_t *c, const font_t *font, const char *utf8, float x, float baseline, float size, color_t color);
-/* A paragraph wrapped by words to max_width; returns the baseline of the last line. */
+/* A paragraph wrapped to max_width at spaces and at U+200B, the zero-width space
+  * Japanese and Chinese carry between phrases; returns the baseline of the last line. */
 int draw_paragraph(canvas_t *c, const font_t *font, const char *utf8, float x, float baseline,
                    float max_width, float size, float line_height, color_t color);
 

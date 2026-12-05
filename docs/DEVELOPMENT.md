@@ -469,9 +469,9 @@ and path 2 is a fallback if the `game_plugin` interface is unavailable.
 Notifications go into the system toast in the top right corner —
 `vshtask_notify` (NID `0xA02D46E7`), the same call webMAN introduces itself
 with at boot. Messages are two or three short lines: who is speaking or which
-game it is about, what happened, how it ended. The language is Russian on a
-console whose system language is Russian and English on the rest
-(`plugin/lang.h`); the wording is shared with the PS5 and Switch clients.
+game it is about, what happened, how it ended. The language is the console's
+system language, English where we have no translation; the wording is shared
+with the PS5 and Switch clients.
 
 How the toast behaves:
 
@@ -486,7 +486,9 @@ How the toast behaves:
 Hence the layout: the lines are broken by the plugin itself and each, except
 the game name, is no longer than 27 characters (`GOWITHME_TOAST_COLS`) —
 otherwise the toast would wrap it itself, tearing the "h" off the number. A
-test guards the length in both languages.
+test guards the length in every language, counting a Japanese, Chinese or
+Korean character as two: how wide the toast is for them is not known, and two
+is the safe side.
 
 To check the format without spending a reboot on every try, take a screenshot
 through webMAN. webMAN has no command of its own for showing arbitrary text:
@@ -520,7 +522,7 @@ gowithme.club                    a trophy set was sent
 Trophies sent
 ```
 
-On a Russian console the same lines are in Russian (`plugin/msg.h`).
+In other languages the same lines come from `plugin/messages.h`.
 
 The reason is printed as a word and a number together — `Token rejected (401)`,
 `No connection (-3)`: the word is for a person at the TV, the number is for
@@ -563,6 +565,38 @@ Three things deliberately absent:
 The texts are built in `plugin/msg.h` separately from vsh and checked by
 `tests/msg_test.c`: a person reads the message at the TV, and checking the
 format on the console costs a reboot.
+
+### Languages
+
+The PS3 offers nineteen languages, and both the notifications and the
+installer speak each of them. The words are two generated tables, one line per
+language: `plugin/messages.h` and `installer/app/texts.h`. A message is built
+from templates — "%s recorded", "Записано %s" — so word order belongs to the
+translation; vsh has no `snprintf`, so the plugin fills its `%s` itself
+(`gowithme_fmt`). `tests/lang_test.c` checks that every translation keeps
+English's conversions in the same order and the same line breaks, and that the
+longest filled-in string fits the installer's buffers.
+
+The PS3 numbers its languages twice (`plugin/lang.h`). A game, the installer
+among them, reads `cellSysutilGetSystemParamInt(CELL_SYSUTIL_SYSTEMPARAM_ID_LANG)`:
+0 Japanese, 1 English (US), 2 French … 8 Russian … 18 English (UK), 19 Turkish.
+The plugin lives inside vsh and reads xRegistry through
+`xsetting_0AF1F161()->GetSystemLanguage`, where the first nine come in another
+order: 0 German, 1 English, 2 Spanish, 3 French, 4 Italian, 5 Dutch,
+6 Portuguese, 7 Russian, 8 Japanese, and from 9 on as in cellSysutil. The
+series is webMAN MOD's (`include/init/language.h`). Any other code is English.
+`status.txt` shows the setting's value and the language chosen:
+`language = 7 ru`.
+
+The firmware's fonts decide what the installer can draw. `SCE-PS3-RD-*-LATIN2`
+is `LATIN` with Polish and Turkish added, so the installer sets everything in
+it. Japanese, Korean and Chinese come from their own font underneath, loaded
+only on a console in that language: `NR-*-JPN`, `YG-*-KOR` (Hangul only) and
+`DH-R-CGB` for both Chinese scripts, which has no bold. A character no font
+has is drawn as "?". Japanese and Chinese carry U+200B, the zero-width space,
+between phrases: no firmware font has it, so the canvas never draws it and
+breaks a line there. The toasts are drawn by the XMB, so the notifications
+carry no U+200B.
 
 ## Autostart: the plugin registers itself
 
@@ -666,7 +700,8 @@ drawn by `installer/tools/pic1.js`.
 
 Screens are drawn straight into the frame buffer (`canvas.c`, `screens.c`) with
 the firmware's system fonts from `dev_flash/data/font`. On a computer they are
-drawn by `make preview FONTS=<directory>`: PPM snapshots in both languages.
+drawn by `make preview FONTS=<directory>`: PPM snapshots in Russian and English,
+or in the languages named by `LANGS="ja zh-Hans"`.
 
 ### Manual loading while debugging
 
