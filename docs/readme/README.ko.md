@@ -66,7 +66,7 @@ PS3HEN 또는 커스텀 펌웨어(CFW)를 쓰는 PS3용 오픈 소스 홈브류 
 ## 설치
 
 1. [최신 릴리스](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)에서 `gowithme.club_v<version>.pkg`를 다운로드하고, USB 메모리의 루트나 `/dev_hdd0/packages`에서 게임 카테고리의 **Package Manager**로 설치하세요.
-2. 게임 카테고리에서 **gowithme.club**을 여세요. 플러그인을 설치하고 재부팅 없이 실행한 뒤 6자리 코드와 QR 코드를 보여 줍니다.
+2. 네트워크 카테고리에서 **gowithme.club**을 여세요. 플러그인을 설치하고 재부팅 없이 실행한 뒤 6자리 코드와 QR 코드를 보여 줍니다.
 3. 스마트폰으로 QR 코드를 스캔하거나 [gowithme.club/ps3](https://gowithme.club/ps3)에서 코드를 입력하세요. Google, Telegram, Discord 중 하나로 로그인하면 됩니다. 처음 로그인하면 새 계정이 만들어집니다.
 
 <p align="center">
@@ -94,7 +94,7 @@ FTP도, 직접 작성할 설정 파일도 필요 없습니다. 업데이트하�
 네. 콘솔을 연결하면 webMAN이 부팅할 때 실행하는 `/dev_hdd0/autoexec.bat`에 플러그인이 추가됩니다. 이 파일의 다른 줄은 그대로 남습니다. HEN에서는 HEN을 활성화하면 플러그인이 실행됩니다.
 
 **제대로 설치됐나요? 실행 중인가요?**
-게임 카테고리에서 **gowithme.club**을 다시 열어 보세요. 플러그인이 실행 중인지, 콘솔이 연결됐는지 알려 줍니다.
+네트워크 카테고리에서 **gowithme.club**을 다시 열어 보세요. 플러그인이 실행 중인지, 콘솔이 연결됐는지 알려 줍니다.
 
 **오프라인에서도 작동하나요?**
 네. 기록은 HDD에 보관되었다가 콘솔이 온라인이 되면 전송됩니다.

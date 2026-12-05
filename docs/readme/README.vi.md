@@ -73,7 +73,7 @@ liên kết máy bằng mã QR.
    [bản phát hành mới nhất](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    rồi cài bằng **Package Manager** trong cột Game, từ thư mục gốc của USB hoặc
    từ `/dev_hdd0/packages`.
-2. Mở **gowithme.club** trong cột Game. Ứng dụng sẽ cài plugin, chạy plugin mà
+2. Mở **gowithme.club** trong cột Network. Ứng dụng sẽ cài plugin, chạy plugin mà
    không cần khởi động lại, rồi hiện mã gồm sáu chữ số kèm mã QR.
 3. Quét mã QR bằng điện thoại, hoặc nhập mã tại
    [gowithme.club/ps3](https://gowithme.club/ps3). Đăng nhập bằng Google,
@@ -112,7 +112,7 @@ chạy lúc khởi động; các dòng khác trong tệp này được giữ ngu
 plugin khởi động ngay khi HEN được bật.
 
 **Đã cài xong chưa? Nó có đang chạy không?**
-Mở lại **gowithme.club** trong cột Game: ứng dụng sẽ cho biết plugin có đang
+Mở lại **gowithme.club** trong cột Network: ứng dụng sẽ cho biết plugin có đang
 chạy không và máy đã được liên kết chưa.
 
 **Có hoạt động khi không có mạng không?**

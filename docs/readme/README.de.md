@@ -74,7 +74,7 @@ QR-Code.
    [neuesten Version](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    herunter und installieren Sie es mit **Package Manager** in der Spalte
    „Spiel“, vom Stammverzeichnis eines USB-Sticks oder aus `/dev_hdd0/packages`.
-2. Öffnen Sie **gowithme.club** in der Spalte „Spiel“. Es installiert das
+2. Öffnen Sie **gowithme.club** in der Spalte „Netzwerk“. Es installiert das
    Plugin, startet es ohne Neustart und zeigt einen sechsstelligen Code mit
    QR-Code an.
 3. Scannen Sie den QR-Code mit Ihrem Smartphone, oder geben Sie den Code auf
@@ -117,7 +117,7 @@ eingetragen, die webMAN beim Hochfahren ausführt; die übrigen Zeilen der Datei
 bleiben unverändert. Unter HEN startet das Plugin, sobald HEN aktiviert ist.
 
 **Ist alles eingerichtet? Läuft der Tracker?**
-Öffnen Sie **gowithme.club** in der Spalte „Spiel“ erneut: Dort sehen Sie, ob
+Öffnen Sie **gowithme.club** in der Spalte „Netzwerk“ erneut: Dort sehen Sie, ob
 das Plugin läuft und ob die Konsole verknüpft ist.
 
 **Funktioniert der Tracker offline?**

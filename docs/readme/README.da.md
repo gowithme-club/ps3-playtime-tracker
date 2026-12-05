@@ -73,7 +73,7 @@ installationspakke sætter det hele op og tilknytter konsollen med en QR-kode.
    [seneste udgivelse](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest),
    og installer den med **Package Manager** i kolonnen Spil, fra roden af en
    USB-nøgle eller fra `/dev_hdd0/packages`.
-2. Åbn **gowithme.club** i kolonnen Spil. Programmet installerer pluginet,
+2. Åbn **gowithme.club** i kolonnen Netværk. Programmet installerer pluginet,
    starter det uden genstart og viser en sekscifret kode med en QR-kode.
 3. Scan QR-koden med telefonen, eller indtast koden på
    [gowithme.club/ps3](https://gowithme.club/ps3). Log ind med Google,
@@ -112,7 +112,7 @@ kører ved opstart; de andre linjer i filen forbliver uændrede. På HEN starter
 pluginet, når HEN er aktiveret.
 
 **Er den sat op? Kører den?**
-Åbn **gowithme.club** i kolonnen Spil igen: den viser, om pluginet kører, og om
+Åbn **gowithme.club** i kolonnen Netværk igen: den viser, om pluginet kører, og om
 konsollen er tilknyttet.
 
 **Virker den offline?**

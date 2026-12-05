@@ -73,7 +73,7 @@ console via een QR-code.
    [nieuwste release](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    en installeer het met **Package Manager** in de kolom Spel (Game), vanaf de
    root van een USB-stick of vanuit `/dev_hdd0/packages`.
-2. Open **gowithme.club** in de kolom Spel. Het installeert de plug-in, start die
+2. Open **gowithme.club** in de kolom Netwerk. Het installeert de plug-in, start die
    zonder herstart en toont een zescijferige code met een QR-code.
 3. Scan de QR-code met je telefoon, of voer de code in op
    [gowithme.club/ps3](https://gowithme.club/ps3). Log in met Google, Telegram
@@ -114,7 +114,7 @@ dat webMAN bij het opstarten uitvoert; de andere regels in dat bestand blijven
 ongewijzigd. Op HEN start de plug-in zodra HEN is ingeschakeld.
 
 **Is alles ingesteld? Draait hij?**
-Open **gowithme.club** opnieuw in de kolom Spel: daar zie je of de plug-in
+Open **gowithme.club** opnieuw in de kolom Netwerk: daar zie je of de plug-in
 draait en of de console gekoppeld is.
 
 **Werkt het offline?**

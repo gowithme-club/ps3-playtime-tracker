@@ -73,7 +73,7 @@ pachet de instalare îl configurează și leagă consola printr-un cod QR.
    [ultima versiune](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    și instalează-l cu **Package Manager** din coloana Joc (Game), din rădăcina
    unui stick USB sau din `/dev_hdd0/packages`.
-2. Deschide **gowithme.club** din coloana Joc. Aplicația instalează pluginul, îl
+2. Deschide **gowithme.club** din coloana Rețea. Aplicația instalează pluginul, îl
    pornește fără repornire și afișează un cod din șase cifre cu un cod QR.
 3. Scanează codul QR cu telefonul sau introdu codul pe
    [gowithme.club/ps3](https://gowithme.club/ps3). Conectează-te cu Google,
@@ -112,7 +112,7 @@ Da. La legare, pluginul se adaugă în `/dev_hdd0/autoexec.bat`, pe care webMAN
 pluginul pornește după ce activezi HEN.
 
 **S-a instalat? Rulează?**
-Deschide din nou **gowithme.club** din coloana Joc (Game): îți arată dacă
+Deschide din nou **gowithme.club** din coloana Rețea (Network): îți arată dacă
 pluginul rulează și dacă consola e legată.
 
 **Funcționează offline?**

@@ -73,7 +73,7 @@ kod QR.
    [najnowszego wydania](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    i zainstaluj go przez **Package Manager** w kolumnie Gra, z katalogu głównego
    pendrive'a albo z `/dev_hdd0/packages`.
-2. Otwórz **gowithme.club** w kolumnie Gra. Instalator zainstaluje wtyczkę,
+2. Otwórz **gowithme.club** w kolumnie Sieć. Instalator zainstaluje wtyczkę,
    uruchomi ją bez restartu i pokaże sześciocyfrowy kod z kodem QR.
 3. Zeskanuj kod QR telefonem albo wpisz kod na
    [gowithme.club/ps3](https://gowithme.club/ps3). Zaloguj się przez Google,
@@ -113,7 +113,7 @@ zmian.
 Na HEN wtyczka uruchamia się po włączeniu HEN.
 
 **Czy został zainstalowany? Czy działa?**
-Otwórz ponownie **gowithme.club** w kolumnie Gra: pokaże, czy wtyczka działa
+Otwórz ponownie **gowithme.club** w kolumnie Sieć: pokaże, czy wtyczka działa
 i czy konsola jest połączona.
 
 **Czy działa offline?**

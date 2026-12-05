@@ -73,7 +73,7 @@ installer memasang semuanya dan menautkan konsol lewat kode QR.
    [rilis terbaru](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    lalu instal dengan **Package Manager** di kolom Game, dari root flashdisk USB
    atau dari `/dev_hdd0/packages`.
-2. Buka **gowithme.club** di kolom Game. Aplikasi ini memasang plugin,
+2. Buka **gowithme.club** di kolom Network. Aplikasi ini memasang plugin,
    menjalankannya tanpa restart, dan menampilkan kode enam digit beserta kode
    QR.
 3. Pindai kode QR dengan ponsel atau masukkan kode di
@@ -115,7 +115,7 @@ dijalankan webMAN saat boot; baris lain di file tersebut tidak diubah. Di HEN,
 plugin berjalan setelah HEN diaktifkan.
 
 **Apakah sudah terpasang? Apakah sedang berjalan?**
-Buka lagi **gowithme.club** di kolom Game: di sana terlihat apakah plugin
+Buka lagi **gowithme.club** di kolom Network: di sana terlihat apakah plugin
 berjalan dan apakah konsol sudah tertaut.
 
 **Apakah bisa bekerja offline?**

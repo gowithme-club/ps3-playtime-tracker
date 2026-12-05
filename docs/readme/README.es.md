@@ -74,7 +74,7 @@ código QR.
    [última versión](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    e instálalo con **Package Manager** en la columna Juego, desde la raíz de
    una memoria USB o desde `/dev_hdd0/packages`.
-2. Abre **gowithme.club** en la columna Juego. Instala el plugin, lo inicia sin
+2. Abre **gowithme.club** en la columna Red. Instala el plugin, lo inicia sin
    reiniciar y muestra un código de seis dígitos con un código QR.
 3. Escanea el código QR con tu teléfono o escribe el código en
    [gowithme.club/ps3](https://gowithme.club/ps3). Inicia sesión con Google,
@@ -114,7 +114,7 @@ webMAN ejecuta al arrancar; el resto de líneas de ese archivo no se tocan. Con
 HEN, el plugin se inicia en cuanto se activa HEN.
 
 **¿Se ha instalado bien? ¿Está en ejecución?**
-Vuelve a abrir **gowithme.club** en la columna Juego: te dice si el plugin está
+Vuelve a abrir **gowithme.club** en la columna Red: te dice si el plugin está
 en ejecución y si la consola está vinculada.
 
 **¿Funciona sin conexión?**
