@@ -69,7 +69,7 @@ asennuspaketti asentaa kaiken ja yhdistää konsolin QR-koodilla.
 
 ## Asennus
 
-1. Lataa `gowithme.club.pkg`
+1. Lataa `gowithme.club_v<version>.pkg`
    [uusimmasta julkaisusta](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    ja asenna se Peli-sarakkeen kohdasta **Package Manager** USB-muistitikun
    juuresta tai kansiosta `/dev_hdd0/packages`.
@@ -87,7 +87,7 @@ asennuspaketti asentaa kaiken ja yhdistää konsolin QR-koodilla.
 </p>
 
 FTP:tä ei tarvita, eikä asetustiedostoa tarvitse kirjoittaa. Päivitä
-asentamalla uudempi `gowithme.club.pkg` ja avaamalla se; se korvaa lisäosan
+asentamalla uudempi `gowithme.club_v<version>.pkg` ja avaamalla se; se korvaa lisäosan
 ilman uudelleenkäynnistystä. Ennen versiota 1.1.0 tehty asennus siirtyy samalla
 tavalla asetuksineen ja lähettämättömine pelikertoineen. Lisäohjeita:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (englanniksi).
@@ -95,7 +95,7 @@ tavalla asetuksineen ja lähettämättömine pelikertoineen. Lisäohjeita:
 ## Usein kysyttyä
 
 **Miten seuraan peliaikaa PS3:lla, jossa on HEN tai CFW?**
-Asenna `gowithme.club.pkg`, avaa se ja yhdistä konsoli sen näyttämällä
+Asenna `gowithme.club_v<version>.pkg`, avaa se ja yhdistä konsoli sen näyttämällä
 koodilla. Pelikerrat, tunnit ja trophyt näkyvät sen jälkeen profiilissasi.
 
 **Tarvitsenko PSN-tilin?**

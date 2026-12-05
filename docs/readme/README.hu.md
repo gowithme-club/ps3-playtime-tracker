@@ -69,7 +69,7 @@ profiloddal. Nem kell hozzá PSN-fiók. Egyetlen telepítőcsomag beállít mind
 
 ## Telepítés
 
-1. Töltsd le a `gowithme.club.pkg` fájlt a
+1. Töltsd le a `gowithme.club_v<version>.pkg` fájlt a
    [legújabb kiadásból](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest),
    és telepítsd a Játék (Game) oszlopban lévő **Package Manager** segítségével
    egy pendrive gyökérkönyvtárából vagy a `/dev_hdd0/packages` mappából.
@@ -86,7 +86,7 @@ profiloddal. Nem kell hozzá PSN-fiók. Egyetlen telepítőcsomag beállít mind
 </p>
 
 Nincs szükség FTP-re, és konfigurációs fájlt sem kell írni. Frissítéshez
-telepíts egy újabb `gowithme.club.pkg` csomagot, és nyisd meg; újraindítás
+telepíts egy újabb `gowithme.club_v<version>.pkg` csomagot, és nyisd meg; újraindítás
 nélkül lecseréli a plugint. Az 1.1.0 előtti telepítések ugyanígy állnak át, a
 beállításaikkal és az el nem küldött játékmeneteikkel együtt. További segítség:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (angolul).
@@ -94,7 +94,7 @@ beállításaikkal és az el nem küldött játékmeneteikkel együtt. További 
 ## GYIK
 
 **Hogyan követhetem a játékidőt HEN-es vagy CFW-s PS3-on?**
-Telepítsd a `gowithme.club.pkg` csomagot, nyisd meg, és csatold a konzolt a
+Telepítsd a `gowithme.club_v<version>.pkg` csomagot, nyisd meg, és csatold a konzolt a
 megjelenő kóddal. A játékmenetek, az órák és a trófeák ezután megjelennek a
 profilodban.
 

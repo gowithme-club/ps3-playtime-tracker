@@ -69,7 +69,7 @@ code.
 
 ## Install
 
-1. Download `gowithme.club.pkg` from the
+1. Download `gowithme.club_v<version>.pkg` from the
    [latest release](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    and install it with **Package Manager** in the Game column, from the root of
    a USB stick or from `/dev_hdd0/packages`.
@@ -85,7 +85,7 @@ code.
 </p>
 
 No FTP and no config file to write. To update, install a newer
-`gowithme.club.pkg` and open it; it replaces the plugin without a reboot. An
+`gowithme.club_v<version>.pkg` and open it; it replaces the plugin without a reboot. An
 install from before 1.1.0 moves over the same way, with its settings and
 unsent sessions. More help:
 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
@@ -93,7 +93,7 @@ unsent sessions. More help:
 ## FAQ
 
 **How do I track playtime on a PS3 with HEN or CFW?**
-Install `gowithme.club.pkg`, open it and link the console with the code it
+Install `gowithme.club_v<version>.pkg`, open it and link the console with the code it
 shows. Sessions, hours and trophies then show up on your profile.
 
 **Do I need a PSN account?**

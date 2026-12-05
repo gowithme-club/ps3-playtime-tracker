@@ -69,7 +69,7 @@ pachet de instalare îl configurează și leagă consola printr-un cod QR.
 
 ## Instalare
 
-1. Descarcă `gowithme.club.pkg` din
+1. Descarcă `gowithme.club_v<version>.pkg` din
    [ultima versiune](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    și instalează-l cu **Package Manager** din coloana Joc (Game), din rădăcina
    unui stick USB sau din `/dev_hdd0/packages`.
@@ -85,7 +85,7 @@ pachet de instalare îl configurează și leagă consola printr-un cod QR.
 </p>
 
 Nu ai nevoie de FTP și nici de fișier de configurare. Pentru actualizare,
-instalează un `gowithme.club.pkg` mai nou și deschide-l; acesta înlocuiește
+instalează un `gowithme.club_v<version>.pkg` mai nou și deschide-l; acesta înlocuiește
 pluginul fără repornire. O instalare mai veche de 1.1.0 se actualizează la fel,
 păstrând setările și sesiunile netrimise. Mai mult ajutor:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (în engleză).
@@ -93,7 +93,7 @@ păstrând setările și sesiunile netrimise. Mai mult ajutor:
 ## Întrebări frecvente
 
 **Cum urmăresc timpul de joc pe un PS3 cu HEN sau CFW?**
-Instalează `gowithme.club.pkg`, deschide-l și leagă consola cu codul afișat.
+Instalează `gowithme.club_v<version>.pkg`, deschide-l și leagă consola cu codul afișat.
 Sesiunile, orele și trofeele apar apoi în profilul tău.
 
 **Am nevoie de un cont PSN?**

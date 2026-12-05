@@ -65,7 +65,7 @@
 
 ## 安裝
 
-1. 從[最新版本](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)下載`gowithme.club.pkg`，再透過「遊戲」欄的**Package Manager**，從USB隨身碟的根目錄或`/dev_hdd0/packages`安裝。
+1. 從[最新版本](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)下載`gowithme.club_v<version>.pkg`，再透過「遊戲」欄的**Package Manager**，從USB隨身碟的根目錄或`/dev_hdd0/packages`安裝。
 2. 在「遊戲」欄開啟**gowithme.club**。它會安裝插件，不需重新開機即可啟動，並顯示6位數驗證碼和QR碼。
 3. 用手機掃描QR碼，或在[gowithme.club/ps3](https://gowithme.club/ps3)輸入驗證碼。使用Google、Telegram或Discord登入；首次登入時會自動建立新帳號。
 
@@ -74,12 +74,12 @@
   <img src="../../.github/assets/installer-linked.png" alt="連結後的安裝程式：「Console linked」和個人檔案的QR碼" width="49%">
 </p>
 
-不需要FTP，也不用編寫設定檔。若要更新，安裝較新的`gowithme.club.pkg`並開啟即可，它會直接替換插件，不需重新開機。1.1.0之前的版本也能以同樣方式升級，設定和尚未傳送的遊玩紀錄都會保留。更多說明：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
+不需要FTP，也不用編寫設定檔。若要更新，安裝較新的`gowithme.club_v<version>.pkg`並開啟即可，它會直接替換插件，不需重新開機。1.1.0之前的版本也能以同樣方式升級，設定和尚未傳送的遊玩紀錄都會保留。更多說明：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
 
 ## 常見問題
 
 **如何在使用HEN或CFW的PS3上記錄遊玩時間？**
-安裝`gowithme.club.pkg`並開啟，再用它顯示的驗證碼連結主機。之後遊玩紀錄、時數和獎盃就會顯示在你的個人檔案上。
+安裝`gowithme.club_v<version>.pkg`並開啟，再用它顯示的驗證碼連結主機。之後遊玩紀錄、時數和獎盃就會顯示在你的個人檔案上。
 
 **需要PSN帳號嗎？**
 不需要。獎盃是從主機上的使用者資料讀取的。

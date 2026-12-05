@@ -69,7 +69,7 @@ liên kết máy bằng mã QR.
 
 ## Cài đặt
 
-1. Tải `gowithme.club.pkg` từ
+1. Tải `gowithme.club_v<version>.pkg` từ
    [bản phát hành mới nhất](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    rồi cài bằng **Package Manager** trong cột Game, từ thư mục gốc của USB hoặc
    từ `/dev_hdd0/packages`.
@@ -85,7 +85,7 @@ liên kết máy bằng mã QR.
 </p>
 
 Không cần FTP, không cần viết tệp cấu hình. Để cập nhật, hãy cài
-`gowithme.club.pkg` mới hơn rồi mở nó; plugin được thay thế mà không cần khởi
+`gowithme.club_v<version>.pkg` mới hơn rồi mở nó; plugin được thay thế mà không cần khởi
 động lại. Bản cài từ trước 1.1.0 cũng được chuyển sang theo cách đó, giữ nguyên
 thiết lập và các phiên chơi chưa gửi. Trợ giúp thêm:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (tiếng Anh).
@@ -93,7 +93,7 @@ thiết lập và các phiên chơi chưa gửi. Trợ giúp thêm:
 ## Câu hỏi thường gặp
 
 **Làm sao theo dõi thời gian chơi trên PS3 chạy HEN hoặc CFW?**
-Cài `gowithme.club.pkg`, mở nó và liên kết máy bằng mã hiện ra. Sau đó các
+Cài `gowithme.club_v<version>.pkg`, mở nó và liên kết máy bằng mã hiện ra. Sau đó các
 phiên chơi, số giờ và danh hiệu sẽ xuất hiện trên hồ sơ của bạn.
 
 **Có cần tài khoản PSN không?**
