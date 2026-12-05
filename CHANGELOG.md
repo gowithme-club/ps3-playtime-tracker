@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+**The installer's screen survives a screenshot.** Taking a screenshot from the
+in-game XMB could leave the installer's screen black, or flickering, until
+something on it changed. Every frame now carries the whole picture.
+
 ## 1.2.0
 
 **Every language the PS3 offers.** The notifications and the installer's

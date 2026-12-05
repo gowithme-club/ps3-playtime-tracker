@@ -58,7 +58,6 @@ static uint32_t width, height;
 static uint32_t *buffer[2];       /* in GPU memory */
 static uint32_t *frame;           /* we draw here: reading video memory is slow for the CPU */
 static int back;
-static int stale[2] = { 1, 1 };
 static int flip_pending;
 static volatile int quit;
 
@@ -119,7 +118,6 @@ static void render(void)
 	canvas_t canvas;
 	canvas_fit(&canvas, frame, (int)width, (int)height, (int)width);
 	draw_screen(&canvas, &assets, &state);
-	stale[0] = stale[1] = 1;
 }
 
 /* Waiting for the frame flip has a limit: a stuck one must not keep the program
@@ -135,11 +133,10 @@ static void present(void)
 	cellGcmResetFlipStatus();
 	flip_pending = 0;
 
-	if(stale[back])
-	{
-		memcpy(buffer[back], frame, width * height * 4);
-		stale[back] = 0;
-	}
+	/* Every flip carries the whole frame: a screenshot from the in-game XMB leaves
+	  * a display buffer black, and a copy made only when the screen changes would
+	  * keep showing it, or flicker between the two buffers. */
+	memcpy(buffer[back], frame, width * height * 4);
 
 	if(cellGcmSetFlip(gCellGcmCurrentContext, (uint8_t)back) != CELL_OK) { sys_timer_usleep(16000); return; }
 	cellGcmFlush(gCellGcmCurrentContext);
