@@ -4,14 +4,22 @@
 #include <string.h>
 
 #include <cell/cell_fs.h>
+#include <cell/sysmodule.h>
+#include <sysutil/sysutil_userinfo.h>
 
 #include "config.h"
 #include "autostart.h"
 #include "migrate.h"
 
+/* account.h asks vsh who is signed in, which a program cannot do: only its
+  * reader of the local user name is used here, so both read a name alike. */
+static void *getNIDfunc(const char *module, uint32_t nid) { (void)module; (void)nid; return NULL; }
+#include "account.h"
+
 #include "files.h"
 
-#define OWN_DIR          "/dev_hdd0/game/" TITLE_ID "/USRDIR"
+#define APP_DIR          "/dev_hdd0/game/" TITLE_ID
+#define OWN_DIR          APP_DIR "/USRDIR"
 #define PLUGIN_SOURCE    OWN_DIR "/gowithme.club.sprx"
 #define PROFILE_FILE     OWN_DIR "/profile.txt"
 #define PLUGINS_DIR      "/dev_hdd0/plugins"
@@ -19,6 +27,10 @@
 #define CONFIG_TMP       PLUGINS_DIR "/gowithme.club.cfg.tmp"
 
 #define CONFIG_MAX 2048
+
+/* What the plugin says about itself (plugin/status.h). */
+#define STATUS_FILE GOWITHME_QUEUE_DIR "/status.txt"
+#define STATUS_MAX  4096
 
 /* The whole file into a malloc buffer, with a zero at the end. NULL: no file or it is
   * larger than limit. */
@@ -76,6 +88,7 @@ void settings_read(settings_t *s)
 	snprintf(s->token, sizeof(s->token), "%s", cfg.token);
 	snprintf(s->host, sizeof(s->host), "%s", cfg.host);
 	s->port = cfg.port;
+	snprintf(s->account, sizeof(s->account), "%s", cfg.account);
 }
 
 int plugin_copy(int *changed)
@@ -227,4 +240,155 @@ void legacy_adopt(void)
 {
 	gowithme_migrate_legacy();
 	cellFsUnlink(GOWITHME_LEGACY_PLUGIN_PATH);
+}
+
+void foreground_account(const settings_t *s, char *out, size_t size)
+{
+	CellUserInfoUserStat user;
+
+	out[0] = 0;
+	if(s->account[0]) { snprintf(out, size, "%s", s->account); return; }
+
+	cellSysmoduleLoadModule(CELL_SYSMODULE_SYSUTIL_USERINFO);
+	if(cellUserInfoGetStat(CELL_SYSUTIL_USERID_CURRENT, &user) != CELL_OK) return;
+
+	/* The name comes from the file the plugin reads, cut the way it cuts it, so
+	  * the server sees one profile and not two. */
+	char dir[16], name[GOWITHME_ACCOUNT_MAX];
+	snprintf(dir, sizeof(dir), "%08u", (unsigned)user.id);
+	if(gowithme_read_localusername(dir, name, sizeof(name))) snprintf(out, size, "%s", name);
+}
+
+/* Seconds since 1970 of "2026-12-05T19:42:17Z"; 0 when it is not one. */
+static int64_t iso_seconds(const char *t)
+{
+	int y, mo, d, h, mi, sec;
+	if(sscanf(t, "%4d-%2d-%2dT%2d:%2d:%2d", &y, &mo, &d, &h, &mi, &sec) != 6) return 0;
+
+	/* Days from the civil date. */
+	y -= mo <= 2;
+	const int era = y / 400, yoe = y - era * 400;
+	const int doy = (153 * (mo + (mo > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+	const int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+	const int64_t days = (int64_t)era * 146097 + doe - 719468;
+	return days * 86400 + h * 3600 + mi * 60 + sec;
+}
+
+/* The value of "key = value" in status.txt, or NULL. */
+static const char *status_value(const char *text, const char *key)
+{
+	size_t n = strlen(key);
+	for(const char *line = text; line && *line; line = strchr(line, '\n'))
+	{
+		if(*line == '\n') line++;
+		if(strncmp(line, key, n) == 0 && strncmp(line + n, " = ", 3) == 0) return line + n + 3;
+	}
+	return NULL;
+}
+
+int sent_minutes(void)
+{
+	size_t size;
+	char *text = file_load(STATUS_FILE, STATUS_MAX, &size);
+	if(!text) return -1;
+
+	int minutes = -1;
+	const char *updated = status_value(text, "updated"), *sent = status_value(text, "heartbeat");
+	const char *code = sent ? strchr(sent, ' ') : NULL;
+	if(updated && sent && code && atoi(code) == 200)
+	{
+		const int64_t now = iso_seconds(updated), then = iso_seconds(sent);
+		if(now && then && now >= then) minutes = (int)((now - then) / 60);
+	}
+	free(text);
+	return minutes;
+}
+
+#define UPDATE_MAGIC "gowithme.club update 1\n"
+#define UPDATE_FILES 32
+
+/* Only names of the program's own files: letters, digits, dot, dash, underscore,
+  * one folder deep at most, nothing that climbs out. */
+static int update_name_ok(const char *name, size_t len)
+{
+	int slashes = 0;
+	if(len == 0 || len > 64 || name[0] == '/' || name[0] == '.') return 0;
+	for(size_t i = 0; i < len; i++)
+	{
+		const char ch = name[i];
+		if(ch == '/') { if(++slashes > 1 || name[i + 1] == '.') return 0; continue; }
+		if(!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') ||
+		     ch == '.' || ch == '-' || ch == '_')) return 0;
+	}
+	return name[len - 1] != '/';
+}
+
+int update_apply(const unsigned char *data, size_t size)
+{
+	struct { char name[72]; const unsigned char *bytes; size_t size; } files[UPDATE_FILES];
+	int count = 0;
+	const size_t magic = strlen(UPDATE_MAGIC);
+
+	if(size < magic || memcmp(data, UPDATE_MAGIC, magic) != 0) return -10;
+
+	/* The whole list is read before anything is written. */
+	for(size_t at = magic; at < size; )
+	{
+		const unsigned char *line_end = memchr(data + at, '\n', size - at);
+		if(!line_end || count == UPDATE_FILES) return -11;
+
+		char *name;
+		unsigned long length = strtoul((const char *)data + at, &name, 10);
+		if(*name != ' ') return -11;
+		name++;
+
+		const size_t name_len = (size_t)((const char *)line_end - name);
+		const size_t body = (size_t)(line_end + 1 - data);
+		if(!update_name_ok(name, name_len) || length > size - body) return -12;
+
+		memcpy(files[count].name, name, name_len);
+		files[count].name[name_len] = 0;
+		files[count].bytes = data + body;
+		files[count].size = length;
+		count++;
+		at = body + length;
+	}
+	if(count == 0) return -11;
+
+	char path[160], part[168];
+	for(int i = 0; i < count; i++)
+	{
+		int fd;
+		uint64_t put = 0;
+		snprintf(part, sizeof(part), APP_DIR "/%s.part", files[i].name);
+
+		int code = cellFsOpen(part, CELL_FS_O_CREAT | CELL_FS_O_WRONLY | CELL_FS_O_TRUNC, &fd, NULL, 0);
+		if(code == CELL_FS_SUCCEEDED)
+		{
+			code = cellFsWrite(fd, files[i].bytes, files[i].size, &put);
+			cellFsFsync(fd);
+			cellFsClose(fd);
+			if(code == CELL_FS_SUCCEEDED && put != files[i].size) code = -13;
+		}
+		if(code != CELL_FS_SUCCEEDED)
+		{
+			for(int j = 0; j <= i; j++)
+			{
+				snprintf(part, sizeof(part), APP_DIR "/%s.part", files[j].name);
+				cellFsUnlink(part);
+			}
+			return code;
+		}
+	}
+
+	int result = 0;
+	for(int i = 0; i < count; i++)
+	{
+		snprintf(path, sizeof(path), APP_DIR "/%s", files[i].name);
+		snprintf(part, sizeof(part), APP_DIR "/%s.part", files[i].name);
+		cellFsUnlink(path);
+		int code = cellFsRename(part, path);
+		if(code != CELL_FS_SUCCEEDED && result == 0) result = code;
+	}
+	return result;
 }

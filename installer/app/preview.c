@@ -82,16 +82,28 @@ int main(int argc, char **argv)
 	canvas_t canvas;
 	canvas_fit(&canvas, calloc((size_t)width * height, 4), width, height, width);
 
-	static const struct { screen_id_t screen; const char *name; int page, running, nick; screen_id_t from; failure_t failure; } shots[] = {
-		{ SCREEN_WELCOME, "1-welcome", 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
-		{ SCREEN_WELCOME, "2-steps", 1, 0, 0, SCREEN_LINKED, FAILURE_NONE },
-		{ SCREEN_CONNECTING, "3-connecting", 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
-		{ SCREEN_PAIRING, "4-pairing", 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
-		{ SCREEN_LINKED, "5-linked", 0, 1, 1, SCREEN_LINKED, FAILURE_NONE },
-		{ SCREEN_LINKED, "6-linked-reboot", 0, 0, 1, SCREEN_LINKED, FAILURE_NONE },
-		{ SCREEN_HELP, "7-help", 0, 1, 1, SCREEN_LINKED, FAILURE_NONE },
-		{ SCREEN_FAILED, "8-offline", 0, 0, 0, SCREEN_LINKED, FAILURE_OFFLINE },
-		{ SCREEN_CONFIRM_REMOVE, "9-remove", 0, 1, 1, SCREEN_LINKED, FAILURE_NONE },
+	/* The screens of the console UI standard first, then the rest. linked shows an
+	  * update the person put off; the data is a sample. */
+	static const struct
+	{
+		screen_id_t screen;
+		const char *name;
+		int page, running, nick, stats, update, postponed;
+		screen_id_t from;
+		failure_t failure;
+	} shots[] = {
+		{ SCREEN_WELCOME, "welcome", 0, 0, 0, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_WELCOME, "steps", 1, 0, 0, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_PAIRING, "pairing", 0, 0, 0, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_LINKED, "linked", 0, 1, 1, 1, 1, 1, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_LINKED, "down", 0, 0, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_UPDATE, "update", 0, 1, 1, 0, 1, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_HELP, "help", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_CONNECTING, "connecting", 0, 0, 0, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_LINKED, "linked-plain", 0, 1, 0, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_FAILED, "offline", 0, 0, 0, 0, 0, 0, SCREEN_LINKED, FAILURE_OFFLINE },
+		{ SCREEN_CLAIM, "claim", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_CONFIRM_REMOVE, "remove", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
 	};
 
 	static const char *const default_langs[] = { "ru", "en" };
@@ -133,8 +145,27 @@ int main(int argc, char **argv)
 			strcpy(s.pair_url, "https://gowithme.club/ps3?code=482915");
 			strcpy(s.pair_address, "gowithme.club/ps3");
 			s.seconds_left = 9 * 60 + 41;
-			if(shots[i].nick) strcpy(s.profile_url, "https://gowithme.club/player/skyrunner");
+			s.sent_minutes = -1;
+			strcpy(s.claim_name, "ashee-radoo");
+			if(shots[i].nick) strcpy(s.profile_url, "https://gowithme.club/skyrunner");
 			if(s.failure == FAILURE_OFFLINE) strcpy(s.failure_detail, "-3");
+			if(shots[i].stats)
+			{
+				s.stats_known = 1;
+				s.hours = 73;
+				s.games = 42;
+				s.trophies = 318;
+				s.sent_minutes = 0;
+			}
+			if(shots[i].update)
+			{
+				strcpy(s.update_version, "1.3.0");
+				s.update_postponed = shots[i].postponed;
+				s.update_notes[0] = "The installer updates itself: when a new version is out, it shows what changed "
+				                    "and installs it with one press.";
+				s.update_notes[1] = "Help lists where to write to us, with QR codes for Telegram, Discord and GitHub.";
+				s.update_note_count = 2;
+			}
 
 			draw_screen(&canvas, &assets, &s);
 			snprintf(path, sizeof(path), "%s-%s", shots[i].name, langs[l]);

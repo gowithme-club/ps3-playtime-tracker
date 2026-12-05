@@ -8,25 +8,61 @@
 
 /* The site's dark theme (src/public/tokens.css in the server repository). */
 #define BACKGROUND 0x16181Au
+#define RAISED     0x2B2E31u
+#define SURFACE    0x202225u
 #define TEXT       0xF2F3F4u
 #define MUTED      0x9A9EA3u
 #define BRAND      0xC7F547u
 #define DANGER     0xFF7B72u
+/* line, #ffffff24: white at this opacity. */
+#define LINE       0xFFFFFFu
+#define LINE_ALPHA 0x24
+
+/* The console screens' standard, shared with the PS5 and Switch trackers: a
+  * 1280×720 grid (canvas.h scales it to the screen), five type sizes with their
+  * CSS line heights, and spacing in steps of 8, 16, 24, 32 and 48. */
+#define CODE_SIZE       100
+#define DISPLAY_SIZE    60
+#define TITLE_SIZE      44
+#define BODY_SIZE       26
+#define CAPTION_SIZE    22
+#define CODE_LINE       1.0f
+#define DISPLAY_LINE    1.05f
+#define TITLE_LINE      1.15f
+#define BODY_LINE       1.38f
+#define CAPTION_LINE    1.4f
 
 #define LEFT            96
 #define RIGHT           (LAYOUT_WIDTH - 96)
-#define TITLE_BASELINE  214
-#define LEAD_BASELINE   266
-#define LEAD_SIZE       26
-#define FOOTER_BASELINE 668
-/* All QR codes stand on this line, whatever their size: the codes and
-  * the captions under them do not jump from screen to screen. */
-#define QR_BOTTOM       516
+#define HEADER_TOP      66
+#define HEADER_HEIGHT   40
+#define WORDMARK_HEIGHT 30
+#define BODY_TOP        176
+#define BODY_BOTTOM     (LAYOUT_HEIGHT - 104)
+/* The footer: a 2-unit rule over 96 units, the actions centred in them. */
+#define FOOTER_RULE     (LAYOUT_HEIGHT - 98)
+#define FOOTER_MIDDLE   (LAYOUT_HEIGHT - 48)
+#define COLUMN_GAP      48
+#define TILE_MIN        150
+#define LEAD_MAX        720
+/* One size for every code: the three on Help fit in a row with their captions,
+  * and a phone reads the pairing one from the sofa. */
+#define QR_SIZE         200
+#define ICON_SIZE       24
+#define BUTTON_BOX      30
+#define CAP_HEIGHT      0.73f   /* of the em, in the console's font */
+/* The marks' colours on the gamepad: cross, circle, triangle, square. */
+static const color_t mark_colours[] = { 0x7CB2E8u, 0xFF6666u, 0x40E2A0u, 0xFF69F8u };
+#define BUTTON_SIZE     28
+#define STATUS_DOT      12
+#define EMBLEM_WIDTH    300
+#define NOTES_MAX       960
 
 typedef struct
 {
 	int button;
 	const char *label;
+	int primary;                 /* the one × does: its mark in the brand color */
 } hint_t;
 
 /* A string in the console's language, English where the translation has none. */
@@ -36,122 +72,291 @@ static const char *say(const screen_state_t *s, int id)
 	return text ? text : installer_strings[id][GOWITHME_LANG_EN];
 }
 
+/* Which form of a word a number takes: ONE has one and other, FR counts 0 and 1
+  * as one, RU and PL have one, few and many, NONE has one form for all. A plural
+  * is three strings in a row (S_HOURS_0 to _2); a language with fewer forms
+  * repeats its last. */
+enum { PLURAL_ONE, PLURAL_FR, PLURAL_RU, PLURAL_PL, PLURAL_NONE };
+
+static const unsigned char plural_rules[GOWITHME_LANG_COUNT] = {
+	[GOWITHME_LANG_RU] = PLURAL_RU,
+	[GOWITHME_LANG_JA] = PLURAL_NONE,
+	[GOWITHME_LANG_FR] = PLURAL_FR,
+	[GOWITHME_LANG_KO] = PLURAL_NONE,
+	[GOWITHME_LANG_ZH_HANT] = PLURAL_NONE,
+	[GOWITHME_LANG_ZH_HANS] = PLURAL_NONE,
+	[GOWITHME_LANG_PL] = PLURAL_PL,
+	[GOWITHME_LANG_PT_BR] = PLURAL_FR,
+	[GOWITHME_LANG_TR] = PLURAL_NONE,
+};
+
+static int plural_form(const screen_state_t *s, int n)
+{
+	const int tens = n % 100, units = n % 10;
+
+	switch(plural_rules[s->lang])
+	{
+		case PLURAL_ONE: return n == 1 ? 0 : 1;
+		case PLURAL_FR: return n < 2 ? 0 : 1;
+		case PLURAL_RU:   /* 1 игра, 2 игры, 5 игр, 21 игра, 11 игр */
+			if(tens >= 11 && tens <= 14) return 2;
+			return units == 1 ? 0 : units >= 2 && units <= 4 ? 1 : 2;
+		case PLURAL_PL:   /* 1 gra, 2 gry, 5 gier, 21 gier, 22 gry */
+			if(n == 1) return 0;
+			return units >= 2 && units <= 4 && !(tens >= 12 && tens <= 14) ? 1 : 2;
+	}
+	return 0;
+}
+
+static const char *say_count(const screen_state_t *s, int first, int n)
+{
+	return say(s, first + plural_form(s, n));
+}
+
 /* The confirm and cancel buttons: on Japanese consoles they are swapped. */
 static int confirm_button(const screen_state_t *s) { return s->circle_enter ? BUTTON_CIRCLE : BUTTON_CROSS; }
 static int back_button(const screen_state_t *s) { return s->circle_enter ? BUTTON_CROSS : BUTTON_CIRCLE; }
 
+/* ---------- text blocks ---------- */
+
+/* The baseline of a line box line_height × size tall whose top is at top. */
+static float baseline_at(const font_t *font, float top, float size, float line_height)
+{
+	return top + line_baseline(font, size, size * line_height);
+}
+
+/* A paragraph whose first line box starts at top, wrapped to max_width; returns
+  * where its last line box ends. */
+static float draw_block(canvas_t *c, const font_t *font, const char *text, float x, float top, float max_width,
+                        float size, float line_height, color_t color)
+{
+	const float box = size * line_height;
+	const float last = draw_paragraph(c, font, text, x, baseline_at(font, top, size, line_height), max_width,
+	                                  size, box, color);
+	return last - line_baseline(font, size, box) + box;
+}
+
+/* The same with one stretch of it, mark, in another color. */
+static float draw_marked_block(canvas_t *c, const font_t *font, const char *text, float x, float top,
+                               float max_width, float size, float line_height, color_t color, const char *mark,
+                               color_t mark_color)
+{
+	const float box = size * line_height;
+	const char *at = mark && mark[0] ? strstr(text, mark) : NULL;
+	const float last = draw_paragraph_marked(c, font, text, x, baseline_at(font, top, size, line_height),
+	                                         max_width, size, box, color, at, at ? (int)strlen(mark) : 0,
+	                                         mark_color);
+	return last - line_baseline(font, size, box) + box;
+}
+
+/* The screen's title from the top of the body; returns where it ends. */
+static float draw_title(canvas_t *c, const assets_t *a, const char *title, float max_width)
+{
+	return draw_block(c, &a->bold, title, LEFT, BODY_TOP, max_width, TITLE_SIZE, TITLE_LINE, TEXT);
+}
+
+/* The lead under a title, 16 units below it. */
+static float draw_lead(canvas_t *c, const assets_t *a, const char *text, float top, float max_width,
+                       color_t color)
+{
+	if(max_width > LEAD_MAX) max_width = LEAD_MAX;
+	return draw_block(c, &a->regular, text, LEFT, top + 16, max_width, BODY_SIZE, BODY_LINE, color);
+}
+
+/* An arrow pointing right, in place of "→": the firmware's Latin fonts lack it. */
+static float draw_arrow(canvas_t *c, float x, float baseline, float size, color_t color)
+{
+	const float width = size * 0.8f, y = baseline - size * 0.29f, arm = size * 0.22f, stroke = size * 0.08f;
+	float shaft[] = { x, y, x + width, y };
+	float head[] = { x + width - arm, y - arm, x + width, y, x + width - arm, y + arm };
+	stroke_path(c, shaft, 2, stroke, color);
+	stroke_path(c, head, 3, stroke, color);
+	return width;
+}
+
+/* An image drawn height units tall, whatever its own pixel density. */
+static void draw_image_height(canvas_t *c, const image_t *image, float x, float y, float height)
+{
+	if(image->rgba == NULL || image->height == 0) return;
+	image_t sized = *image;
+	sized.density = image->height / height;
+	draw_image(c, &sized, x, y);
+}
+
+/* ---------- frame ---------- */
+
+/* The wordmark on the left, the version on the right; while an update waits and
+  * the person put it off, the version offers it in the brand color. */
 static void draw_header(canvas_t *c, const assets_t *a, const screen_state_t *s)
 {
-	draw_image(c, &a->wordmark, LEFT, 72);
-	int width = text_width(&a->regular, s->version, 22);
-	draw_text(c, &a->regular, s->version, RIGHT - width, 102, 22, MUTED);
+	if(a->wordmark.rgba)
+		draw_image_height(c, &a->wordmark, LEFT, HEADER_TOP + (HEADER_HEIGHT - WORDMARK_HEIGHT) / 2.0f,
+		                  WORDMARK_HEIGHT);
+
+	const float top = HEADER_TOP + (HEADER_HEIGHT - CAPTION_SIZE * CAPTION_LINE) / 2;
+	const float baseline = baseline_at(&a->regular, top, CAPTION_SIZE, CAPTION_LINE);
+	float x = RIGHT;
+
+	if(s->update_version[0] && s->update_postponed)
+	{
+		char offer[SCREEN_SHORT_TEXT_MAX];
+		snprintf(offer, sizeof(offer), say(s, S_UPDATE_TO), s->update_version);
+		x -= text_advance(&a->regular, offer, CAPTION_SIZE);
+		draw_text(c, &a->regular, offer, x, baseline, CAPTION_SIZE, BRAND);
+		x -= text_advance(&a->regular, " · ", CAPTION_SIZE);
+		draw_text(c, &a->regular, " · ", x, baseline, CAPTION_SIZE, MUTED);
+	}
+	x -= text_advance(&a->regular, s->version, CAPTION_SIZE);
+	draw_text(c, &a->regular, s->version, x, baseline, CAPTION_SIZE, MUTED);
 }
 
-/* One line in the margins: a title that does not fit in 44 px is set smaller. */
-static void draw_title(canvas_t *c, const assets_t *a, const char *title)
+/* Which intro page this is, as dots at the left of the footer. */
+static void draw_page_dots(canvas_t *c, const screen_state_t *s)
 {
-	float size = 44;
-	int width = text_width(&a->bold, title, size);
-	if(width > RIGHT - LEFT) size = size * (RIGHT - LEFT) / width;
-	draw_text(c, &a->bold, title, LEFT, TITLE_BASELINE, size, TEXT);
+	for(int page = 0; page < WELCOME_PAGES; page++)
+		fill_circle(c, LEFT + 5 + page * 18, FOOTER_MIDDLE, 5, page == s->welcome_page ? BRAND : RAISED);
 }
 
-static int draw_lead(canvas_t *c, const assets_t *a, const char *text, float max_width, color_t color)
+/* The rule and the actions at the right, the primary one last. */
+static void draw_footer(canvas_t *c, const assets_t *a, const hint_t *hints, int count)
 {
-	return draw_paragraph(c, &a->regular, text, LEFT, LEAD_BASELINE, max_width, LEAD_SIZE, 36, color);
-}
+	blend_rect(c, LEFT, FOOTER_RULE, RIGHT - LEFT, 2, LINE, LINE_ALPHA);
 
-/* The buttons and what they do, at the bottom right. */
-static void draw_hints(canvas_t *c, const assets_t *a, const hint_t *hints, int count)
-{
+	const float baseline = baseline_at(&a->regular, FOOTER_MIDDLE - BODY_SIZE * BODY_LINE / 2, BODY_SIZE, BODY_LINE);
 	float x = RIGHT;
 	for(int i = count - 1; i >= 0; i--)
 	{
-		x -= text_width(&a->regular, hints[i].label, 24);
-		draw_text(c, &a->regular, hints[i].label, x, FOOTER_BASELINE, 24, TEXT);
-		x -= button_width(26) + 10;
-		draw_button(c, hints[i].button, x, FOOTER_BASELINE + 1, 26, TEXT);
-		x -= 36;
+		x -= text_advance(&a->regular, hints[i].label, BODY_SIZE);
+		draw_text(c, &a->regular, hints[i].label, x, baseline, BODY_SIZE, TEXT);
+		x -= 8 + BUTTON_BOX;
+		/* A mark is as tall as a capital and sits on the same middle, in the
+		  * colour it has on the gamepad. */
+		draw_button(c, hints[i].button, x + (BUTTON_BOX - BUTTON_SIZE) / 2.0f,
+		            baseline - CAP_HEIGHT * BODY_SIZE / 2 - BUTTON_SIZE / 2.0f, BUTTON_SIZE, mark_colours[hints[i].button]);
+		x -= 32;
 	}
 }
 
-static void draw_footer_rule(canvas_t *c)
+/* A dot and a line under the title: how the console is doing. */
+static float draw_status(canvas_t *c, const assets_t *a, const char *text, float top, float max_width,
+                         color_t dot)
 {
-	blend_rect(c, LEFT, 624, RIGHT - LEFT, 2, TEXT, 36);
+	const float box = BODY_SIZE * BODY_LINE;
+	fill_circle(c, LEFT + STATUS_DOT / 2.0f, top + box / 2, STATUS_DOT / 2.0f, dot);
+	return draw_block(c, &a->regular, text, LEFT + STATUS_DOT + 8, top, max_width - STATUS_DOT - 8,
+	                  BODY_SIZE, BODY_LINE, MUTED);
 }
 
-/* One line no wider than max_width: one that does not fit is set smaller, down to 18 px. */
-static float fit_size(const font_t *font, const char *text, float size, float max_width)
+/* A QR code with a caption under it, centred on centre. */
+static void draw_qr_caption(canvas_t *c, const assets_t *a, const char *url, float centre, float top,
+                            const char *name, color_t name_color, const char *detail)
 {
-	int width = text_width(font, text, size);
-	if(width > max_width) size = size * max_width / width;
-	return size < 18 ? 18 : size;
+	draw_qr(c, url, centre - QR_SIZE / 2.0f, top, QR_SIZE);
+	float y = top + QR_SIZE + 8;
+	const float name_box = BODY_SIZE * CAPTION_LINE;  /* the caption's line height, at Body size */
+	draw_text(c, &a->regular, name, centre - text_advance(&a->regular, name, BODY_SIZE) / 2,
+	          baseline_at(&a->regular, y, BODY_SIZE, CAPTION_LINE), BODY_SIZE, name_color);
+	y += name_box;
+	draw_text(c, &a->regular, detail, centre - text_advance(&a->regular, detail, CAPTION_SIZE) / 2,
+	          baseline_at(&a->regular, y, CAPTION_SIZE, CAPTION_LINE), CAPTION_SIZE, MUTED);
 }
 
-/* One line from x to the right margin, set smaller if it does not fit. */
-static void draw_line(canvas_t *c, const font_t *font, const char *text, float x, float baseline, float size,
-                      color_t color)
+/* ---------- screens ---------- */
+
+/* What someone sees who found the program without knowing the site: what
+  * gowithme.club is, in the words of the home page, then three steps from here. */
+static void draw_welcome(canvas_t *c, const assets_t *a, const screen_state_t *s)
 {
-	draw_text(c, font, text, x, baseline, fit_size(font, text, size, RIGHT - x), color);
+	const float width = RIGHT - LEFT;
+
+	if(s->welcome_page == 0)
+	{
+		float y = BODY_TOP;
+		y = draw_block(c, &a->bold, say(s, S_HEADLINE1), LEFT, y, width, DISPLAY_SIZE, DISPLAY_LINE, TEXT);
+		y = draw_block(c, &a->bold, say(s, S_HEADLINE2), LEFT, y, width, DISPLAY_SIZE, DISPLAY_LINE, BRAND);
+		y = draw_lead(c, a, say(s, S_TAGLINE), y, width, MUTED);
+		draw_block(c, &a->regular, say(s, S_PLATFORMS), LEFT, y + 32, width, BODY_SIZE, BODY_LINE, TEXT);
+		draw_page_dots(c, s);
+		hint_t hints[] = { { back_button(s), say(s, S_EXIT), 0 },
+		                   { confirm_button(s), say(s, S_NEXT), 1 } };
+		draw_footer(c, a, hints, 2);
+		return;
+	}
+
+	struct { const char *title, *text; } steps[] = {
+		{ say(s, S_LINK_TITLE), say(s, S_SCAN_STEP_TEXT) },
+		{ say(s, S_SIGN_IN_TITLE), say(s, S_SIGN_IN_TEXT) },
+		{ say(s, S_PLAY_TITLE), say(s, S_PLAY_TEXT) },
+	};
+
+	float y = draw_title(c, a, say(s, S_THREE_STEPS), width) + 32;
+	for(int i = 0; i < 3; i++)
+	{
+		/* A brand circle with the digit, the step's name and what it means beside it. */
+		const char digit[2] = { (char)('1' + i), 0 };
+		const float cx = LEFT + 16, cy = y + 2 + 16;
+		fill_circle(c, cx, cy, 16, BRAND);
+		draw_text(c, &a->bold, digit, cx - text_advance(&a->bold, digit, CAPTION_SIZE) / 2,
+		          cy + ink_middle(&a->bold, (uint32_t)digit[0], CAPTION_SIZE), CAPTION_SIZE, BACKGROUND);
+
+		y = draw_block(c, &a->bold, steps[i].title, LEFT + 48, y, width - 48, BODY_SIZE, BODY_LINE, TEXT);
+		y = draw_block(c, &a->regular, steps[i].text, LEFT + 48, y, width - 48, CAPTION_SIZE, CAPTION_LINE, MUTED);
+		y += 24;
+	}
+	draw_page_dots(c, s);
+	hint_t hints[] = { { back_button(s), say(s, S_BACK), 0 },
+	                   { confirm_button(s), say(s, S_LINK_PS3), 1 } };
+	draw_footer(c, a, hints, 2);
+}
+
+/* The code as digits with 2 units between them, as the mock-up's letter-spacing. */
+static void draw_code(canvas_t *c, const assets_t *a, const char *code, float x, float baseline)
+{
+	for(const char *p = code; *p; p++)
+	{
+		const char glyph[2] = { *p, 0 };
+		draw_text(c, &a->bold, glyph, x, baseline, CODE_SIZE, TEXT);
+		x += text_advance(&a->bold, glyph, CODE_SIZE) + 2;
+	}
 }
 
 static void draw_pairing(canvas_t *c, const assets_t *a, const screen_state_t *s)
 {
-	const int qr_size = 344, qr_x = RIGHT - qr_size, qr_y = QR_BOTTOM - qr_size;
+	const float qr_x = RIGHT - QR_SIZE, width = qr_x - COLUMN_GAP - LEFT;
 	char text[SCREEN_TEXT_MAX];
 
-	draw_title(c, a, say(s, S_LINK_TITLE));
+	/* The same screen links a console and, on a linked one, the profile of
+	  * whoever else is signed in to it: that one is addressed by name. */
+	const int claim = s->screen == SCREEN_CLAIM;
+	if(claim) snprintf(text, sizeof(text), say(s, S_CLAIM_NAME), s->claim_name);
+	float y = draw_title(c, a, claim ? text : say(s, S_LINK_TITLE), width);
 	snprintf(text, sizeof(text), say(s, S_SCAN), s->pair_address);
-	draw_lead(c, a, text, qr_x - LEFT - 48, MUTED);
+	y = draw_marked_block(c, &a->regular, text, LEFT, y + 16, width < LEAD_MAX ? width : LEAD_MAX, BODY_SIZE,
+	                      BODY_LINE, MUTED, s->pair_address, TEXT);
 
-	const int baseline = 450;
 	char spaced[8];
 	if(strlen(s->code) == 6) snprintf(spaced, sizeof(spaced), "%.3s %.3s", s->code, s->code + 3);
 	else snprintf(spaced, sizeof(spaced), "%s", s->code);
-	draw_text(c, &a->bold, spaced, LEFT - 4, baseline, 100, TEXT);
+	y += 32;
+	draw_code(c, a, spaced, LEFT, baseline_at(&a->bold, y, CODE_SIZE, CODE_LINE));
+	y += CODE_SIZE * CODE_LINE;
 
+	/* A profile's code is renewed by the server, which does not say when. */
+	text[0] = 0;
 	if(s->retrying)
 		snprintf(text, sizeof(text), "%s", say(s, S_RETRYING));
-	else
+	else if(!claim)
 	{
 		int left = s->seconds_left < 0 ? 0 : s->seconds_left;
-		snprintf(text, sizeof(text), say(s, S_CODE_CHANGES),
-		         left / 60, left % 60);
+		snprintf(text, sizeof(text), say(s, S_CODE_CHANGES), left / 60, left % 60);
 	}
-	draw_text(c, &a->regular, text, LEFT, baseline + 48, fit_size(&a->regular, text, 24, qr_x - LEFT - 48),
-	          s->retrying ? DANGER : MUTED);
+	if(text[0])
+		draw_block(c, &a->regular, text, LEFT, y + 8, width, CAPTION_SIZE, CAPTION_LINE, s->retrying ? DANGER : MUTED);
 
-	draw_qr(c, s->pair_url, qr_x, qr_y, qr_size);
-	draw_footer_rule(c);
-	hint_t hints[] = { { BUTTON_TRIANGLE, say(s, S_HELP) },
-	                   { back_button(s), say(s, S_EXIT) } };
-	draw_hints(c, a, hints, 2);
-}
-
-static void draw_centered(canvas_t *c, const font_t *font, const char *text, float centre, float baseline,
-                          float size, float max_width, color_t color)
-{
-	size = fit_size(font, text, size, max_width);
-	draw_text(c, font, text, centre - text_width(font, text, size) / 2.0f, baseline, size, color);
-}
-
-/* A QR code with a caption saying where it leads, centered on centre. */
-static void draw_labelled_qr(canvas_t *c, const assets_t *a, const char *url, float centre, float top, float size,
-                             const image_t *icon, const char *name, color_t name_color, const char *detail,
-                             float max_width)
-{
-	draw_qr(c, url, centre - size / 2, top, size);
-	const float name_baseline = top + size + 42;
-	if(icon != NULL && icon->rgba != NULL)
-	{
-		const float gap = 10, icon_width = icon->width / icon->density;
-		const int name_width = text_width(&a->regular, name, 24);
-		const float x = centre - (icon_width + gap + name_width) / 2;
-		draw_image(c, icon, x, name_baseline - 22);
-		draw_text(c, &a->regular, name, x + icon_width + gap, name_baseline, 24, name_color);
-	}
-	else draw_centered(c, &a->bold, name, centre, name_baseline, 26, max_width, name_color);
-	draw_centered(c, &a->regular, detail, centre, name_baseline + 30, 20, max_width, MUTED);
+	draw_qr(c, s->pair_url, qr_x, BODY_TOP, QR_SIZE);
+	hint_t hints[] = { { BUTTON_TRIANGLE, say(s, S_HELP), 0 },
+	                   { back_button(s), say(s, S_EXIT), 0 } };
+	draw_footer(c, a, hints, 2);
 }
 
 /* The nickname at the end of the owner's page address (".../player/Fire"). */
@@ -161,71 +366,139 @@ static const char *profile_nick(const char *url)
 	return slash ? slash + 1 : "";
 }
 
-/* An arrow from the end of a line to what the line names: it leaves the text at
-  * the level of lowercase letters and turns a quarter turn down to tip_x, tip_y. */
-static void draw_turn_arrow(canvas_t *c, float from_x, float from_y, float tip_x, float tip_y, color_t color)
-{
-	const float arm = 14, spread = 0.62f;
-	const int steps = 24;
-	float xy[(24 + 4) * 2];
-	int n = 0;
-	const float x = tip_x + 0.5f, y = tip_y + 0.5f;
-	const float reach = x - (from_x + 0.5f), drop = y - (from_y + 0.5f);
+/* The emblem of gowithme.club, the gamepad of the wordmark (emblem.svg), 321.54 × 200. */
+static const char EMBLEM_PATH[] =
+	"M69.01415 0.26272C48.87409 2.82587 34.55387 9.10449 21.93415 20.90465-0.07443 41.48411-5.51841 71.87352 "
+	"5.59249 112.12565 19.90625 163.98086 39.64785 191.92774 66.42193 198.23868 93.61064 204.64761 116.36555 "
+	"193.53348 133.58169 165.43474 148.13346 141.68581 151.17154 138.8782 161.27765 139.84853 169.98587 "
+	"140.68532 171.83285 142.69922 186.94032 167.8245 200.9773 191.17065 217.74436 201.14429 240.29572 "
+	"199.56333 261.82397 198.05452 278.69549 185.49511 292.09061 161.00955 309.12583 129.86735 321.58831 "
+	"91.33726 321.54092 69.95547 321.45261 30.4572 291.85691 0.70966 252.63435 0.69566 226.71105 0.68704 "
+	"209.81476 11.73548 193.40526 39.42606 184.28348 54.82 179.13027 60.782 172.58456 63.51638 155.62258 "
+	"70.60379 142.3093 63.25468 131.48487 40.82717 121.74384 20.64187 114.98274 12.61966 102.36733 6.27319 "
+	"93.6828 1.90507 78.13378-0.89715 69.01415 0.26272"
+	"M65.48714 48.05136C61.06948 50.74481 59.86007 53.8852 59.86007 62.65589L59.86007 69.58608 53.02035 "
+	"69.58608C41.11142 69.58608 36.16714 73.0614 36.16714 81.43254 36.16714 89.79937 40.89388 93.279 52.2611 "
+	"93.279L59.63929 93.279 60.01838 102.52678C60.49008 114.01247 62.8863 116.97193 71.71622 116.97193 "
+	"82.13034 116.97193 84.62995 113.96078 84.62995 101.41214L84.62995 93.49332 94.29343 93.11638C105.63588 "
+	"92.67483 108.09887 91.09172 109.10474 83.59075 110.42724 73.73342 105.19325 69.60438 91.36089 69.59254"
+	"L84.62995 69.58608 84.62995 61.43786C84.62995 51.89392 83.60361 49.48478 78.65502 47.41703 73.63858 "
+	"45.32129 69.64955 45.51298 65.48714 48.05136"
+	"M240.9742 56.5065C229.7879 60.47507 223.15927 69.3513 223.16465 80.35559 223.17219 95.64399 234.11509 "
+	"106.20242 249.95058 106.20242 258.66635 106.20242 263.6074 103.90205 269.65987 97.02679 286.71124 "
+	"77.65459 265.5653 47.78427 240.9742 56.5065";
+#define EMBLEM_VIEW_WIDTH 321.54f
 
-	for(int step = 0; step <= steps; step++, n++)
-	{
-		const float turn = 1.5707963f * step / steps;
-		xy[n * 2] = x - reach + reach * sinf(turn);
-		xy[n * 2 + 1] = y - drop * cosf(turn);
-	}
-	xy[n * 2] = x - arm * sinf(spread); xy[n * 2 + 1] = y - arm * cosf(spread); n++;
-	xy[n * 2] = x;                      xy[n * 2 + 1] = y;                      n++;
-	xy[n * 2] = x + arm * sinf(spread); xy[n * 2 + 1] = y - arm * cosf(spread); n++;
-	stroke_path(c, xy, n, 3, color);
-}
-
-/* Whose profile: the owner's page as a QR code and the nickname under it, on the right, under
-  * the lead line that ends with "profile"; an arrow from that word to the
-  * code. While the page is unknown, the line says "your profile" and there is no code. */
+/* The linked console: whose it is, what it has recorded, and the owner's page as
+  * a QR code. When the plugin is not running, the same screen says so and how it
+  * comes back, with the emblem in place of the code. */
 static void draw_linked(canvas_t *c, const assets_t *a, const screen_state_t *s)
 {
 	const char *nick = profile_nick(s->profile_url);
-	const int qr_size = 196, qr_top = QR_BOTTOM - qr_size;
+	const int running = s->plugin_running;
+	float side = 0;
 
-	draw_title(c, a, say(s, S_LINKED_TITLE));
+	if(!running) side = EMBLEM_WIDTH;
+	else if(nick[0])
+	{
+		side = QR_SIZE;
+		side = fmaxf(side, text_advance(&a->regular, say(s, S_YOUR_PROFILE), BODY_SIZE));
+		const char *address = strstr(s->profile_url, "://");
+		side = fmaxf(side, text_advance(&a->regular, address ? address + 3 : s->profile_url, CAPTION_SIZE));
+	}
+	const float width = side > 0 ? RIGHT - side - COLUMN_GAP - LEFT : RIGHT - LEFT;
 
-	if(!s->plugin_running)
+	float y = draw_title(c, a, nick[0] ? nick : say(s, S_LINKED_TITLE), width);
+
+	if(!running)
 	{
-		draw_lead(c, a, s->hen ? say(s, S_STARTS_HEN)
-		                       : say(s, S_STARTS),
-		          RIGHT - LEFT, DANGER);
-	}
-	else if(!nick[0])
-	{
-		draw_lead(c, a, say(s, S_RUNS_YOUR_PROFILE),
-		          RIGHT - LEFT, MUTED);
-	}
-	else
-	{
-		const char *lead = say(s, S_RUNS_THE_PROFILE);
-		const int baseline = draw_lead(c, a, lead, RIGHT - LEFT, MUTED);
-		const int width = 260, qr_centre = RIGHT - width / 2;
-		/* The arrow comes down to the middle of the code or as close to it as
-		  * the line allows; a two-line lead goes without it. */
-		const int from = LEFT + text_width(&a->regular, lead, LEAD_SIZE) + 16;
-		const int tip = from + 40 > qr_centre ? from + 40 : qr_centre;
-		if(baseline == LEAD_BASELINE && tip <= qr_centre + qr_size / 2 - 20)
-			draw_turn_arrow(c, from, LEAD_BASELINE - 8, tip, qr_top - 12, BRAND);
+		char text[SCREEN_TEXT_MAX];
+		y = draw_status(c, a, say(s, S_NOT_RUNNING), y + 8, width, DANGER);
+		snprintf(text, sizeof(text), "%s %s", say(s, s->hen ? S_STARTS_HEN : S_STARTS), say(s, S_NOT_COUNTED));
+		draw_lead(c, a, text, y, width, MUTED);
+		fill_svg_path(c, EMBLEM_PATH, RIGHT - EMBLEM_WIDTH, BODY_TOP, EMBLEM_WIDTH / EMBLEM_VIEW_WIDTH, RAISED);
+
+		hint_t hints[] = { { BUTTON_TRIANGLE, say(s, S_HELP), 0 },
+		                   { confirm_button(s), say(s, S_DONE), 1 } };
+		draw_footer(c, a, hints, 2);
+		return;
 	}
 
+	/* Without a nickname the title already says the console is linked: the lead
+	  * says what happens next instead. */
+	if(nick[0]) y = draw_status(c, a, say(s, S_RUNS_BACKGROUND), y + 8, width, BRAND);
+	else y = draw_lead(c, a, say(s, S_RUNS_YOUR_PROFILE), y, width, MUTED);
+
+	if(s->stats_known)
+	{
+		/* Three tiles: what this profile recorded on this console. */
+		const struct { int value, word; } stats[] = {
+			{ s->hours, S_HOURS_0 }, { s->games, S_GAMES_0 }, { s->trophies, S_TROPHIES_0 },
+		};
+		const float top = y + 24, number_box = TITLE_SIZE * TITLE_LINE, label_box = CAPTION_SIZE * CAPTION_LINE;
+		const float tile_height = 16 + number_box + label_box + 16;
+		float x = LEFT;
+		for(int i = 0; i < 3; i++)
+		{
+			char number[16];
+			const char *label = say_count(s, stats[i].word, stats[i].value);
+			snprintf(number, sizeof(number), "%d", stats[i].value);
+			const float tile = fmaxf(TILE_MIN, 24 + fmaxf(text_advance(&a->bold, number, TITLE_SIZE),
+			                                              text_advance(&a->regular, label, CAPTION_SIZE)) + 24);
+			fill_round_rect(c, x, top, tile, tile_height, 16, SURFACE);
+			draw_text(c, &a->bold, number, x + 24, baseline_at(&a->bold, top + 16, TITLE_SIZE, TITLE_LINE), TITLE_SIZE, TEXT);
+			draw_text(c, &a->regular, label, x + 24,
+			          baseline_at(&a->regular, top + 16 + number_box, CAPTION_SIZE, CAPTION_LINE), CAPTION_SIZE, MUTED);
+			x += tile + 16;
+		}
+		y = draw_block(c, &a->regular, say(s, S_RECORDED_HERE), LEFT, top + tile_height + 8, width,
+		               CAPTION_SIZE, CAPTION_LINE, MUTED);
+	}
+
+	/* Under the code, the address it opens, for whoever would rather type it. */
 	if(nick[0])
-		draw_labelled_qr(c, a, s->profile_url, RIGHT - 130, qr_top, qr_size, NULL, nick, BRAND,
-		                 say(s, S_PROFILE_CAPTION), 260);
+	{
+		const char *address = strstr(s->profile_url, "://");
+		draw_qr_caption(c, a, s->profile_url, RIGHT - side / 2, BODY_TOP, say(s, S_YOUR_PROFILE), BRAND,
+		                address ? address + 3 : s->profile_url);
+	}
 
-	draw_footer_rule(c);
-	hint_t hints[] = { { BUTTON_TRIANGLE, say(s, S_HELP) },
-	                   { confirm_button(s), say(s, S_DONE) } };
-	draw_hints(c, a, hints, 2);
+	hint_t hints[3];
+	int count = 0;
+	hints[count++] = (hint_t){ BUTTON_TRIANGLE, say(s, S_HELP), 0 };
+	if(s->update_version[0]) hints[count++] = (hint_t){ BUTTON_SQUARE, say(s, S_UPDATE), 0 };
+	hints[count++] = (hint_t){ confirm_button(s), say(s, S_DONE), 1 };
+	draw_footer(c, a, hints, count);
+}
+
+/* A newer version: from which to which, and what changed, in English. */
+static void draw_update(canvas_t *c, const assets_t *a, const screen_state_t *s)
+{
+	float y = draw_title(c, a, say(s, S_UPDATE_TITLE), RIGHT - LEFT) + 8;
+
+	const float baseline = baseline_at(&a->regular, y, BODY_SIZE, BODY_LINE);
+	const float space = text_advance(&a->regular, " ", BODY_SIZE);
+	float x = LEFT + draw_text(c, &a->regular, s->version, LEFT, baseline, BODY_SIZE, MUTED) + space;
+	x += draw_arrow(c, x, baseline, BODY_SIZE, MUTED) + space;
+	draw_text(c, &a->regular, s->update_version, x, baseline, BODY_SIZE, BRAND);
+	y += BODY_SIZE * BODY_LINE + 32;
+
+	/* The notes beside a bar, 16 units apart, as many whole ones as the body holds
+	  * (draw_block measures without a canvas). */
+	const float top = y;
+	for(int i = 0; i < s->update_note_count && i < UPDATE_NOTES_MAX; i++)
+	{
+		const float from = i > 0 ? y + 16 : y;
+		const float note_x = LEFT + 4 + 24;
+		if(draw_block(NULL, &a->regular, s->update_notes[i], note_x, from, NOTES_MAX, BODY_SIZE, BODY_LINE, TEXT) > BODY_BOTTOM)
+			break;
+		y = draw_block(c, &a->regular, s->update_notes[i], note_x, from, NOTES_MAX, BODY_SIZE, BODY_LINE, TEXT);
+	}
+	if(y > top) fill_rect(c, LEFT, top, 4, y - top, RAISED);
+
+	hint_t hints[] = { { back_button(s), say(s, S_LATER), 0 },
+	                   { confirm_button(s), say(s, S_UPDATE), 1 } };
+	draw_footer(c, a, hints, 2);
 }
 
 const char *wide_font_file(int lang, int bold)
@@ -257,113 +530,113 @@ static void draw_help(canvas_t *c, const assets_t *a, const screen_state_t *s)
 		{ "https://discord.gg/Zyn8TFWPEv", &a->discord, "Discord", say(s, S_SUPPORT_CHANNEL) },
 		{ "https://github.com/gowithme-club/ps3-playtime-tracker", &a->github, "GitHub", say(s, S_OPEN_SOURCE) },
 	};
-	const int count = 3, column = (RIGHT - LEFT) / count;
 
-	draw_title(c, a, say(s, S_HELP));
-	draw_lead(c, a, say(s, S_HELP_LEAD),
-	          RIGHT - LEFT, MUTED);
-	for(int i = 0; i < count; i++)
-		draw_labelled_qr(c, a, contacts[i].url, LEFT + column * i + column / 2, QR_BOTTOM - 200, 200,
-		                 contacts[i].icon, contacts[i].name, TEXT, contacts[i].detail, column - 32);
+	float y = draw_title(c, a, say(s, S_HELP), RIGHT - LEFT);
+	/* The lead takes the whole width here: on two lines it pushes the codes onto
+	  * the footer's rule. */
+	y = draw_block(c, &a->regular, say(s, S_HELP_LEAD), LEFT, y + 16, RIGHT - LEFT, BODY_SIZE, BODY_LINE, MUTED) + 32;
 
-	draw_footer_rule(c);
+	/* Three equal columns across the whole width, 48 units apart; everything in
+	  * a column starts at its left edge. */
+	const float column = (RIGHT - LEFT - 2 * COLUMN_GAP) / 3;
+
+	float x = LEFT;
+	for(int i = 0; i < 3; i++)
+	{
+		const int has_icon = contacts[i].icon->rgba != NULL;
+		draw_qr(c, contacts[i].url, x, y, QR_SIZE);
+
+		const float row_top = y + QR_SIZE + 8, row_box = BODY_SIZE * BODY_LINE;
+		float pen = x;
+		if(has_icon)
+		{
+			draw_image_height(c, contacts[i].icon, pen, row_top + (row_box - ICON_SIZE) / 2, ICON_SIZE);
+			pen += ICON_SIZE + 8;
+		}
+		draw_text(c, &a->regular, contacts[i].name, pen, baseline_at(&a->regular, row_top, BODY_SIZE, BODY_LINE),
+		          BODY_SIZE, TEXT);
+		draw_text(c, &a->regular, contacts[i].detail, x,
+		          baseline_at(&a->regular, row_top + row_box, CAPTION_SIZE, CAPTION_LINE), CAPTION_SIZE, MUTED);
+		x += column + COLUMN_GAP;
+	}
+
 	if(help_manages(s))
 	{
-		hint_t hints[] = { { BUTTON_SQUARE, say(s, S_LINK_AGAIN) },
-		                   { BUTTON_TRIANGLE, say(s, S_REMOVE_PLUGIN) },
-		                   { back_button(s), say(s, S_BACK) } };
-		draw_hints(c, a, hints, 3);
+		hint_t hints[] = { { BUTTON_SQUARE, say(s, S_LINK_AGAIN), 0 },
+		                   { BUTTON_TRIANGLE, say(s, S_REMOVE_PLUGIN), 0 },
+		                   { back_button(s), say(s, S_BACK), 1 } };
+		draw_footer(c, a, hints, 3);
 		return;
 	}
-	hint_t hints[] = { { back_button(s), say(s, S_BACK) } };
-	draw_hints(c, a, hints, 1);
+	hint_t hints[] = { { back_button(s), say(s, S_BACK), 1 } };
+	draw_footer(c, a, hints, 1);
 }
 
-static void draw_message(canvas_t *c, const assets_t *a, const char *title, const char *lead)
+static float draw_message(canvas_t *c, const assets_t *a, const char *title, const char *lead)
 {
-	draw_title(c, a, title);
-	if(lead && lead[0]) draw_lead(c, a, lead, RIGHT - LEFT, MUTED);
+	float y = draw_title(c, a, title, RIGHT - LEFT);
+	if(lead && lead[0]) y = draw_lead(c, a, lead, y, RIGHT - LEFT, MUTED);
+	return y;
 }
 
 static void draw_failed(canvas_t *c, const assets_t *a, const screen_state_t *s)
 {
+	float y;
 	switch(s->failure)
 	{
 		case FAILURE_INSTALL:
-			draw_message(c, a, say(s, S_INSTALL_FAILED),
-			             say(s, S_INSTALL_FAILED_TEXT));
+			y = draw_message(c, a, say(s, S_INSTALL_FAILED), say(s, S_INSTALL_FAILED_TEXT));
 			break;
 		case FAILURE_REFUSED:
-			draw_message(c, a, say(s, S_NO_CODE),
-			             say(s, S_NO_CODE_TEXT));
+			y = draw_message(c, a, say(s, S_NO_CODE), say(s, S_NO_CODE_TEXT));
+			break;
+		case FAILURE_UPDATE:
+			y = draw_message(c, a, say(s, S_UPDATE_FAILED), say(s, S_NO_CODE_TEXT));
 			break;
 		default:
-			draw_message(c, a, say(s, S_OFFLINE),
-			             say(s, S_OFFLINE_TEXT));
+			y = draw_message(c, a, say(s, S_OFFLINE), say(s, S_OFFLINE_TEXT));
 			break;
 	}
 	if(s->failure_detail[0])
 	{
 		char text[SCREEN_SHORT_TEXT_MAX];
 		snprintf(text, sizeof(text), say(s, S_SUPPORT_CODE), s->failure_detail);
-		draw_text(c, &a->regular, text, LEFT, 400, fit_size(&a->regular, text, 22, RIGHT - LEFT), MUTED);
+		draw_block(c, &a->regular, text, LEFT, y + 32, RIGHT - LEFT, CAPTION_SIZE, CAPTION_LINE, MUTED);
 	}
-	draw_footer_rule(c);
-	hint_t hints[] = { { BUTTON_TRIANGLE, say(s, S_HELP) },
-	                   { confirm_button(s), say(s, S_TRY_AGAIN) },
-	                   { back_button(s), say(s, S_EXIT) } };
-	draw_hints(c, a, hints, 3);
+	hint_t hints[] = { { BUTTON_TRIANGLE, say(s, S_HELP), 0 },
+	                   { back_button(s), say(s, S_EXIT), 0 },
+	                   { confirm_button(s), say(s, S_TRY_AGAIN), 1 } };
+	draw_footer(c, a, hints, 3);
 }
 
-/* Which intro page this is, shown as dots by the buttons. */
-static void draw_page_dots(canvas_t *c, const screen_state_t *s)
+/* A screen's body is laid out from the top line down; once drawn, the linked screen's is moved to
+  * the middle of the space between the header and the footer's rule, so a short
+  * screen does not hang under the header. Done on the pixels: the rows between
+  * the first and the last that carry anything but background. */
+static void centre_body(canvas_t *c)
 {
-	for(int page = 0; page < WELCOME_PAGES; page++)
-		fill_circle(c, LEFT + 6 + page * 22, FOOTER_BASELINE - 8, 5, page == s->welcome_page ? BRAND : MUTED);
-}
+	const int top = c->top + (int)(112 * c->scale), bottom = c->top + (int)((FOOTER_RULE - 8) * c->scale);
+	int first = -1, last = -1;
 
-/* What someone sees who found the program without knowing the site: what
-  * gowithme.club is, in the words of the home page, then three steps from here. */
-static void draw_welcome(canvas_t *c, const assets_t *a, const screen_state_t *s)
-{
-	if(s->welcome_page == 0)
+	if(top < 0 || bottom > c->height || bottom <= top) return;
+	for(int y = top; y < bottom; y++)
 	{
-		draw_line(c, &a->bold, say(s, S_HEADLINE1), LEFT, 246, 60, TEXT);
-		draw_line(c, &a->bold, say(s, S_HEADLINE2), LEFT, 318, 60, BRAND);
-		draw_line(c, &a->regular, say(s, S_TAGLINE), LEFT, 386, 28, MUTED);
-		draw_line(c, &a->regular, say(s, S_PLATFORMS), LEFT, 470, 24, TEXT);
-		draw_footer_rule(c);
-		draw_page_dots(c, s);
-		hint_t hints[] = { { back_button(s), say(s, S_EXIT) },
-		                   { confirm_button(s), say(s, S_NEXT) } };
-		draw_hints(c, a, hints, 2);
-		return;
+		const uint32_t *row = c->pixels + (size_t)y * c->stride;
+		for(int x = 0; x < c->width; x++)
+			if((row[x] & 0xFFFFFF) != BACKGROUND) { if(first < 0) first = y; last = y; break; }
 	}
+	if(first < 0) return;
 
-	struct { const char *title, *text; } steps[] = {
-		{ say(s, S_LINK_TITLE),
-		  say(s, S_SCAN_STEP_TEXT) },
-		{ say(s, S_SIGN_IN_TITLE),
-		  say(s, S_SIGN_IN_TEXT) },
-		{ say(s, S_PLAY_TITLE),
-		  say(s, S_PLAY_TEXT) },
-	};
-
-	draw_title(c, a, say(s, S_THREE_STEPS));
-	int baseline = 318;
-	for(int i = 0; i < 3; i++, baseline += 96)
+	const int height = last - first + 1, to = top + (bottom - top - height) / 2;
+	if(to == first) return;
+	memmove(c->pixels + (size_t)to * c->stride, c->pixels + (size_t)first * c->stride,
+	        (size_t)height * c->stride * sizeof(uint32_t));
+	for(int y = top; y < bottom; y++)
 	{
-		char digit[2] = { (char)('1' + i), 0 };
-		fill_circle(c, LEFT + 22, baseline - 10, 22, BRAND);
-		draw_text(c, &a->bold, digit, LEFT + 22 - text_width(&a->bold, digit, 26) / 2.0f, baseline, 26, BACKGROUND);
-		draw_line(c, &a->bold, steps[i].title, LEFT + 68, baseline - 4, 26, TEXT);
-		draw_line(c, &a->regular, steps[i].text, LEFT + 68, baseline + 34, 22, MUTED);
+		if(y >= to && y < to + height) continue;
+		uint32_t *row = c->pixels + (size_t)y * c->stride;
+		for(int x = 0; x < c->width; x++) row[x] = BACKGROUND;
 	}
-	draw_footer_rule(c);
-	draw_page_dots(c, s);
-	hint_t hints[] = { { back_button(s), say(s, S_BACK) },
-	                   { confirm_button(s), say(s, S_LINK_PS3) } };
-	draw_hints(c, a, hints, 2);
 }
 
 void draw_screen(canvas_t *c, const assets_t *a, const screen_state_t *s)
@@ -384,30 +657,29 @@ void draw_screen(canvas_t *c, const assets_t *a, const screen_state_t *s)
 			draw_message(c, a, say(s, S_GETTING_CODE), NULL);
 			break;
 		case SCREEN_PAIRING:
+		case SCREEN_CLAIM:
 			draw_pairing(c, a, s);
+			break;
+		case SCREEN_UPDATING:
+			draw_message(c, a, say(s, S_UPDATE_DOWNLOADING), NULL);
 			break;
 		case SCREEN_LINKED:
 			draw_linked(c, a, s);
 			break;
 		case SCREEN_CONFIRM_REMOVE:
 		{
-			draw_message(c, a, say(s, S_REMOVE_TITLE),
-			             say(s, S_REMOVE_TEXT));
-			draw_footer_rule(c);
-			hint_t hints[] = { { back_button(s), say(s, S_CANCEL) },
-			                   { confirm_button(s), say(s, S_REMOVE) } };
-			draw_hints(c, a, hints, 2);
+			draw_message(c, a, say(s, S_REMOVE_TITLE), say(s, S_REMOVE_TEXT));
+			hint_t hints[] = { { back_button(s), say(s, S_CANCEL), 0 },
+			                   { confirm_button(s), say(s, S_REMOVE), 1 } };
+			draw_footer(c, a, hints, 2);
 			break;
 		}
 		case SCREEN_REMOVED:
 		{
 			draw_message(c, a, say(s, S_REMOVED_TITLE),
-			             s->plugin_running
-			                 ? say(s, S_REMOVED_RUNNING)
-			                 : say(s, S_REMOVED_GONE));
-			draw_footer_rule(c);
-			hint_t hints[] = { { confirm_button(s), say(s, S_EXIT) } };
-			draw_hints(c, a, hints, 1);
+			             s->plugin_running ? say(s, S_REMOVED_RUNNING) : say(s, S_REMOVED_GONE));
+			hint_t hints[] = { { confirm_button(s), say(s, S_EXIT), 1 } };
+			draw_footer(c, a, hints, 1);
 			break;
 		}
 		case SCREEN_FAILED:
@@ -416,5 +688,9 @@ void draw_screen(canvas_t *c, const assets_t *a, const screen_state_t *s)
 		case SCREEN_HELP:
 			draw_help(c, a, s);
 			break;
+		case SCREEN_UPDATE:
+			draw_update(c, a, s);
+			break;
 	}
+	if(s->screen == SCREEN_LINKED) centre_body(c);
 }

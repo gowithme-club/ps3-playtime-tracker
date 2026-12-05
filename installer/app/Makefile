@@ -12,7 +12,7 @@ TITLE_ID ?= GOWITHME0
 PPU_SRCS     = main.c canvas.c screens.c files.c loader.c net.c ../third_party/qrcodegen.c
 PPU_TARGET   = installer.elf
 PPU_INCDIRS += -I. -I../third_party -I../../plugin
-PPU_LDLIBS   = -lgcm_cmd -lgcm_sys_stub -lsysutil_stub -lsysmodule_stub \
+PPU_LDLIBS   = -lgcm_cmd -lgcm_sys_stub -lsysutil_stub -lsysutil_userinfo_stub -lsysmodule_stub \
                -lfs_stub -lio_stub -lnet_stub -lnetctl_stub -lm
 # As for the plugin: the SN linker is absent from the installer SDK, so we use GNU.
 PPU_LDFLAGS += -mno-sn-ld

@@ -31,6 +31,7 @@
 #include <sysutil/sysutil_sysparam.h>
 
 #include "console_id.h"
+#include "sha256.h"
 #include "system.h"
 #include "version.h"
 
@@ -47,6 +48,11 @@ SYS_PROCESS_PARAM(1001, 0x40000)
 /* How long a code lives on the server (PAIRING_TTL_MS in src/device-pairing.js);
   * when it runs out, we ask for a new one. */
 #define CODE_LIFETIME 600
+
+/* How often a linked console asks the server about the profile open on it:
+  * while that profile waits to be linked, and once it is. */
+#define CLAIM_POLL_SECONDS  5
+#define LINKED_POLL_SECONDS 30
 
 #define CB_SIZE   0x10000
 #define HOST_SIZE (1024 * 1024)
@@ -193,7 +199,10 @@ static int pad_pressed(void)
 static settings_t settings;
 static pairing_t pairing;
 static char device_name[CELL_SYSUTIL_SYSTEMPARAM_NICKNAME_SIZE];
-static uint64_t code_started, next_poll, next_check;
+static uint64_t code_started, next_poll, next_check, next_refresh;
+static update_t update;
+static int update_offered;        /* the update screen has been shown this launch */
+static screen_id_t update_from;   /* where "Later" goes back to */
 
 static uint64_t now_seconds(void)
 {
@@ -218,6 +227,123 @@ static int home_server(void)
 	return strcmp(settings.host, "gowithme.club") != 0 || settings.port != 80;
 }
 
+/* Where a code is entered: the site, or a home server (host and port in the
+  * config), which opens its own page. */
+static void code_addresses(const char *code)
+{
+	if(home_server())
+	{
+		char address[128];
+		if(settings.port == 80) snprintf(address, sizeof(address), "%s", settings.host);
+		else                    snprintf(address, sizeof(address), "%s:%u", settings.host, settings.port);
+		snprintf(state.pair_url, sizeof(state.pair_url), "http://%s/ps3?code=%s", address, code);
+		snprintf(state.pair_address, sizeof(state.pair_address), "%s/ps3", address);
+	}
+	else
+	{
+		snprintf(state.pair_url, sizeof(state.pair_url), "https://gowithme.club/ps3?code=%s", code);
+		snprintf(state.pair_address, sizeof(state.pair_address), "gowithme.club/ps3");
+	}
+	snprintf(state.code, sizeof(state.code), "%s", code);
+}
+
+/* Whether release a is newer than b: "1.10.0" is, than "1.9.3". */
+static int version_newer(const char *a, const char *b)
+{
+	for(int part = 0; part < 3; part++)
+	{
+		const long x = strtol(a, (char **)&a, 10), y = strtol(b, (char **)&b, 10);
+		if(x != y) return x > y;
+		if(*a == '.') a++;
+		if(*b == '.') b++;
+	}
+	return 0;
+}
+
+/* What the server says about the profile open on a linked console: whose it is
+  * and what it has recorded here, a code when it is nobody's yet, and whether a
+  * newer release is out. Moves between the linked screen and the profile's code. */
+static void refresh_console(void)
+{
+	console_reply_t reply;
+	char account[sizeof(state.claim_name)];
+	const int shown = state.screen == SCREEN_LINKED || state.screen == SCREEN_CLAIM;
+
+	state.sent_minutes = sent_minutes();
+	foreground_account(&settings, account, sizeof(account));
+
+	int status = console_heartbeat(&settings, account, gowithme_console_id,
+	                               gowithme_sys_firmware, gowithme_sys_cfw, &reply);
+	state.retrying = status != 200 && state.screen == SCREEN_CLAIM;
+	next_refresh = now_seconds() + (state.screen == SCREEN_CLAIM ? CLAIM_POLL_SECONDS : LINKED_POLL_SECONDS);
+	if(status != 200) return;
+
+	state.stats_known = reply.recorded;
+	state.hours = (int)(reply.seconds / 3600);
+	state.games = reply.games;
+	state.trophies = reply.trophies;
+
+	if(reply.unclaimed && strlen(reply.code) == 6)
+	{
+		code_addresses(reply.code);
+		snprintf(state.claim_name, sizeof(state.claim_name), "%s", account);
+		if(shown) state.screen = SCREEN_CLAIM;
+		next_refresh = now_seconds() + CLAIM_POLL_SECONDS;
+	}
+	else
+	{
+		if(reply.profile_url[0]) snprintf(state.profile_url, sizeof(state.profile_url), "%s", reply.profile_url);
+		if(state.screen == SCREEN_CLAIM) state.screen = SCREEN_LINKED;
+	}
+
+	/* A newer release: what changed comes in a second request, once. */
+	if(reply.latest[0] && !state.update_version[0] && version_newer(reply.latest, GOWITHME_VERSION) &&
+	   update_check(&settings, GOWITHME_VERSION, &update) == 200 && version_newer(update.version, GOWITHME_VERSION))
+	{
+		snprintf(state.update_version, sizeof(state.update_version), "%s", update.version);
+		for(int i = 0; i < update.note_count && i < UPDATE_NOTES_MAX; i++) state.update_notes[i] = update.notes[i];
+		state.update_note_count = update.note_count < UPDATE_NOTES_MAX ? update.note_count : UPDATE_NOTES_MAX;
+	}
+}
+
+/* Downloads the new version through the server, checks it against the SHA-256
+  * the release names, puts its files over the program's own and starts the new
+  * program: that one installs its plugin. */
+static void run_update(void)
+{
+	unsigned char *data = NULL;
+
+	state.screen = SCREEN_UPDATING;
+	render();
+	present();
+	present();
+
+	int status = update_fetch(&settings, &update, &data);
+	if(status != 200)
+	{
+		if(status < 0) fail(FAILURE_UPDATE, "net %d", -status);
+		else           fail(FAILURE_UPDATE, "HTTP %d", status);
+		return;
+	}
+
+	uint8_t digest[GOWITHME_SHA256_SIZE];
+	char hex[GOWITHME_SHA256_SIZE * 2 + 1];
+	gowithme_sha256(data, update.size, digest);
+	for(int i = 0; i < GOWITHME_SHA256_SIZE; i++) snprintf(hex + i * 2, 3, "%02x", digest[i]);
+	if(strcmp(hex, update.sha256) != 0) { free(data); fail(FAILURE_UPDATE, "sum %d", 0); return; }
+
+	int code = update_apply(data, update.size);
+	free(data);
+	if(code != 0) { fail(FAILURE_UPDATE, "write %x", code); return; }
+
+	if(flip_pending) flip_wait();
+	cellPadEnd();
+	net_close();
+	sys_game_process_exitspawn2(OWN_DIR "/EBOOT.BIN", NULL, NULL, NULL, 0, 1001,
+	                            SYS_PROCESS_PRIMARY_STACK_SIZE_64K);
+	quit = 1;
+}
+
 static void begin_pairing(void)
 {
 	show_now(SCREEN_CONNECTING);
@@ -235,25 +361,11 @@ static void begin_pairing(void)
 
 	code_started = now_seconds();
 	next_poll = code_started + (uint64_t)pairing.interval;
-	snprintf(state.code, sizeof(state.code), "%s", pairing.code);
 	state.seconds_left = CODE_LIFETIME;
 	state.retrying = 0;
 
-	/* The QR code opens the site page with the code filled in; a home server
-	  * (host and port in the config) opens its own. */
-	if(home_server())
-	{
-		char address[128];
-		if(settings.port == 80) snprintf(address, sizeof(address), "%s", settings.host);
-		else                    snprintf(address, sizeof(address), "%s:%u", settings.host, settings.port);
-		snprintf(state.pair_url, sizeof(state.pair_url), "http://%s/ps3?code=%s", address, pairing.code);
-		snprintf(state.pair_address, sizeof(state.pair_address), "%s/ps3", address);
-	}
-	else
-	{
-		snprintf(state.pair_url, sizeof(state.pair_url), "https://gowithme.club/ps3?code=%s", pairing.code);
-		snprintf(state.pair_address, sizeof(state.pair_address), "gowithme.club/ps3");
-	}
+	/* The QR code opens the page with the code filled in. */
+	code_addresses(pairing.code);
 	state.screen = SCREEN_PAIRING;
 }
 
@@ -264,6 +376,15 @@ static void settle_linked(void)
 	plugin_start();
 	check_plugin();
 	state.screen = SCREEN_LINKED;
+	refresh_console();
+
+	/* A newer release is offered once, before anything else. */
+	if(state.update_version[0] && !update_offered)
+	{
+		update_offered = 1;
+		update_from = state.screen;
+		state.screen = SCREEN_UPDATE;
+	}
 }
 
 /* Install, then pairing or its outcome; "Retry" does the same. A console not yet
@@ -318,7 +439,14 @@ static void step(int keys)
 		if(running != state.plugin_running) dirty = 1;
 	}
 
-	int helpful = state.screen == SCREEN_LINKED || state.screen == SCREEN_PAIRING || state.screen == SCREEN_FAILED;
+	if((state.screen == SCREEN_LINKED || state.screen == SCREEN_CLAIM) && now >= next_refresh)
+	{
+		refresh_console();
+		dirty = 1;
+	}
+
+	int helpful = state.screen == SCREEN_LINKED || state.screen == SCREEN_PAIRING ||
+	              state.screen == SCREEN_FAILED || state.screen == SCREEN_CLAIM;
 	if((keys & KEY_TRIANGLE) && helpful)
 	{
 		state.help_from = state.screen;
@@ -374,6 +502,26 @@ static void step(int keys)
 
 		case SCREEN_LINKED:
 			if(keys & KEY_CONFIRM) quit = 1;
+			else if((keys & KEY_SQUARE) && state.update_version[0])
+			{
+				update_from = SCREEN_LINKED;
+				state.screen = SCREEN_UPDATE;
+				dirty = 1;
+			}
+			break;
+
+		case SCREEN_CLAIM:
+			if(keys & KEY_BACK) quit = 1;
+			break;
+
+		case SCREEN_UPDATE:
+			if(keys & KEY_CONFIRM) { run_update(); dirty = 1; }
+			else if(keys & KEY_BACK)
+			{
+				state.update_postponed = 1;
+				state.screen = update_from;
+				dirty = 1;
+			}
 			break;
 
 		case SCREEN_HELP:
@@ -513,6 +661,7 @@ int main(void)
 	cellSysmoduleLoadModule(CELL_SYSMODULE_IO);
 
 	state.version = GOWITHME_VERSION;
+	state.sent_minutes = -1;
 	read_console();
 
 	if(!video_init() || !fonts_load()) return 0;

@@ -66,19 +66,37 @@ void fill_circle(canvas_t *c, float cx, float cy, float radius, color_t color);
 void stroke_path(canvas_t *c, const float *xy, int count, float width, color_t color);
 void draw_image(canvas_t *c, const image_t *image, float x, float y);
 
-/* Width in grid units; draw_text returns the same. */
+/* Text sizes are em sizes, as font-size is in CSS: the screens follow a CSS
+  * mock-up, so 26 here is 26px there. */
+
+/* Width in grid units; draw_text returns the same. text_advance is the same width
+  * unrounded, for setting runs one after another. */
 int text_width(const font_t *font, const char *utf8, float size);
+float text_advance(const font_t *font, const char *utf8, float size);
 int draw_text(canvas_t *c, const font_t *font, const char *utf8, float x, float baseline, float size, color_t color);
 /* A paragraph wrapped to max_width at spaces and at U+200B, the zero-width space
   * Japanese and Chinese carry between phrases; returns the baseline of the last line. */
-int draw_paragraph(canvas_t *c, const font_t *font, const char *utf8, float x, float baseline,
-                   float max_width, float size, float line_height, color_t color);
+float draw_paragraph(canvas_t *c, const font_t *font, const char *utf8, float x, float baseline,
+                     float max_width, float size, float line_height, color_t color);
+/* The same, with mark_length bytes from mark (a pointer into utf8) in mark_color. */
+float draw_paragraph_marked(canvas_t *c, const font_t *font, const char *utf8, float x, float baseline,
+                            float max_width, float size, float line_height, color_t color,
+                            const char *mark, int mark_length, color_t mark_color);
+/* Where the baseline falls in a line box line_box tall: the font's ascent and
+  * descent centred in it, as CSS lays out a line. */
+float line_baseline(const font_t *font, float size, float line_box);
+/* How high above the baseline the middle of a character's ink is. */
+float ink_middle(const font_t *font, uint32_t codepoint, float size);
 
-/* A button icon as tall as a capital letter at font size size, its bottom on the
-  * baseline; returns the width. */
-int button_width(float size);
-int draw_button(canvas_t *c, int button, float x, float baseline, float size, color_t color);
+/* A button icon in a size × size square from x, top: the outline marks of the
+  * PlayStation pad. */
+void draw_button(canvas_t *c, int button, float x, float top, float size, color_t color);
 
+/* A QR code on a white plate size × size, rounded, with a fixed white margin. */
 int draw_qr(canvas_t *c, const char *text, float x, float y, float size);
+
+/* An SVG path (absolute M, L, C and Z only) filled by the even-odd rule, its
+  * origin at x, y and scale grid units to a path unit. */
+void fill_svg_path(canvas_t *c, const char *path, float x, float y, float scale, color_t color);
 
 #endif /* GOWITHME_CANVAS_H */

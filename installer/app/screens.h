@@ -27,7 +27,10 @@ typedef enum
 	SCREEN_CONFIRM_REMOVE,
 	SCREEN_REMOVED,
 	SCREEN_FAILED,
-	SCREEN_HELP             /* where to write, as QR codes */
+	SCREEN_HELP,            /* where to write, as QR codes */
+	SCREEN_UPDATE,          /* a newer version waits: what changed */
+	SCREEN_UPDATING,        /* it is being downloaded and put in place */
+	SCREEN_CLAIM            /* the profile open on the console is nobody's yet: its code and QR */
 } screen_id_t;
 
 /* Why SCREEN_FAILED is shown: the screen says what to do about it. */
@@ -36,10 +39,12 @@ typedef enum
 	FAILURE_NONE,
 	FAILURE_INSTALL,        /* the plugin did not get written */
 	FAILURE_OFFLINE,        /* the server cannot be reached */
-	FAILURE_REFUSED         /* the server answered, but not with a code */
+	FAILURE_REFUSED,        /* the server answered, but not with a code */
+	FAILURE_UPDATE          /* the new version did not arrive whole or did not get written */
 } failure_t;
 
 #define WELCOME_PAGES 2
+#define UPDATE_NOTES_MAX 4
 
 typedef struct
 {
@@ -64,6 +69,20 @@ typedef struct
 	char failure_detail[48];     /* error code or HTTP status, for support */
 
 	screen_id_t help_from;       /* where help was opened from and where to go back from it */
+
+	char claim_name[64];         /* the console user whose profile SCREEN_CLAIM links */
+
+	/* What the linked screen shows about the profile open on the console, as the
+	  * server's reply to the installer's heartbeat gives it. */
+	int stats_known;             /* hours, games and trophies below are the server's */
+	int hours, games, trophies;  /* recorded from this console */
+	int sent_minutes;            /* since the plugin's last delivery; negative while unknown */
+
+	/* A newer release, as the update screen and the header show it. */
+	char update_version[16];     /* empty while none waits */
+	int update_postponed;        /* the person chose "Later": the header offers it */
+	const char *update_notes[UPDATE_NOTES_MAX];  /* what changed, from CHANGELOG.md, in English */
+	int update_note_count;
 } screen_state_t;
 
 typedef struct

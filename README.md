@@ -73,7 +73,7 @@ code.
    [latest release](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    and install it with **Package Manager** in the Game column, from the root of
    a USB stick or from `/dev_hdd0/packages`.
-2. Open **gowithme.club** in the Game column. It installs the plugin, starts it
+2. Open **gowithme.club** in the Network column. It installs the plugin, starts it
    without a reboot and shows a six-digit code with a QR code.
 3. Scan the QR code with your phone, or enter the code at
    [gowithme.club/ps3](https://gowithme.club/ps3). Sign in with Google,
@@ -112,7 +112,7 @@ boot; other lines in that file stay as they are. On HEN the plugin starts once
 HEN is enabled.
 
 **Was it set up? Is it running?**
-Open **gowithme.club** in the Game column again: it says whether the plugin
+Open **gowithme.club** in the Network column again: it says whether the plugin
 runs and whether the console is linked.
 
 **Does it work offline?**
