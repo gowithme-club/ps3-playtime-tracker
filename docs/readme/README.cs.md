@@ -147,9 +147,6 @@ make sprx            # plugin
 make pkg             # instalátor s pluginem uvnitř
 ```
 
-Počítač pro sestavení, podepisování a měření na konzoli:
-[docs/DEVELOPMENT.md](../DEVELOPMENT.md) (anglicky).
-
 ## Další platformy
 
 - **Upravené konzole:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

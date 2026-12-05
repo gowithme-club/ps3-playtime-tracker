@@ -120,8 +120,6 @@ make sprx            # ปลั๊กอิน
 make pkg             # ตัวติดตั้งที่มีปลั๊กอินอยู่ข้างใน
 ```
 
-เครื่องที่ใช้บิลด์ การเซ็นไฟล์ และค่าที่วัดจากคอนโซล: [docs/DEVELOPMENT.md](../DEVELOPMENT.md) (ภาษาอังกฤษ)
-
 ## แพลตฟอร์มอื่น
 
 - **คอนโซลที่เจลเบรกหรือลง CFW แล้ว:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

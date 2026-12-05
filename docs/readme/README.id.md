@@ -153,9 +153,6 @@ make sprx            # plugin
 make pkg             # installer dengan plugin di dalamnya
 ```
 
-Mesin build, penandatanganan, dan pengukuran di konsol:
-[docs/DEVELOPMENT.md](../DEVELOPMENT.md) (dalam bahasa Inggris).
-
 ## Platform lain
 
 - **Konsol yang dimodifikasi:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

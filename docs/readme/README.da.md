@@ -150,8 +150,6 @@ make sprx            # pluginet
 make pkg             # installationsprogrammet med pluginet indbygget
 ```
 
-Byggemaskine, signering og målinger på konsollen: [docs/DEVELOPMENT.md](../DEVELOPMENT.md) (på engelsk).
-
 ## Andre platforme
 
 - **Moddede konsoller:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

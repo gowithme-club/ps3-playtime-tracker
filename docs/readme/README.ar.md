@@ -144,8 +144,6 @@ make sprx            # الإضافة
 make pkg             # برنامج التثبيت والإضافة بداخله
 ```
 
-بيئة البناء والتوقيع والقياسات على الجهاز: [docs/DEVELOPMENT.md](../DEVELOPMENT.md) (بالإنجليزية).
-
 ## منصات أخرى
 
 - **أجهزة معدّلة:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

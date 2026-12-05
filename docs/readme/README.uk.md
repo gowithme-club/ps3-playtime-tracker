@@ -153,8 +153,6 @@ make sprx            # плагін
 make pkg             # інсталятор із плагіном усередині
 ```
 
-Хост для збірки, підписування та вимірювання на консолі: [docs/DEVELOPMENT.md](../DEVELOPMENT.md) (англійською).
-
 ## Інші платформи
 
 - **Модифіковані консолі:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

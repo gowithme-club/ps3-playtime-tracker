@@ -106,8 +106,7 @@ Now, on every poll cycle, the open session is written to
 `/dev_hdd0/tmp/gwm/open.jsonl` as a ready queue line; on the next load the
 snapshot found there goes to the queue with its end at the last cycle. The loss
 is at most ten seconds. The snapshot is written with corrected time, to survive
-a clock reset on power loss as well. Details are in `docs/DEVELOPMENT.md`,
-"Shutdown in the middle of a game".
+a clock reset on power loss as well.
 
 The shifting of timestamps moved to `isotime.h` (`gwm_times_shift`): both queue
 sending and snapshot recovery now use it, and the host test of offline time

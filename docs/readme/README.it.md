@@ -154,9 +154,6 @@ make sprx            # il plugin
 make pkg             # l’installer con il plugin al suo interno
 ```
 
-Macchina di build, firma e misurazioni sulla console:
-[docs/DEVELOPMENT.md](../DEVELOPMENT.md) (in inglese).
-
 ## Altre piattaforme
 
 - **Console modificate:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

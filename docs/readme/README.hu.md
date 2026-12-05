@@ -153,8 +153,6 @@ make sprx            # a plugin
 make pkg             # a telepítő, benne a pluginnal
 ```
 
-Fordítási környezet, aláírás és mérések a konzolon: [docs/DEVELOPMENT.md](../DEVELOPMENT.md) (angolul).
-
 ## Más platformok
 
 - **Moddolt konzolok:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

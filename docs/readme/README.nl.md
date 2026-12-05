@@ -153,8 +153,6 @@ make sprx            # de plug-in
 make pkg             # het installatieprogramma met de plug-in erin
 ```
 
-Buildhost, ondertekening en metingen op de console: [docs/DEVELOPMENT.md](../DEVELOPMENT.md) (in het Engels).
-
 ## Andere platforms
 
 - **Gemodde consoles:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)

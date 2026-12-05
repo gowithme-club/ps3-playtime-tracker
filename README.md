@@ -149,8 +149,6 @@ make sprx            # the plugin
 make pkg             # the installer with the plugin inside
 ```
 
-Build host, signing and console measurements: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
-
 ## Other platforms
 
 - **Jailbroken consoles:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)
