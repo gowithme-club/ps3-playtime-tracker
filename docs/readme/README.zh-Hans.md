@@ -66,7 +66,7 @@
 ## 安装
 
 1. 从[最新版本](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)下载`gowithme.club_v<version>.pkg`，放在U盘根目录或`/dev_hdd0/packages`中，然后用“游戏”栏中的**Package Manager**安装。
-2. 在“游戏”栏中打开**gowithme.club**。它会安装插件，无需重启即可启动插件，并显示六位验证码和二维码。
+2. 在“网络”栏中打开**gowithme.club**。它会安装插件，无需重启即可启动插件，并显示六位验证码和二维码。
 3. 用手机扫描二维码，或在[gowithme.club/ps3](https://gowithme.club/ps3)输入验证码。使用Google、Telegram或Discord登录；首次登录时会自动创建新账号。
 
 <p align="center">
@@ -94,7 +94,7 @@
 会。关联时，插件会被添加到`/dev_hdd0/autoexec.bat`，webMAN会在开机时运行该文件；文件中的其他行保持不变。使用HEN时，插件会在HEN启用后启动。
 
 **安装成功了吗？正在运行吗？**
-在“游戏”栏中再次打开**gowithme.club**：它会显示插件是否在运行，以及主机是否已关联。
+在“网络”栏中再次打开**gowithme.club**：它会显示插件是否在运行，以及主机是否已关联。
 
 **离线时能用吗？**
 能。记录会保存在硬盘上等待发送，主机联网后再发出。

@@ -73,7 +73,7 @@ asennuspaketti asentaa kaiken ja yhdistää konsolin QR-koodilla.
    [uusimmasta julkaisusta](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    ja asenna se Peli-sarakkeen kohdasta **Package Manager** USB-muistitikun
    juuresta tai kansiosta `/dev_hdd0/packages`.
-2. Avaa Peli-sarakkeesta **gowithme.club**. Se asentaa lisäosan, käynnistää
+2. Avaa Verkko-sarakkeesta **gowithme.club**. Se asentaa lisäosan, käynnistää
    sen ilman uudelleenkäynnistystä ja näyttää kuusinumeroisen koodin ja
    QR-koodin.
 3. Skannaa QR-koodi puhelimellasi tai syötä koodi osoitteessa
@@ -115,7 +115,7 @@ jonka webMAN suorittaa käynnistyksen yhteydessä; tiedoston muut rivit säilyv�
 ennallaan. HEN-konsolilla lisäosa käynnistyy, kun HEN on otettu käyttöön.
 
 **Onko se asennettu? Onko se käynnissä?**
-Avaa **gowithme.club** uudelleen Peli-sarakkeesta: se kertoo, onko lisäosa
+Avaa **gowithme.club** uudelleen Verkko-sarakkeesta: se kertoo, onko lisäosa
 käynnissä ja onko konsoli yhdistetty.
 
 **Toimiiko se ilman verkkoyhteyttä?**

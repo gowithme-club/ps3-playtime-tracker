@@ -73,7 +73,7 @@ ilişkilendirir.
    sayfasından `gowithme.club_v<version>.pkg` dosyasını indirin ve Oyun (Game)
    sütunundaki **Package Manager** ile USB belleğin kök dizininden ya da
    `/dev_hdd0/packages` klasöründen kurun.
-2. Oyun sütununda **gowithme.club** öğesini açın. Eklentiyi kurar, yeniden
+2. Ağ sütununda **gowithme.club** öğesini açın. Eklentiyi kurar, yeniden
    başlatmadan çalıştırır ve QR koduyla birlikte altı haneli bir kod gösterir.
 3. QR kodunu telefonunuzla tarayın ya da kodu
    [gowithme.club/ps3](https://gowithme.club/ps3) adresinde girin. Google,
@@ -113,7 +113,7 @@ webMAN bu dosyayı açılışta çalıştırır. Dosyadaki diğer satırlar oldu
 kalır. HEN'de eklenti, HEN etkinleştirildiğinde başlar.
 
 **Kuruldu mu? Çalışıyor mu?**
-Oyun (Game) sütununda **gowithme.club** öğesini yeniden açın: eklentinin
+Ağ (Network) sütununda **gowithme.club** öğesini yeniden açın: eklentinin
 çalışıp çalışmadığını ve konsolun ilişkilendirilip ilişkilendirilmediğini
 gösterir.
 

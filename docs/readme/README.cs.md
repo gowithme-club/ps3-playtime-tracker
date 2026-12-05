@@ -74,7 +74,7 @@ konzoli přes QR kód.
    z [nejnovějšího vydání](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    a nainstaluj ho přes **Package Manager** ve sloupci Hra (Game), z kořenové
    složky USB flash disku nebo z `/dev_hdd0/packages`.
-2. Ve sloupci Hra (Game) otevři **gowithme.club**. Nainstaluje plugin, spustí
+2. Ve sloupci Síť (Network) otevři **gowithme.club**. Nainstaluje plugin, spustí
    ho bez restartu a ukáže šestimístný kód s QR kódem.
 3. Naskenuj QR kód telefonem, nebo zadej kód na
    [gowithme.club/ps3](https://gowithme.club/ps3). Přihlas se přes Google,
@@ -111,7 +111,7 @@ spouští při startu konzole; ostatní řádky souboru zůstanou beze změny. N
 se plugin spustí, jakmile HEN zapneš.
 
 **Je nainstalovaný? Běží?**
-Znovu otevři **gowithme.club** ve sloupci Hra (Game): ukáže, jestli plugin běží
+Znovu otevři **gowithme.club** ve sloupci Síť (Network): ukáže, jestli plugin běží
 a jestli je konzole propojená.
 
 **Funguje offline?**

@@ -73,7 +73,7 @@ pacote de instalação configura tudo e vincula a consola através de um código
    [versão mais recente](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    e instala-o com o **Package Manager** na coluna Jogo (Game), a partir da raiz
    de uma pen USB ou de `/dev_hdd0/packages`.
-2. Abre **gowithme.club** na coluna Jogo (Game). A aplicação instala o plugin,
+2. Abre **gowithme.club** na coluna Rede (Network). A aplicação instala o plugin,
    inicia-o sem reiniciar e mostra um código de seis dígitos com um código QR.
 3. Lê o código QR com o telemóvel, ou introduz o código em
    [gowithme.club/ps3](https://gowithme.club/ps3). Inicia sessão com Google,
@@ -112,7 +112,7 @@ executa no arranque; as outras linhas desse ficheiro ficam como estão. Com o
 HEN, o plugin arranca assim que o HEN é ativado.
 
 **Ficou instalado? Está a funcionar?**
-Volta a abrir **gowithme.club** na coluna Jogo: indica se o plugin está em
+Volta a abrir **gowithme.club** na coluna Rede: indica se o plugin está em
 execução e se a consola está vinculada.
 
 **Funciona sem internet?**

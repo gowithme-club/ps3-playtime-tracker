@@ -73,7 +73,7 @@ profiloddal. Nem kell hozzá PSN-fiók. Egyetlen telepítőcsomag beállít mind
    [legújabb kiadásból](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest),
    és telepítsd a Játék (Game) oszlopban lévő **Package Manager** segítségével
    egy pendrive gyökérkönyvtárából vagy a `/dev_hdd0/packages` mappából.
-2. Nyisd meg a **gowithme.club** elemet a Játék (Game) oszlopban. Telepíti a
+2. Nyisd meg a **gowithme.club** elemet a Hálózat (Network) oszlopban. Telepíti a
    plugint, újraindítás nélkül elindítja, és kiír egy hatjegyű kódot QR-kóddal.
 3. Olvasd be a QR-kódot a telefonoddal, vagy írd be a kódot a
    [gowithme.club/ps3](https://gowithme.club/ps3) oldalon. Jelentkezz be
@@ -114,7 +114,7 @@ webMAN rendszerindításkor futtat; a fájl többi sora változatlan marad. HEN
 esetén a plugin a HEN bekapcsolása után indul el.
 
 **Be van állítva? Fut?**
-Nyisd meg újra a **gowithme.club** elemet a Játék (Game) oszlopban: kiírja,
+Nyisd meg újra a **gowithme.club** elemet a Hálózat (Network) oszlopban: kiírja,
 hogy fut-e a plugin, és csatolva van-e a konzol.
 
 **Működik offline?**
