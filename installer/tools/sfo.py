@@ -20,12 +20,13 @@ VERSION = 0x101
 FMT_TEXT = 0x0204   # UTF-8 string with a terminating zero
 FMT_INT = 0x0404    # 32-bit integer
 
-# Fields of a program installed on disk and launched from the "Game" column.
+# Fields of a program installed on disk. CATEGORY "CB" is a network application: the XMB
+# lists it in the Network column instead of among the games.
 # The set and lengths are as in the hddgame sample; each field is (type, maximum, value).
 DEFAULTS = {
     "APP_VER":        (FMT_TEXT, 8, "01.00"),
     "BOOTABLE":       (FMT_INT, 4, 1),
-    "CATEGORY":       (FMT_TEXT, 4, "HG"),
+    "CATEGORY":       (FMT_TEXT, 4, "CB"),
     "LICENSE":        (FMT_TEXT, 512, "gowithme.club. Not affiliated with Sony Interactive Entertainment."),
     "PARENTAL_LEVEL": (FMT_INT, 4, 1),
     "PS3_SYSTEM_VER": (FMT_TEXT, 8, "01.9000"),
