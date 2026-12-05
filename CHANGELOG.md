@@ -6,6 +6,10 @@
 in-game XMB could leave the installer's screen black, or flickering, until
 something on it changed. Every frame now carries the whole picture.
 
+**gowithme.club sits in the Network column.** The installer is listed with
+the network applications instead of among the games. Installing the new package
+over the old one moves it.
+
 ## 1.2.0
 
 **Every language the PS3 offers.** The notifications and the installer's
