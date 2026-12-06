@@ -74,6 +74,7 @@ browser: `http://<console-ip>/dev_hdd0/tmp/gowithme.club/status.txt`.
 | Line | What it says |
 |---|---|
 | `updated` | the time of the last write: if it is fresh, the plugin is alive |
+| `console` | the console's name from its settings, as the site shows it; `-` if it could not be read |
 | `language` | the console's system language as the setting gives it and the language of the notifications: `7 ru` |
 | `account` | whose profile the plugin considers current; a dash means the console is on the user selection screen |
 | `token` | `set` — the console is linked |

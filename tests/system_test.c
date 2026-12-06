@@ -26,6 +26,19 @@ int main(void)
 {
 	char buf[24];
 
+	printf("console name:\n");
+	{
+		char name[8];
+
+		gowithme_name_text(name, sizeof(name), "PS3-123");  check("fits whole", name, "PS3-123");
+		gowithme_name_text(name, sizeof(name), "PS3-12345"); check("cut to size", name, "PS3-123");
+		/* Seven bytes would end inside the fourth two-byte letter. */
+		gowithme_name_text(name, sizeof(name), "Гостиная"); check("cut at a whole character", name, "Гос");
+		gowithme_name_text(name, sizeof(name), "Гост");      check("a whole character at the edge stays", name, "Гос");
+		gowithme_name_text(name, sizeof(name), "   ");       check("only spaces: empty", name, "");
+		gowithme_name_text(name, sizeof(name), "");          check("empty", name, "");
+	}
+
 	printf("firmware:\n");
 	gowithme_firmware_text(buf, sizeof(buf), 0x04092000); check("4.92", buf, "4.92");
 	gowithme_firmware_text(buf, sizeof(buf), 0x04090000); check("4.90", buf, "4.90");

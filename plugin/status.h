@@ -32,6 +32,7 @@
 #include "session.h"
 #include "account.h"
 #include "lang.h"
+#include "system.h"
 #include "trophy_cache.h"
 
 #define GOWITHME_STATUS_FILE GOWITHME_QUEUE_DIR "/status.txt"
@@ -170,6 +171,10 @@ static void gowithme_status_write(const gowithme_config_t *cfg, const gowithme_s
 	p = gowithme_status_code(p, end, gowithme_lang_code);
 	p = gowithme_lit(p, end, " ");
 	p = gowithme_lit(p, end, gowithme_lang_tags[gowithme_lang]);
+
+	/* The console's name as the heartbeat carries it. */
+	p = gowithme_status_key(p, end, "\nconsole");
+	p = gowithme_status_value(p, end, gowithme_sys_name[0] ? gowithme_sys_name : "-");
 
 	p = gowithme_status_key(p, end, "\naccount");
 	p = gowithme_status_value(p, end, account[0] ? account : "-");
