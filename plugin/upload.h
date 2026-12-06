@@ -121,7 +121,7 @@ static int gowithme_send_heartbeat(const gowithme_config_t *cfg, const gowithme_
 	gowithme_iso_from_tick(started_at, gowithme_tick_correct(s->start_tick));
 
 	len = gowithme_build_heartbeat(gowithme_hb_body, sizeof(gowithme_hb_body), sent_at,
-	                          s->active, s->account, s->title_id, s->title,
+	                          gowithme_sys_name, s->active, s->account, s->title_id, s->title,
 	                          started_at, gowithme_sys_firmware, gowithme_sys_cfw,
 	                          gowithme_console_id);
 

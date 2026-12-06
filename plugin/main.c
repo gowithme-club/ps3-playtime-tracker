@@ -148,6 +148,41 @@ static void gowithme_lang_read(void)
 	gowithme_lang = gowithme_lang_of_xregistry((int)code);
 }
 
+#include "system.h"
+
+/* Index of GetSystemNickname in the same table: two slots after GetSystemLanguage,
+ * past SetSystemNickname. It takes the buffer and its size, and writes the length. */
+#define GOWITHME_XSETTINGS_GET_NICKNAME 12
+
+/* The size cellSysutil gives the name (CELL_SYSUTIL_SYSTEMPARAM_NICKNAME_SIZE). */
+#define GOWITHME_NICKNAME_SIZE 128
+
+/* Reads the console's name, once at load: a rename shows after the next start.
+ * If something is not found, the heartbeat goes without the name. */
+static void gowithme_name_read(void)
+{
+	/* Static, as in system.h: no memset from a stack initializer. The margin is for
+	 * a terminator of our own, whatever the call leaves at the end. */
+	static char raw[GOWITHME_NICKNAME_SIZE + 4];
+
+	void **(*xsettings)(void) = getNIDfunc("xsetting", 0x0AF1F161);
+	if(!xsettings) return;
+
+	void **iface = xsettings();
+	if(!iface) return;
+
+	int32_t (*GetSystemNickname)(char *, int32_t *) =
+		(int32_t (*)(char *, int32_t *))iface[GOWITHME_XSETTINGS_GET_NICKNAME];
+	if(!GetSystemNickname) return;
+
+	int32_t len = GOWITHME_NICKNAME_SIZE;
+	raw[0] = 0;
+	if(GetSystemNickname(raw, &len) != 0) return;
+
+	raw[GOWITHME_NICKNAME_SIZE] = 0;
+	gowithme_name_text(gowithme_sys_name, sizeof(gowithme_sys_name), raw);
+}
+
 #include "game.h"
 #include "account.h"
 #include "session.h"
@@ -249,6 +284,9 @@ static void gowithme_thread(uint64_t arg)
 
 	/* Firmware and payload, for the parentheses next to the console on the site (system.h). */
 	gowithme_system_read();
+
+	/* The console's name, next to them (system.h). */
+	gowithme_name_read();
 
 	/* Anonymous console identifier, for the heartbeat (console_id.h). */
 	gowithme_console_id_read();

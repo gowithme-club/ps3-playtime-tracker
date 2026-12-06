@@ -26,8 +26,8 @@
 /* The heartbeat body. A body cut at the buffer size is no longer JSON, and the server
  * will reject it, so the size is taken for the worst case: the profile name and
  * the game title entirely of control characters, six JSON bytes per byte of
- * value (tests/record_test.c). */
-#define GOWITHME_HEARTBEAT_MAX 1280
+ * value, and the console's name likewise (tests/record_test.c). */
+#define GOWITHME_HEARTBEAT_MAX 1792
 
 /* A closed-session object. Required fields per the document: account, title,
  * platform, startedAt, endedAt; titleId is desirable. */
@@ -135,9 +135,12 @@ static int gowithme_batch_build(const char *lines, size_t lines_len,
  * by the document: it is the sign of "console is on, but no game". system is what
  * is installed on the console (system.h); empty fields are not sent, an empty object neither.
  * consoleId is the anonymous console identifier (console_id.h); an empty one is
- * not sent either. */
+ * not sent either. deviceName is the console's name from its settings (system.h):
+ * the site shows it next to the console, as for PS5 and Switch; an empty one is
+ * not sent. */
 static size_t gowithme_build_heartbeat(char *out, size_t out_size,
                                   const char *sent_at,
+                                  const char *device_name,
                                   int playing,
                                   const char *account,
                                   const char *title_id, const char *title,
@@ -150,6 +153,13 @@ static size_t gowithme_build_heartbeat(char *out, size_t out_size,
 
 	p = gowithme_lit(p, end, "{");
 	p = gowithme_json_kv(p, end, "sentAt", sent_at);
+
+	if(device_name[0])
+	{
+		p = gowithme_lit(p, end, ",");
+		p = gowithme_json_kv(p, end, "deviceName", device_name);
+	}
+
 	p = gowithme_lit(p, end, ",\"current\":[");
 
 	if(playing)

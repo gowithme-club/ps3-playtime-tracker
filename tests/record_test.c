@@ -76,7 +76,7 @@ int main(void)
 
 	printf("heartbeat:\n");
 
-	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 1, "SamplePlayer",
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", "", 1, "SamplePlayer",
 	                    "BLES01138", "Demon's Souls", "2026-07-05T17:58:11Z", "4.92", "PS3HEN 3.5", "");
 	check("in a game", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[{\"account\":\"SamplePlayer\","
@@ -84,28 +84,35 @@ int main(void)
 	      "\"startedAt\":\"2026-07-05T17:58:11Z\"}],"
 	      "\"system\":{\"firmware\":\"4.92\",\"cfw\":\"PS3HEN 3.5\"}}");
 
-	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "", "4.92", "", "");
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", "", 0, "", "", "", "", "4.92", "", "");
 	check("nobody is playing, payload not read", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[],\"system\":{\"firmware\":\"4.92\"}}");
 
-	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "", "", "", "");
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", "", 0, "", "", "", "", "", "", "");
 	check("nothing read: no system", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[]}");
 
-	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "",
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", "", 0, "", "", "", "",
 	                    "4.92", "PS3HEN 3.5.0", "af4d54b7f8800d998d404dd27bd1a21d");
 	check("console identifier at the body level", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[],"
 	      "\"system\":{\"firmware\":\"4.92\",\"cfw\":\"PS3HEN 3.5.0\"},"
 	      "\"consoleId\":\"af4d54b7f8800d998d404dd27bd1a21d\"}");
 
-	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", 0, "", "", "", "",
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", "", 0, "", "", "", "",
 	                    "", "", "af4d54b7f8800d998d404dd27bd1a21d");
 	check("identifier without system", buf,
 	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"current\":[],"
 	      "\"consoleId\":\"af4d54b7f8800d998d404dd27bd1a21d\"}");
 
-	/* The worst case by length: the profile name and the game title at the full field length
+	gowithme_build_heartbeat(buf, sizeof(buf), "2026-07-05T18:30:05Z", "PS3-123", 0, "", "", "", "",
+	                    "4.92", "PS3HEN 3.5.0", "af4d54b7f8800d998d404dd27bd1a21d");
+	check("console name after sentAt", buf,
+	      "{\"sentAt\":\"2026-07-05T18:30:05Z\",\"deviceName\":\"PS3-123\",\"current\":[],"
+	      "\"system\":{\"firmware\":\"4.92\",\"cfw\":\"PS3HEN 3.5.0\"},"
+	      "\"consoleId\":\"af4d54b7f8800d998d404dd27bd1a21d\"}");
+
+	/* The worst case by length: the profile name, the game title and the console's name at the full field length
 	 * and made entirely of control characters, each of which takes six bytes in JSON.
 	 * The body must still close: the server rejects a truncated one. */
 	{
@@ -116,7 +123,7 @@ int main(void)
 		memset(name, 0x01, sizeof(name) - 1);
 		name[sizeof(name) - 1] = 0;
 
-		size_t n = gowithme_build_heartbeat(hb, sizeof(hb), "2026-07-05T18:30:05Z", 1, name,
+		size_t n = gowithme_build_heartbeat(hb, sizeof(hb), "2026-07-05T18:30:05Z", name, 1, name,
 		                               "BLES01138", name, "2026-07-05T17:58:11Z",
 		                               "4.92000", "PS3HEN 15.15.15 +++++++",
 		                               "af4d54b7f8800d998d404dd27bd1a21d");

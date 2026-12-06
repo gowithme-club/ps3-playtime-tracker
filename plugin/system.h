@@ -17,6 +17,10 @@
  * What we could not read we do not send: the server simply does not show an empty field.
  * CFW build names (Evilnat, Rebug) are not visible from here, and we do not guess them.
  *
+ * The console's name ("PS3-123", Settings > System Settings > System Name) goes
+ * next to them, as deviceName at the heartbeat's body level. It comes from vsh,
+ * not from a syscall, so main.c reads it, where getNIDfunc lives.
+ *
  * Formatting is separate from syscalls and is covered by a host test
  * (tests/system_test.c).
  */
@@ -26,6 +30,8 @@
 
 #include <stdint.h>
 #include <stddef.h>
+
+#include "str.h"
 
 static char gowithme_hex_digit(unsigned v)
 {
@@ -100,10 +106,32 @@ static void gowithme_payload_text(char *out, size_t out_size, int hen, int mamba
 	                                                  : (uint32_t)((version >> 4) & 0xF));
 }
 
+/* The server keeps 64 characters of the name; we keep as many bytes, cut at a whole
+ * character. */
+#define GOWITHME_SYS_NAME_MAX 64
+
+/* The name as the setting gave it, into the field: cut to size at a whole
+ * character, and nothing at all if it is only spaces. */
+static void gowithme_name_text(char *out, size_t out_size, const char *raw)
+{
+	size_t n = 0;
+	const char *q;
+
+	if(!out_size) return;
+
+	for(; n + 1 < out_size && raw[n]; n++) out[n] = raw[n];
+	out[n] = 0;
+	if(raw[n]) gowithme_utf8_trim(out, out + n);
+
+	for(q = out; *q == ' '; q++) ;
+	if(!*q) out[0] = 0;
+}
+
 #ifndef GOWITHME_HOST_TEST
 
 #include <sys/syscall.h>
 
+static char gowithme_sys_name[GOWITHME_SYS_NAME_MAX];
 static char gowithme_sys_firmware[8];
 static char gowithme_sys_cfw[24];
 

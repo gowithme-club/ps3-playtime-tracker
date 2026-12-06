@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+**The console's name on the site.** The plugin sends the name from System
+Settings, and your settings on gowithme.club show it next to the console, as
+for PS5 and Switch. `status.txt` gains a `console` line.
+
 ## 1.3.0
 
 **Every profile on the console links its own.** Someone else signed in to the
