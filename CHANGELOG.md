@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2
+
+**The icon is fixed.** The name next to it no longer overlaps it.
+
 ## 1.3.1
 
 **The console's name on the site.** The plugin sends the name from System
