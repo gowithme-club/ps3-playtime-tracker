@@ -17,7 +17,7 @@ if (!server || !fonts || !out) {
   console.error('node pic1.js <server> <fonts> <PIC1.PNG> [mock.png]');
   process.exit(2);
 }
-const NM = path.join(server, 'brand/node_modules');
+const NM = path.resolve(server, 'brand/node_modules');
 const { Resvg } = require(path.join(NM, '@resvg/resvg-js'));
 const sharp = require(path.join(NM, 'sharp'));
 
@@ -72,8 +72,7 @@ function mock(icon) {
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}">
     ${cats}${others}
     <image x="326" y="392" width="320" height="176" xlink:href="data:image/png;base64,${icon}"/>
-    <text x="668" y="478" font-family="Inter" font-size="44" fill="#fff">gowithme.club</text>
-    <text x="668" y="528" font-family="Inter" font-size="30" fill="#fff" fill-opacity="0.75">12/04/2026 13:40</text>
+    <text x="604" y="496" font-family="Inter" font-size="40" fill="#fff">gowithme.club</text>
     <text x="1752" y="92" text-anchor="end" font-family="Inter" font-size="34" fill="#fff" fill-opacity="0.85">12/4 13:40</text>
   </svg>`;
 }
