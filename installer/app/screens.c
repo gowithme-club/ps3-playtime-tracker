@@ -248,6 +248,25 @@ static float draw_status(canvas_t *c, const assets_t *a, const char *text, float
 	                  BODY_SIZE, BODY_LINE, MUTED);
 }
 
+/* A note set apart from the screen, as a callout in a document: a box with a
+  * brand bar on its left, under the line above it. The text is laid out once in the background
+  * colour to learn its height, then drawn over the box. */
+static float draw_note(canvas_t *c, const assets_t *a, const char *text, float top, float max_width)
+{
+	const float pad = 24, bar = 6;
+	if(max_width > LEAD_MAX + 2 * pad) max_width = LEAD_MAX + 2 * pad;
+	const float inset = pad + bar;
+	const float box_top = top + 24, text_width = max_width - inset - pad;
+	const float bottom = draw_block(c, &a->regular, text, LEFT + inset, box_top + pad, text_width,
+	                                BODY_SIZE, BODY_LINE, BACKGROUND);
+	const float height = bottom - box_top + pad;
+
+	fill_round_rect(c, LEFT, box_top, max_width, height, 16, SURFACE);
+	fill_round_rect(c, LEFT, box_top, bar, height, bar / 2, BRAND);
+	draw_block(c, &a->regular, text, LEFT + inset, box_top + pad, text_width, BODY_SIZE, BODY_LINE, MUTED);
+	return box_top + height;
+}
+
 /* A QR code with a caption under it, centred on centre. */
 static void draw_qr_caption(canvas_t *c, const assets_t *a, const char *url, float centre, float top,
                             const char *name, color_t name_color, const char *detail)
@@ -433,8 +452,11 @@ static void draw_linked(canvas_t *c, const assets_t *a, const screen_state_t *s)
 	  * says what happens next instead. */
 	if(nick[0]) y = draw_status(c, a, say(s, S_RUNS_BACKGROUND), y + 8, width, BRAND);
 	else y = draw_lead(c, a, say(s, S_RUNS_YOUR_PROFILE), y, width, MUTED);
-
-	if(s->stats_known)
+	/* Right after the code is entered, and only then: the PS3 keeps no sessions
+	  * of its own, so the history starts here, and the trophies are what comes
+	  * from before. It takes the place of the numbers, which are nothing yet. */
+	if(s->just_linked) y = draw_note(c, a, say(s, S_HISTORY_STARTS), y, width);
+	else if(s->stats_known)
 	{
 		/* Three tiles: what this profile recorded on this console. */
 		const struct { int value, word; } stats[] = {

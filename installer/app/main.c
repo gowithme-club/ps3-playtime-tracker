@@ -499,6 +499,7 @@ static void step(int keys)
 				snprintf(settings.token, sizeof(settings.token), "%s", pairing.secret);
 				snprintf(state.profile_url, sizeof(state.profile_url), "%s", profile);
 				profile_write(profile);
+				state.just_linked = 1;
 				settle_linked();
 			}
 			else if(result == POLL_EXPIRED) begin_pairing();

@@ -287,7 +287,9 @@ int console_profiles(const settings_t *s, console_profile_t *out, int max)
 	}
 
 	cellFsClosedir(fd);
-	return count;
+	/* The installer runs under a profile, so none read means the read failed,
+	  * and an empty list would tell the site the console has no profiles. */
+	return count > 0 ? count : -1;
 }
 
 /* Seconds since 1970 of "2026-12-05T19:42:17Z"; 0 when it is not one. */

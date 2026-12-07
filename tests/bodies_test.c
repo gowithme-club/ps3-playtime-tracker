@@ -72,9 +72,6 @@ int main(void)
 	check("a name fixed by the config sends no ids and no list", buf,
 	      "{\"current\":[],\"foregroundAccount\":\"Fixed\",\"profileCodeWanted\":true}");
 
-	gowithme_console_body(buf, sizeof(buf), "", "", profiles, 0, "", "", "");
-	check("a console with no profiles says so", buf,
-	      "{\"current\":[],\"profiles\":[],\"profileNames\":{}}");
 
 	printf("size:\n");
 

@@ -77,6 +77,7 @@ typedef struct
 	int stats_known;             /* hours, games and trophies below are the server's */
 	int hours, games, trophies;  /* recorded from this console */
 	int sent_minutes;            /* since the plugin's last delivery; negative while unknown */
+	int just_linked;             /* linked in this launch: the screen says once where history starts */
 
 	/* A newer release, as the update screen and the header show it. */
 	char update_version[16];     /* empty while none waits */

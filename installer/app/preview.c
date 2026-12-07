@@ -101,6 +101,7 @@ int main(int argc, char **argv)
 		{ SCREEN_HELP, "help", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
 		{ SCREEN_CONNECTING, "connecting", 0, 0, 0, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
 		{ SCREEN_LINKED, "linked-plain", 0, 1, 0, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_LINKED, "just-linked", 0, 1, 1, 1, 0, 0, SCREEN_LINKED, FAILURE_NONE },
 		{ SCREEN_FAILED, "offline", 0, 0, 0, 0, 0, 0, SCREEN_LINKED, FAILURE_OFFLINE },
 		{ SCREEN_CLAIM, "claim", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
 		{ SCREEN_CONFIRM_REMOVE, "remove", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
@@ -149,6 +150,7 @@ int main(int argc, char **argv)
 			strcpy(s.claim_name, "ashee-radoo");
 			if(shots[i].nick) strcpy(s.profile_url, "https://gowithme.club/skyrunner");
 			if(s.failure == FAILURE_OFFLINE) strcpy(s.failure_detail, "-3");
+			s.just_linked = strcmp(shots[i].name, "just-linked") == 0;
 			if(shots[i].stats)
 			{
 				s.stats_known = 1;

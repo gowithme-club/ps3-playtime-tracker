@@ -58,7 +58,7 @@ typedef struct
 } console_profile_t;
 
 /* Every profile on the console that has a name, at most max. -1 when the
-  * config fixes one name for all of them, or the profiles cannot be read: then
+  * config fixes one name for all of them, or no profile could be read: then
   * no list is sent rather than a wrong one. */
 int console_profiles(const settings_t *s, console_profile_t *out, int max);
 
