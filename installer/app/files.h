@@ -42,8 +42,25 @@ void profile_write(const char *url);
 
 /* The profile open on the console under the name the plugin sends as account
   * (plugin/account.h): the config's fixed name, else the local user name of the
-  * signed-in user. Empty when it cannot be told. */
-void foreground_account(const settings_t *s, char *out, size_t size);
+  * signed-in user. id: the console's own id for that profile, its folder under
+  * /dev_hdd0/home ("00000001"), empty with the config's name. Empty when it
+  * cannot be told. */
+void foreground_account(const settings_t *s, char *out, size_t size, char *id, size_t id_size);
+
+#define CONSOLE_PROFILES_MAX      16      /* users a PS3 can hold */
+#define CONSOLE_PROFILE_ID_MAX    16
+#define CONSOLE_PROFILE_NAME_MAX  64      /* GOWITHME_ACCOUNT_MAX */
+
+typedef struct
+{
+	char id[CONSOLE_PROFILE_ID_MAX];      /* folder under /dev_hdd0/home */
+	char name[CONSOLE_PROFILE_NAME_MAX];  /* as the plugin names it */
+} console_profile_t;
+
+/* Every profile on the console that has a name, at most max. -1 when the
+  * config fixes one name for all of them, or the profiles cannot be read: then
+  * no list is sent rather than a wrong one. */
+int console_profiles(const settings_t *s, console_profile_t *out, int max);
 
 /* Minutes between the plugin's last accepted heartbeat and its last look
   * (status.txt, which it rewrites every cycle); -1 when it has delivered nothing. */

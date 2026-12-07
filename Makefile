@@ -49,6 +49,8 @@ test-host:
 	@/tmp/gowithme_reply_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_console_id_test tests/console_id_test.c
 	@/tmp/gowithme_console_id_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -Iinstaller/app -o /tmp/gowithme_bodies_test tests/bodies_test.c
+	@/tmp/gowithme_bodies_test
 
 # Plugin build environment: an x86_64 VM with wine and the Cell SDK.
 vm:

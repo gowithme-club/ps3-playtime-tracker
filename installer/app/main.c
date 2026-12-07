@@ -266,13 +266,15 @@ static int version_newer(const char *a, const char *b)
 static void refresh_console(void)
 {
 	console_reply_t reply;
-	char account[sizeof(state.claim_name)];
+	char account[sizeof(state.claim_name)], account_id[CONSOLE_PROFILE_ID_MAX];
+	static console_profile_t profiles[CONSOLE_PROFILES_MAX];
 	const int shown = state.screen == SCREEN_LINKED || state.screen == SCREEN_CLAIM;
 
 	state.sent_minutes = sent_minutes();
-	foreground_account(&settings, account, sizeof(account));
+	foreground_account(&settings, account, sizeof(account), account_id, sizeof(account_id));
+	const int count = console_profiles(&settings, profiles, CONSOLE_PROFILES_MAX);
 
-	int status = console_heartbeat(&settings, account, gowithme_console_id,
+	int status = console_heartbeat(&settings, account, account_id, profiles, count, gowithme_console_id,
 	                               gowithme_sys_firmware, gowithme_sys_cfw, &reply);
 	state.retrying = status != 200 && state.screen == SCREEN_CLAIM;
 	next_refresh = now_seconds() + (state.screen == SCREEN_CLAIM ? CLAIM_POLL_SECONDS : LINKED_POLL_SECONDS);
@@ -350,7 +352,11 @@ static void begin_pairing(void)
 
 	if(!net_connected()) { fail(FAILURE_OFFLINE, "net %d", 0); return; }
 
-	int status = pair_start(&settings, device_name, gowithme_console_id,
+	/* The profile open now is the owner's: the site gives it to whoever enters the code. */
+	char account[CONSOLE_PROFILE_NAME_MAX], account_id[CONSOLE_PROFILE_ID_MAX];
+	foreground_account(&settings, account, sizeof(account), account_id, sizeof(account_id));
+
+	int status = pair_start(&settings, device_name, account, gowithme_console_id,
 	                        gowithme_sys_firmware, gowithme_sys_cfw, &pairing);
 	if(status != 200)
 	{

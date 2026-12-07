@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.3
+
+- Fixed a new console showing no profile on the site until its first game.
+
 ## 1.3.2
 
 - Fixed the name overlapping the icon.

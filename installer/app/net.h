@@ -28,9 +28,10 @@ typedef struct
 } pairing_t;
 
 /* HTTP status of the reply (200: code issued) or a negative network error code.
-  * firmware and cfw are from system.h: the server shows them to support even if the
-  * plugin never gets in touch. Empty ones are not sent. */
-int pair_start(const settings_t *server, const char *device, const char *console_id,
+  * profile: the profile open on the console, which becomes the profile of whoever
+  * enters the code. firmware and cfw are from system.h: the server shows them to
+  * support even if the plugin never gets in touch. Empty ones are not sent. */
+int pair_start(const settings_t *server, const char *device, const char *profile, const char *console_id,
                const char *firmware, const char *cfw, pairing_t *out);
 
 typedef enum
@@ -58,9 +59,11 @@ typedef struct
 } console_reply_t;
 
 /* A heartbeat with nobody playing, sent with the console's key; account is the
-  * profile open on the console, as the plugin names it. HTTP status or a
-  * negative network error code. */
-int console_heartbeat(const settings_t *server, const char *account, const char *console_id,
+  * profile open on the console, as the plugin names it, account_id its id, and
+  * profiles every profile on the console (count < 0: no list, bodies.h). HTTP
+  * status or a negative network error code. */
+int console_heartbeat(const settings_t *server, const char *account, const char *account_id,
+                      const console_profile_t *profiles, int count, const char *console_id,
                       const char *firmware, const char *cfw, console_reply_t *out);
 
 #define UPDATE_NOTES     4

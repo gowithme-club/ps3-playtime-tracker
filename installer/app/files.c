@@ -242,11 +242,12 @@ void legacy_adopt(void)
 	cellFsUnlink(GOWITHME_LEGACY_PLUGIN_PATH);
 }
 
-void foreground_account(const settings_t *s, char *out, size_t size)
+void foreground_account(const settings_t *s, char *out, size_t size, char *id, size_t id_size)
 {
 	CellUserInfoUserStat user;
 
 	out[0] = 0;
+	id[0] = 0;
 	if(s->account[0]) { snprintf(out, size, "%s", s->account); return; }
 
 	cellSysmoduleLoadModule(CELL_SYSMODULE_SYSUTIL_USERINFO);
@@ -256,7 +257,37 @@ void foreground_account(const settings_t *s, char *out, size_t size)
 	  * the server sees one profile and not two. */
 	char dir[16], name[GOWITHME_ACCOUNT_MAX];
 	snprintf(dir, sizeof(dir), "%08u", (unsigned)user.id);
-	if(gowithme_read_localusername(dir, name, sizeof(name))) snprintf(out, size, "%s", name);
+	if(!gowithme_read_localusername(dir, name, sizeof(name))) return;
+	snprintf(out, size, "%s", name);
+	snprintf(id, id_size, "%s", dir);
+}
+
+/* A profile's folder is named with eight digits (plugin/account.h). */
+static int profile_dir(const char *name)
+{
+	for(int i = 0; i < 8; i++) if(name[i] < '0' || name[i] > '9') return 0;
+	return name[8] == 0;
+}
+
+int console_profiles(const settings_t *s, console_profile_t *out, int max)
+{
+	int fd, count = 0;
+	CellFsDirent ent;
+	uint64_t nread = 0;
+
+	if(s->account[0]) return -1;
+	if(cellFsOpendir(GOWITHME_HOME_DIR, &fd) != CELL_FS_SUCCEEDED) return -1;
+
+	while(count < max && cellFsReaddir(fd, &ent, &nread) == CELL_FS_SUCCEEDED && nread)
+	{
+		if(!profile_dir(ent.d_name)) continue;
+		if(!gowithme_read_localusername(ent.d_name, out[count].name, sizeof(out[count].name))) continue;
+		snprintf(out[count].id, sizeof(out[count].id), "%s", ent.d_name);
+		count++;
+	}
+
+	cellFsClosedir(fd);
+	return count;
 }
 
 /* Seconds since 1970 of "2026-12-05T19:42:17Z"; 0 when it is not one. */

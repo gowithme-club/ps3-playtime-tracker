@@ -14,6 +14,7 @@
 
 #include "json.h"
 #include "version.h"
+#include "bodies.h"
 
 #include "net.h"
 
@@ -155,7 +156,8 @@ static int request_text(char *out, size_t size, const settings_t *server, const 
 static int request(const settings_t *server, const char *path, const char *token, const char *json,
                    char *reply, size_t size, const char **body)
 {
-	char text[1536];
+	/* Headers and the largest body (bodies.h); one request at a time. */
+	static char text[1024 + GOWITHME_CONSOLE_BODY_MAX];
 
 	*body = "";
 	reply[0] = 0;
@@ -272,28 +274,16 @@ static int json_int(const char *json, const char *key, int fallback)
 	return p && *p >= '0' && *p <= '9' ? atoi(p) : fallback;
 }
 
-int pair_start(const settings_t *server, const char *device, const char *console_id,
+int pair_start(const settings_t *server, const char *device, const char *profile, const char *console_id,
                const char *firmware, const char *cfw, pairing_t *out)
 {
-	char json[512], reply[REPLY_SIZE];
-	char *p = json;
-	const char *end = json + sizeof(json);
+	static char json[GOWITHME_PAIR_BODY_MAX];
+	char reply[REPLY_SIZE];
 	const char *body;
 
 	memset(out, 0, sizeof(*out));
 
-	p = gowithme_lit(p, end, "{\"platform\":\"ps3\"");
-	if(device[0])     { p = gowithme_lit(p, end, ","); p = gowithme_json_kv(p, end, "device", device); }
-	if(console_id[0]) { p = gowithme_lit(p, end, ","); p = gowithme_json_kv(p, end, "consoleId", console_id); }
-	if(firmware[0] || cfw[0])
-	{
-		p = gowithme_lit(p, end, ",\"system\":{");
-		if(firmware[0]) p = gowithme_json_kv(p, end, "firmware", firmware);
-		if(firmware[0] && cfw[0]) p = gowithme_lit(p, end, ",");
-		if(cfw[0]) p = gowithme_json_kv(p, end, "cfw", cfw);
-		p = gowithme_lit(p, end, "}");
-	}
-	gowithme_lit(p, end, "}");
+	if(!gowithme_pair_body(json, sizeof(json), device, profile, console_id, firmware, cfw)) return ERROR_ANSWER;
 
 	int status = request(server, "/ingest/v1/pair", NULL, json, reply, sizeof(reply), &body);
 	if(status != 200) return status;
@@ -328,35 +318,18 @@ poll_t pair_poll(const settings_t *server, const char *secret, char *profile_url
 	return POLL_PAIRED;
 }
 
-int console_heartbeat(const settings_t *server, const char *account, const char *console_id,
+int console_heartbeat(const settings_t *server, const char *account, const char *account_id,
+                      const console_profile_t *profiles, int count, const char *console_id,
                       const char *firmware, const char *cfw, console_reply_t *out)
 {
-	char json[512], reply[REPLY_SIZE];
-	char *p = json;
-	const char *end = json + sizeof(json);
+	static char json[GOWITHME_CONSOLE_BODY_MAX];
+	char reply[REPLY_SIZE];
 	const char *body;
 
 	memset(out, 0, sizeof(*out));
 
-	/* As the plugin's own heartbeat with nobody playing (plugin/record.h): the
-	  * server keeps the system a heartbeat names and forgets it when one names none. */
-	p = gowithme_lit(p, end, "{\"current\":[]");
-	if(firmware[0] || cfw[0])
-	{
-		p = gowithme_lit(p, end, ",\"system\":{");
-		if(firmware[0]) p = gowithme_json_kv(p, end, "firmware", firmware);
-		if(firmware[0] && cfw[0]) p = gowithme_lit(p, end, ",");
-		if(cfw[0]) p = gowithme_json_kv(p, end, "cfw", cfw);
-		p = gowithme_lit(p, end, "}");
-	}
-	if(console_id[0]) { p = gowithme_lit(p, end, ","); p = gowithme_json_kv(p, end, "consoleId", console_id); }
-	if(account[0])
-	{
-		p = gowithme_lit(p, end, ",");
-		p = gowithme_json_kv(p, end, "foregroundAccount", account);
-		p = gowithme_lit(p, end, ",\"profileCodeWanted\":true");
-	}
-	gowithme_lit(p, end, "}");
+	if(!gowithme_console_body(json, sizeof(json), account, account_id, profiles, count,
+	                          console_id, firmware, cfw)) return ERROR_ANSWER;
 
 	int status = request(server, "/ingest/v1/heartbeat", server->token, json, reply, sizeof(reply), &body);
 	if(status != 200) return status;
