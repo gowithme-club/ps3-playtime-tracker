@@ -94,14 +94,16 @@ int main(void)
 	assert(gowithme_xreg_string(read_buf, &size, size, key, small, sizeof(small)));
 	assert(strcmp(small, "Some") == 0);
 
-	/* The report's lines: the keys straight under the prefix and a profile's
-	 * name, avatar and whether it is on, text as is and the rest as hex; of
-	 * its other account/ keys and its npaccount/ ones only whether each is
-	 * set; nothing else. */
+	/* The report's lines: the login ids straight under the prefix and a
+	 * profile's name, avatar and whether it is on, text as is and the rest as
+	 * hex; of the prefix's other keys, a profile's other account/ keys and its
+	 * npaccount/ ones only whether each is set; nothing else. */
 	reset();
 	const unsigned char user1[4] = { 0, 0, 0, 1 }, flags[4] = { 0, 0, 1, 0xAB };
 	add_value(add_key("/setting/system/language"), 1, flags, 4);
 	add_value(add_key("/setting/user/defaultLoginUserId"), 1, user1, 4);
+	add_value(add_key("/setting/user/lastLoginUserId"), 1, user1, 4);
+	add_value(add_key("/setting/user/restoreSignInPassword"), 2, "pa55word", 8);
 	add_value(add_key("/setting/user/00000001/account/utf8name"), 2, "Alex", 4);
 	add_value(add_key("/setting/user/00000001/account/enable"), 1, user1, 4);
 	add_value(add_key("/setting/user/00000001/account/avatarurl"), 2, "/dev_flash/a.png", 16);
@@ -115,15 +117,18 @@ int main(void)
 	finish();
 	size = values_end;
 	char list[512];
-	assert(gowithme_xreg_list(read_buf, &size, size, "/setting/user/", list, sizeof(list)) == 7);
+	assert(gowithme_xreg_list(read_buf, &size, size, "/setting/user/", list, sizeof(list)) == 9);
 	assert(strcmp(list, "/setting/user/defaultLoginUserId = 00000001\n"
+	                    "/setting/user/lastLoginUserId = 00000001\n"
+	                    "/setting/user/restoreSignInPassword = set\n"
 	                    "/setting/user/00000001/account/utf8name = Alex\n"
 	                    "/setting/user/00000001/account/enable = 00000001\n"
 	                    "/setting/user/00000001/account/avatarurl = /dev_flash/a.png\n"
 	                    "/setting/user/00000001/account/ticket = set\n"
 	                    "/setting/user/00000001/npaccount/loginid = set\n"
 	                    "/setting/user/00000001/npaccount/password = empty\n") == 0);
-	assert(!strstr(list, "alex@") && !strstr(list, "hunter2") && !strstr(list, "s3cr3t"));
+	assert(!strstr(list, "alex@") && !strstr(list, "hunter2") && !strstr(list, "s3cr3t") &&
+	       !strstr(list, "pa55word"));
 	/* A list that does not fit ends with "...". */
 	char tight[60];
 	assert(gowithme_xreg_list(read_buf, &size, size, "/setting/user/", tight, sizeof(tight)) == 1);

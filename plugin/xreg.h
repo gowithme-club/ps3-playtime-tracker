@@ -99,14 +99,16 @@ static int gowithme_xreg_is(const char *s, size_t len, const char *word)
 }
 
 /* What the installer's report shows of the keys under prefix
- * ("/setting/user/"), a line "key = value" each, into out: the keys straight
- * under it (which profile signs in by default, which did last) and a
- * profile's name, avatar and whether it is on (account/utf8name, avatarurl,
- * enable), text as it is and other types as hex. Of a profile's other
- * account/ keys and of its npaccount/ ones, which hold the PSN sign-in id and
- * password, only whether each is set. The rest (other services' sign-ins, the
- * birth date, settings) is left out. Returns how many lines were written;
- * when a line does not fit, the list ends with "...". */
+ * ("/setting/user/"), a line "key = value" each, into out: which profile
+ * signs in by default, which did last and which was created last
+ * (defaultLoginUserId, lastLoginUserId, lastCreatedUserId) and a profile's
+ * name, avatar and whether it is on (account/utf8name, avatarurl, enable),
+ * text as it is and other types as hex. Of the prefix's other keys of its own
+ * (restoreSignInPassword among them), a profile's other account/ keys and its
+ * npaccount/ ones, which hold the PSN sign-in id and password, only whether
+ * each is set. The rest (other services' sign-ins, the birth date, settings)
+ * is left out. Returns how many lines were written; when a line does not fit,
+ * the list ends with "...". */
 static int gowithme_xreg_list(gowithme_xreg_read_t read, void *ctx, uint64_t size,
                               const char *prefix, char *out, size_t out_size)
 {
@@ -150,8 +152,12 @@ static int gowithme_xreg_list(gowithme_xreg_read_t read, void *ctx, uint64_t siz
 		const size_t rest_len = key_len - prefix_len;
 		size_t slash = 0;
 		while(slash < rest_len && rest[slash] != '/') slash++;
-		int whole = 1;
-		if(slash < rest_len)
+		int whole;
+		if(slash == rest_len)
+			whole = gowithme_xreg_is(rest, rest_len, "defaultLoginUserId") ||
+			        gowithme_xreg_is(rest, rest_len, "lastLoginUserId") ||
+			        gowithme_xreg_is(rest, rest_len, "lastCreatedUserId");
+		else
 		{
 			const char *branch = rest + slash + 1;
 			const size_t branch_len = rest_len - slash - 1;
