@@ -249,21 +249,39 @@ static float draw_status(canvas_t *c, const assets_t *a, const char *text, float
 }
 
 /* A note set apart from the screen, as a callout in a document: a box with a
-  * brand bar on its left, under the line above it. The text is laid out once in the background
-  * colour to learn its height, then drawn over the box. */
+  * brand bar on its left, under the line above it. Each line of the text ('\n')
+  * starts a line of its own. The text is laid out once in the background colour
+  * to learn its height, then drawn over the box. */
+static float draw_note_text(canvas_t *c, const assets_t *a, const char *text, float x, float top, float width,
+                            color_t color)
+{
+	char line[512];
+	float y = top;
+	for(const char *p = text; *p;)
+	{
+		const char *end = strchr(p, '\n');
+		size_t n = end ? (size_t)(end - p) : strlen(p);
+		if(n >= sizeof(line)) n = sizeof(line) - 1;
+		memcpy(line, p, n);
+		line[n] = 0;
+		y = draw_block(c, &a->regular, line, x, y + (p == text ? 0 : 12), width, BODY_SIZE, BODY_LINE, color);
+		p = end ? end + 1 : p + strlen(p);
+	}
+	return y;
+}
+
 static float draw_note(canvas_t *c, const assets_t *a, const char *text, float top, float max_width)
 {
 	const float pad = 24, bar = 6;
 	if(max_width > LEAD_MAX + 2 * pad) max_width = LEAD_MAX + 2 * pad;
 	const float inset = pad + bar;
 	const float box_top = top + 24, text_width = max_width - inset - pad;
-	const float bottom = draw_block(c, &a->regular, text, LEFT + inset, box_top + pad, text_width,
-	                                BODY_SIZE, BODY_LINE, BACKGROUND);
+	const float bottom = draw_note_text(c, a, text, LEFT + inset, box_top + pad, text_width, BACKGROUND);
 	const float height = bottom - box_top + pad;
 
 	fill_round_rect(c, LEFT, box_top, max_width, height, 16, SURFACE);
 	fill_round_rect(c, LEFT, box_top, bar, height, bar / 2, BRAND);
-	draw_block(c, &a->regular, text, LEFT + inset, box_top + pad, text_width, BODY_SIZE, BODY_LINE, MUTED);
+	draw_note_text(c, a, text, LEFT + inset, box_top + pad, text_width, TEXT);
 	return box_top + height;
 }
 

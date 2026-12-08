@@ -3,7 +3,7 @@
 ## 1.3.3
 
 - Fixed a new console showing no profile on the site until its first game.
-- Added a note after linking on what gets recorded from then on, and why earlier playtime can't be added.
+- Added a note after linking: what the tracker sends when you quit a game, and that old trophies carry over while earlier playtime can't.
 - Reworded the welcome screen to say what the tracker records.
 
 ## 1.3.2
