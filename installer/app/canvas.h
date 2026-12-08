@@ -51,7 +51,8 @@ typedef struct
 } image_t;
 
 /* Gamepad buttons: drawn with lines, they have no font of their own. */
-enum { BUTTON_CROSS, BUTTON_CIRCLE, BUTTON_TRIANGLE, BUTTON_SQUARE };
+/* R1 has no mark: screens.c writes its name on a key cap instead. */
+enum { BUTTON_CROSS, BUTTON_CIRCLE, BUTTON_TRIANGLE, BUTTON_SQUARE, BUTTON_R1 };
 
 /* A canvas for a width×height screen: the grid fits whole and centered. */
 void canvas_fit(canvas_t *c, uint32_t *pixels, int width, int height, int stride);

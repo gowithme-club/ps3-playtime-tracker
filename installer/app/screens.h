@@ -30,8 +30,17 @@ typedef enum
 	SCREEN_HELP,            /* where to write, as QR codes */
 	SCREEN_UPDATE,          /* a newer version waits: what changed */
 	SCREEN_UPDATING,        /* it is being downloaded and put in place */
-	SCREEN_CLAIM            /* the profile open on the console is nobody's yet: its code and QR */
+	SCREEN_CLAIM,           /* the profile open on the console is nobody's yet: its code and QR */
+	SCREEN_REPORT           /* the report from help: being sent, its code, or why it was not */
 } screen_id_t;
+
+typedef enum
+{
+	REPORT_SENDING,
+	REPORT_SENT,            /* report_code is what support asks for */
+	REPORT_OFFLINE,         /* the server could not be reached */
+	REPORT_REFUSED          /* the server answered, but took no report */
+} report_t;
 
 /* Why SCREEN_FAILED is shown: the screen says what to do about it. */
 typedef enum
@@ -72,6 +81,9 @@ typedef struct
 
 	char claim_name[64];         /* the console user whose profile SCREEN_CLAIM links */
 
+	report_t report;             /* what SCREEN_REPORT shows */
+	char report_code[8];
+
 	/* What the linked screen shows about the profile open on the console, as the
 	  * server's reply to the installer's heartbeat gives it. */
 	int stats_known;             /* hours, games and trophies below are the server's */
@@ -96,8 +108,8 @@ typedef struct
 	image_t telegram, discord, github;
 } assets_t;
 
-/* Whether help offers to pair again and remove the plugin: only when opened from the
-  * linked-console screen. */
+/* Whether help offers to send a report, pair again and remove the plugin: only
+  * when opened from the linked-console screen. */
 int help_manages(const screen_state_t *state);
 
 /* The firmware font a language needs under the Latin one, or NULL: Japanese,

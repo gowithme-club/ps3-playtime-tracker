@@ -105,6 +105,8 @@ int main(int argc, char **argv)
 		{ SCREEN_FAILED, "offline", 0, 0, 0, 0, 0, 0, SCREEN_LINKED, FAILURE_OFFLINE },
 		{ SCREEN_CLAIM, "claim", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
 		{ SCREEN_CONFIRM_REMOVE, "remove", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_REPORT, "report-sent", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_REPORT, "report-failed", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
 	};
 
 	static const char *const default_langs[] = { "ru", "en" };
@@ -151,6 +153,9 @@ int main(int argc, char **argv)
 			if(shots[i].nick) strcpy(s.profile_url, "https://gowithme.club/skyrunner");
 			if(s.failure == FAILURE_OFFLINE) strcpy(s.failure_detail, "-3");
 			s.just_linked = strcmp(shots[i].name, "just-linked") == 0;
+			strcpy(s.report_code, "K7MRX");
+			s.report = strcmp(shots[i].name, "report-failed") == 0 ? REPORT_OFFLINE : REPORT_SENT;
+			if(s.report == REPORT_OFFLINE) strcpy(s.failure_detail, "net 3");
 			if(shots[i].stats)
 			{
 				s.stats_known = 1;

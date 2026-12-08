@@ -37,6 +37,8 @@ test-host:
 	@/tmp/gowithme_msg_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -Iinstaller/app -Iinstaller/third_party -o /tmp/gowithme_lang_test tests/lang_test.c
 	@/tmp/gowithme_lang_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_xreg_test tests/xreg_test.c
+	@/tmp/gowithme_xreg_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_config_test tests/config_test.c
 	@/tmp/gowithme_config_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_autostart_test tests/autostart_test.c

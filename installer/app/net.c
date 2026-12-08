@@ -125,8 +125,9 @@ static int server_socket(const settings_t *server)
 	return s;
 }
 
-/* The request head and body in one buffer; its length, or 0 when it does not fit.
-  * json is NULL for a GET; token is the console's key, NULL before it has one. */
+/* The request head; its length, or 0 when it does not fit. json is NULL for a
+  * GET, else the body that follows the head; token is the console's key, NULL
+  * before it has one. */
 static int request_text(char *out, size_t size, const settings_t *server, const char *path,
                         const char *token, const char *json)
 {
@@ -141,8 +142,8 @@ static int request_text(char *out, size_t size, const settings_t *server, const 
 		length = snprintf(out, size,
 			"POST %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: " USER_AGENT "\r\n"
 			"X-Client-Version: " GOWITHME_VERSION "\r\n%sContent-Type: application/json\r\n"
-			"Content-Length: %u\r\nConnection: close\r\n\r\n%s",
-			path, host_line, auth, (unsigned)strlen(json), json);
+			"Content-Length: %u\r\nConnection: close\r\n\r\n",
+			path, host_line, auth, (unsigned)strlen(json));
 	else
 		length = snprintf(out, size,
 			"GET %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: " USER_AGENT "\r\n"
@@ -151,13 +152,25 @@ static int request_text(char *out, size_t size, const settings_t *server, const 
 	return length > 0 && (size_t)length < size ? length : 0;
 }
 
+/* All of data, in as many sends as the socket takes. */
+static int send_all(int s, const char *data, size_t size)
+{
+	while(size)
+	{
+		int sent = send(s, data, size, 0);
+		if(sent <= 0) return 0;
+		data += sent;
+		size -= (size_t)sent;
+	}
+	return 1;
+}
+
 /* POST with a JSON body, or GET without one. HTTP status or ERROR_*; the reply
   * body goes to *body. */
 static int request(const settings_t *server, const char *path, const char *token, const char *json,
                    char *reply, size_t size, const char **body)
 {
-	/* Headers and the largest body (bodies.h); one request at a time. */
-	static char text[1024 + GOWITHME_CONSOLE_BODY_MAX];
+	char text[1024];
 
 	*body = "";
 	reply[0] = 0;
@@ -167,7 +180,11 @@ static int request(const settings_t *server, const char *path, const char *token
 
 	int s = server_socket(server);
 	if(s < 0) return s;
-	if(send(s, text, (size_t)length, 0) != length) { socketclose(s); return ERROR_SEND; }
+	if(!send_all(s, text, (size_t)length) || (json && !send_all(s, json, strlen(json))))
+	{
+		socketclose(s);
+		return ERROR_SEND;
+	}
 
 	size_t total = 0;
 	for(;;)
@@ -400,7 +417,7 @@ int update_fetch(const settings_t *server, const update_t *update, unsigned char
 
 	int s = server_socket(server);
 	if(s < 0) return s;
-	if(send(s, text, (size_t)length, 0) != length) { socketclose(s); return ERROR_SEND; }
+	if(!send_all(s, text, (size_t)length)) { socketclose(s); return ERROR_SEND; }
 
 	/* The head first, then exactly the bytes the server promised. */
 	size_t have = 0;
@@ -440,4 +457,18 @@ int update_fetch(const settings_t *server, const update_t *update, unsigned char
 	if(total != update->size) { free(file); return ERROR_RECEIVE; }
 	*data = file;
 	return 200;
+}
+
+int report_send(const settings_t *server, const char *json, char *code, size_t size)
+{
+	char reply[REPLY_SIZE];
+	const char *body;
+
+	code[0] = 0;
+
+	int status = request(server, "/ingest/v1/report", server->token, json, reply, sizeof(reply), &body);
+	if(status != 200) return status;
+
+	json_string(body, "code", code, size);
+	return code[0] ? 200 : ERROR_ANSWER;
 }

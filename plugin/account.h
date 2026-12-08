@@ -5,6 +5,9 @@
  *   2. the current profile through vsh (xusers()->GetCurrentUserNumber());
  *   3. the only profile on the console, from the file system.
  *
+ * A profile's name is its folder's localusername file, or the system registry
+ * where that file is missing (xreg.h).
+ *
  * The second step matters for consoles with several profiles: different
  * people may play, and by the protocol account is the key that ties a session to a person.
  * A fixed name in the config on such a console is simply wrong.
@@ -22,6 +25,7 @@
 
 #include "str.h"
 #include "json.h"
+#include "xreg.h"
 
 #define GOWITHME_HOME_DIR    "/dev_hdd0/home"
 #define GOWITHME_ACCOUNT_MAX 64
@@ -57,6 +61,52 @@ static void gowithme_user_dir(char *out, size_t out_size, int user)
 	gowithme_copy_str(out, out_size, digits);
 }
 
+/* Reading the registry for xreg.h: by offset, through the descriptor in ctx. */
+static uint32_t gowithme_xreg_read_fd(void *ctx, uint64_t offset, void *buf, uint32_t len)
+{
+	const int fd = *(const int *)ctx;
+	uint64_t pos = 0, got = 0;
+
+	if(cellFsLseek(fd, (int64_t)offset, CELL_FS_SEEK_SET, &pos) != CELL_FS_SUCCEEDED) return 0;
+	if(cellFsRead(fd, buf, len, &got) != CELL_FS_SUCCEEDED) return 0;
+	return (uint32_t)got;
+}
+
+/* The profile's name from the registry, for a folder without localusername.
+ * The walk reads the file entry by entry, and status.h asks for the name every
+ * cycle, so the answer for the last folder is kept: a rename shows after the
+ * next start, as with the console's name. */
+static int gowithme_registry_username(const char *dir, char *out, size_t out_size)
+{
+	static char cached_dir[16], cached_name[GOWITHME_ACCOUNT_MAX];
+	static int cached = 0;
+
+	if(!cached || gowithme_strcmp(cached_dir, dir) != 0)
+	{
+		char key[GOWITHME_XREG_KEY_MAX];
+		CellFsStat st;
+		int fd;
+
+		cached_name[0] = 0;
+		gowithme_xreg_username_key(key, sizeof(key), dir);
+		if(cellFsStat(GOWITHME_XREG_FILE, &st) == CELL_FS_SUCCEEDED &&
+		   cellFsOpen(GOWITHME_XREG_FILE, CELL_FS_O_RDONLY, &fd, NULL, 0) == CELL_FS_SUCCEEDED)
+		{
+			gowithme_xreg_string(gowithme_xreg_read_fd, &fd, st.st_size, key, cached_name, sizeof(cached_name));
+			cellFsClose(fd);
+		}
+		gowithme_utf8_trim(cached_name, cached_name + gowithme_strlen(cached_name));
+		gowithme_xreg_profile_name(cached_name);
+		gowithme_copy_str(cached_dir, sizeof(cached_dir), dir);
+		cached = 1;
+	}
+
+	gowithme_copy_str(out, out_size, cached_name);
+	return out[0] != 0;
+}
+
+/* The profile's name: its localusername file, or the registry where the file
+ * is missing or empty. */
 static int gowithme_read_localusername(const char *dir, char *out, size_t out_size)
 {
 	char path[128];
@@ -69,12 +119,13 @@ static int gowithme_read_localusername(const char *dir, char *out, size_t out_si
 	p = gowithme_lit(p, end, dir);
 	gowithme_lit(p, end, "/localusername");
 
-	if(cellFsOpen(path, CELL_FS_O_RDONLY, &fd, NULL, 0) != CELL_FS_SUCCEEDED) return 0;
+	if(cellFsOpen(path, CELL_FS_O_RDONLY, &fd, NULL, 0) != CELL_FS_SUCCEEDED)
+		return gowithme_registry_username(dir, out, out_size);
 
 	int ret = cellFsRead(fd, out, out_size - 1, &got);
 	cellFsClose(fd);
 
-	if(ret != CELL_FS_SUCCEEDED || got == 0) return 0;
+	if(ret != CELL_FS_SUCCEEDED || got == 0) return gowithme_registry_username(dir, out, out_size);
 
 	out[got] = 0;
 
@@ -85,7 +136,7 @@ static int gowithme_read_localusername(const char *dir, char *out, size_t out_si
 	/* A name longer than the buffer is cut by bytes, leaving no half a character at the end. */
 	gowithme_utf8_trim(out, out + gowithme_strlen(out));
 
-	return out[0] != 0;
+	return out[0] ? 1 : gowithme_registry_username(dir, out, out_size);
 }
 
 /* Fallback without vsh: if the console has exactly one profile, it is the current one. */

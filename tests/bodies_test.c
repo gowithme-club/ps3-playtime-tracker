@@ -88,6 +88,31 @@ int main(void)
 	check_true("a body that cannot fit is refused, not cut",
 	           gowithme_console_body(buf, 256, "", "", profiles, CONSOLE_PROFILES_MAX, "", "", "") == 0);
 
+	printf("report:\n");
+
+	char status[] = "version = 1.3.3\naccount = -\n", home[] = "00000001 localusername: missing\n";
+	report_file_t files[] = { { "status.txt", status }, { "queue.jsonl", NULL }, { "home.txt", home } };
+	gowithme_report_body(buf, sizeof(buf), "1.3.3", files, 3, 1, "Alex", "00000001", "4.92", "Evilnat");
+	check("files with their text, missing ones left out, and the facts", buf,
+	      "{\"clientVersion\":\"1.3.3\",\"files\":["
+	      "{\"name\":\"status.txt\",\"text\":\"version = 1.3.3\\naccount = -\\n\"},"
+	      "{\"name\":\"home.txt\",\"text\":\"00000001 localusername: missing\\n\"}],"
+	      "\"facts\":{\"pluginRunning\":true,\"account\":\"Alex\",\"accountId\":\"00000001\","
+	      "\"system\":{\"firmware\":\"4.92\",\"cfw\":\"Evilnat\"}}}");
+
+	gowithme_report_body(buf, sizeof(buf), "1.3.3", files, 0, 0, "", "", "", "");
+	check("nothing known: an empty list and the plugin's state", buf,
+	      "{\"clientVersion\":\"1.3.3\",\"files\":[],\"facts\":{\"pluginRunning\":false}}");
+
+	/* The largest texts files.c sends, each byte escaped at its longest. */
+	static char report[GOWITHME_REPORT_BODY_MAX];
+	static char worst[GOWITHME_REPORT_TEXT_MAX + 1];
+	memset(worst, 1, GOWITHME_REPORT_TEXT_MAX);
+	report_file_t big[] = { { "queue.jsonl", worst } };
+	size_t length = gowithme_report_body(report, sizeof(report), "1.3.3", big, 1, 1, profiles[0].name, "00000001",
+	                                     "4.92", "Evilnat");
+	check_true("the largest report fits", length > 0 && report[length - 1] == '}');
+
 	if(failures) { printf("bodies: %d FAILED\n", failures); return 1; }
 	printf("bodies: OK\n");
 	return 0;

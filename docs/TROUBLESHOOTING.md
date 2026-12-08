@@ -16,6 +16,14 @@ notifications and files.
 If that does not help, write to [support on Telegram](https://t.me/gowithme_club_support)
 and attach the code from the screen.
 
+## Send a report
+
+On a linked console, open the installer, press △ "Help", then R1 "Send a
+report". The installer sends gowithme.club the plugin's status and queue, its
+config without the key and the console's profiles, and shows a five-character
+code. Send that code to [support on Telegram](https://t.me/gowithme_club_support):
+we will see what the console sees without asking you for files.
+
 ## The console is linked, but the plugin is not running
 
 The installer says in red: "The plugin starts after you restart the console."
@@ -84,7 +92,7 @@ browser: `http://<console-ip>/dev_hdd0/tmp/gowithme.club/status.txt`.
 | `trophies` | when trophies were last sent and with what code |
 
 A game is detected within ten seconds of starting. If `game` is still a dash
-while a game is running, write to us and attach this file.
+while a game is running, [send a report](#send-a-report) and write to us.
 
 ## Trophies do not appear on the server
 

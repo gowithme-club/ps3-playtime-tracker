@@ -37,6 +37,7 @@
 
 #include "files.h"
 #include "loader.h"
+#include "bodies.h"
 #include "net.h"
 #include "screens.h"
 
@@ -163,7 +164,7 @@ static void show_now(screen_id_t screen)
 
 /* ---------- buttons ---------- */
 
-enum { KEY_CONFIRM = 1, KEY_BACK = 2, KEY_TRIANGLE = 4, KEY_SQUARE = 8, KEY_LEFT = 16, KEY_RIGHT = 32 };
+enum { KEY_CONFIRM = 1, KEY_BACK = 2, KEY_TRIANGLE = 4, KEY_SQUARE = 8, KEY_LEFT = 16, KEY_RIGHT = 32, KEY_R1 = 64 };
 
 static uint32_t held[PAD_PORTS];
 
@@ -188,6 +189,7 @@ static int pad_pressed(void)
 		if(down & (state.circle_enter ? cross : circle)) keys |= KEY_BACK;
 		if(down & CELL_PAD_CTRL_TRIANGLE)    keys |= KEY_TRIANGLE;
 		if(down & CELL_PAD_CTRL_SQUARE)      keys |= KEY_SQUARE;
+		if(down & CELL_PAD_CTRL_R1)          keys |= KEY_R1;
 		if(down & CELL_PAD_CTRL_LEFT << 8)   keys |= KEY_LEFT;
 		if(down & CELL_PAD_CTRL_RIGHT << 8)  keys |= KEY_RIGHT;
 	}
@@ -431,6 +433,37 @@ static void start(int welcomed)
 	else begin_pairing();
 }
 
+/* The report from help: gathered, sent with the console's key, and its code
+  * or the reason it did not go on the screen. */
+static void send_report(void)
+{
+	static char json[GOWITHME_REPORT_BODY_MAX];
+	report_file_t files[REPORT_FILES_MAX];
+	char account[sizeof(state.claim_name)], account_id[CONSOLE_PROFILE_ID_MAX];
+
+	state.screen = SCREEN_REPORT;
+	state.report = REPORT_SENDING;
+	state.failure_detail[0] = 0;
+	render();
+	present();
+	present();
+
+	foreground_account(&settings, account, sizeof(account), account_id, sizeof(account_id));
+	const int count = report_gather(files, REPORT_FILES_MAX);
+	const size_t length = gowithme_report_body(json, sizeof(json), GOWITHME_VERSION, files, count,
+	                                           state.plugin_running, account, account_id,
+	                                           gowithme_sys_firmware, gowithme_sys_cfw);
+	report_free(files, count);
+
+	const int status = length ? report_send(&settings, json, state.report_code, sizeof(state.report_code)) : 0;
+	if(status == 200) { state.report = REPORT_SENT; return; }
+
+	state.report = status < 0 ? REPORT_OFFLINE : REPORT_REFUSED;
+	if(status < 0)       snprintf(state.failure_detail, sizeof(state.failure_detail), "net %d", -status);
+	else if(status > 0)  snprintf(state.failure_detail, sizeof(state.failure_detail), "HTTP %d", status);
+	else                 snprintf(state.failure_detail, sizeof(state.failure_detail), "body");
+}
+
 /* One pass of the loop for the screen shown. */
 static void step(int keys)
 {
@@ -535,6 +568,7 @@ static void step(int keys)
 			if(help_manages(&state))
 			{
 				if(keys & KEY_BACK) { state.screen = state.help_from; dirty = 1; }
+				else if(keys & KEY_R1) { send_report(); dirty = 1; }
 				else if(keys & KEY_SQUARE)
 				{
 					/* The plugin holds the old key in memory even without the file, so
@@ -570,6 +604,10 @@ static void step(int keys)
 
 		case SCREEN_REMOVED:
 			if(keys & KEY_CONFIRM) quit = 1;
+			break;
+
+		case SCREEN_REPORT:
+			if((keys & KEY_BACK) && state.report != REPORT_SENDING) { state.screen = SCREEN_HELP; dirty = 1; }
 			break;
 
 		case SCREEN_FAILED:

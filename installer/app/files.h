@@ -71,6 +71,23 @@ int sent_minutes(void);
   * temporary name first and they change places together. 0 or an error code. */
 int update_apply(const unsigned char *data, size_t size);
 
+/* A file of the report a player sends from help: its name as support reads
+  * it, and its text in a malloc buffer; NULL when the console has no such file. */
+typedef struct
+{
+	const char *name;
+	char *text;
+} report_file_t;
+
+#define REPORT_FILES_MAX 8
+
+/* What support would otherwise ask the player for: the plugin's status, queue
+  * and open sessions, its config without the key, the loader's lists, and each
+  * profile folder with the name its file and the registry give it. The count
+  * filled, at most max; report_free gives the texts back. */
+int report_gather(report_file_t *files, int max);
+void report_free(report_file_t *files, int count);
+
 /* Everything the plugin and the installer left on disk, except the installer itself. */
 void plugin_files_remove(void);
 

@@ -425,3 +425,135 @@ int update_apply(const unsigned char *data, size_t size)
 	}
 	return result;
 }
+
+/* ---------- the report from help ---------- */
+
+/* What each file of the report may hold: together GOWITHME_REPORT_TEXT_MAX
+  * (bodies.h) at most, the newest part of a file where it is longer. */
+#define REPORT_STATUS_MAX   4096
+#define REPORT_CONFIG_MAX   2048
+#define REPORT_LOADER_MAX   2048
+#define REPORT_OPEN_MAX     4096
+#define REPORT_QUEUE_MAX    (16 * 1024)
+#define REPORT_HOME_MAX     (8 * 1024)
+#define BOOT_PLUGINS_FILE   "/dev_hdd0/boot_plugins.txt"
+/* The plugin's open sessions (plugin/checkpoint.h). */
+#define OPEN_FILE           GOWITHME_QUEUE_DIR "/open.jsonl"
+
+/* The end of a file, at most keep bytes, from the start of a line; NULL with
+  * no file. */
+static char *file_tail(const char *path, size_t keep)
+{
+	size_t size;
+	char *data = file_load(path, 2 * 1024 * 1024, &size);
+	if(!data || size <= keep) return data;
+
+	const char *from = data + size - keep;
+	const char *line = memchr(from, '\n', keep);
+	if(line) from = line + 1;
+	memmove(data, from, (size_t)(data + size - from) + 1);
+	return data;
+}
+
+/* The config as the plugin reads it, without the key's line. */
+static char *config_without_token(void)
+{
+	size_t size, n = 0;
+	char *data = file_load(GOWITHME_CONFIG_FILE, CONFIG_MAX, &size);
+	if(!data) return NULL;
+
+	for(size_t at = 0; at < size;)
+	{
+		const char *nl = memchr(data + at, '\n', size - at);
+		const size_t len = nl ? (size_t)(nl - (data + at)) + 1 : size - at;
+		if(!is_token_line(data + at, len)) { memmove(data + n, data + at, len); n += len; }
+		at += len;
+	}
+	data[n] = 0;
+	return data;
+}
+
+/* Reading the registry from memory for xreg.h. */
+typedef struct { const char *data; size_t size; } memory_t;
+
+static uint32_t memory_read(void *ctx, uint64_t offset, void *buf, uint32_t len)
+{
+	const memory_t *m = ctx;
+	if(offset >= m->size) return 0;
+	if(offset + len > m->size) len = (uint32_t)(m->size - offset);
+	memcpy(buf, m->data + offset, len);
+	return len;
+}
+
+/* Each profile folder with what its localusername file holds, then what the
+  * registry keeps about its users (gowithme_xreg_list): where the plugin looks
+  * for a profile's name, without sign-in ids or passwords. */
+static char *home_listing(void)
+{
+	char *out = malloc(REPORT_HOME_MAX);
+	if(!out) return NULL;
+	size_t n = 0;
+	out[0] = 0;
+
+	int fd;
+	CellFsDirent ent;
+	uint64_t nread = 0;
+	if(cellFsOpendir(GOWITHME_HOME_DIR, &fd) == CELL_FS_SUCCEEDED)
+	{
+		while(cellFsReaddir(fd, &ent, &nread) == CELL_FS_SUCCEEDED && nread && n < REPORT_HOME_MAX / 2)
+		{
+			if(ent.d_name[0] == '.') continue;
+			char path[128], name[GOWITHME_ACCOUNT_MAX * 2];
+			size_t size;
+			snprintf(path, sizeof(path), GOWITHME_HOME_DIR "/%s/localusername", ent.d_name);
+			char *text = file_load(path, 256, &size);
+			if(!text)           snprintf(name, sizeof(name), "missing");
+			else if(!size)      snprintf(name, sizeof(name), "empty");
+			else                snprintf(name, sizeof(name), "\"%s\"", text);
+			free(text);
+			n += (size_t)snprintf(out + n, REPORT_HOME_MAX - n, "%s localusername: %s\n", ent.d_name, name);
+		}
+		cellFsClosedir(fd);
+	}
+	else n += (size_t)snprintf(out + n, REPORT_HOME_MAX - n, GOWITHME_HOME_DIR ": cannot be read\n");
+
+	size_t size;
+	memory_t registry;
+	registry.data = file_load(GOWITHME_XREG_FILE, 1024 * 1024, &size);
+	registry.size = size;
+	if(!registry.data)
+	{
+		snprintf(out + n, REPORT_HOME_MAX - n, "\n" GOWITHME_XREG_FILE ": cannot be read\n");
+		return out;
+	}
+	n += (size_t)snprintf(out + n, REPORT_HOME_MAX - n, "\n" GOWITHME_XREG_FILE ", %u bytes:\n", (unsigned)size);
+	gowithme_xreg_list(memory_read, &registry, registry.size, "/setting/user/", out + n, REPORT_HOME_MAX - n);
+	free((void *)registry.data);
+	return out;
+}
+
+int report_gather(report_file_t *files, int max)
+{
+	int count = 0;
+	struct { const char *name; char *text; } all[] = {
+		{ "status.txt",       file_tail(STATUS_FILE, REPORT_STATUS_MAX) },
+		{ "gowithme.club.cfg", config_without_token() },
+		{ "autoexec.bat",     file_tail(GOWITHME_AUTOEXEC_FILE, REPORT_LOADER_MAX) },
+		{ "boot_plugins.txt", file_tail(BOOT_PLUGINS_FILE, REPORT_LOADER_MAX) },
+		{ "open.jsonl",       file_tail(OPEN_FILE, REPORT_OPEN_MAX) },
+		{ "queue.jsonl",      file_tail(GOWITHME_QUEUE_FILE, REPORT_QUEUE_MAX) },
+		{ "home.txt",         home_listing() },
+	};
+
+	for(size_t i = 0; i < sizeof(all) / sizeof(all[0]); i++)
+	{
+		if(count < max) { files[count].name = all[i].name; files[count].text = all[i].text; count++; }
+		else free(all[i].text);
+	}
+	return count;
+}
+
+void report_free(report_file_t *files, int count)
+{
+	for(int i = 0; i < count; i++) { free(files[i].text); files[i].text = NULL; }
+}

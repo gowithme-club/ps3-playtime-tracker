@@ -229,6 +229,21 @@ static void draw_footer(canvas_t *c, const assets_t *a, const hint_t *hints, int
 	{
 		x -= text_advance(&a->regular, hints[i].label, BODY_SIZE);
 		draw_text(c, &a->regular, hints[i].label, x, baseline, BODY_SIZE, TEXT);
+		if(hints[i].button == BUTTON_R1)
+		{
+			/* A shoulder button: its name on a rounded cap, as tall as a mark. */
+			const float cap = BUTTON_SIZE, radius = cap / 2;
+			const float name = text_advance(&a->bold, "R1", CAPTION_SIZE);
+			const float width = name + 16 > cap ? name + 16 : cap;
+			const float top = baseline - CAP_HEIGHT * BODY_SIZE / 2 - cap / 2;
+			x -= 8 + width;
+			fill_rect(c, x + radius, top, width - 2 * radius, cap, RAISED);
+			fill_circle(c, x + radius, top + radius, radius, RAISED);
+			fill_circle(c, x + width - radius, top + radius, radius, RAISED);
+			draw_text(c, &a->bold, "R1", x + (width - name) / 2, top + radius + CAP_HEIGHT * CAPTION_SIZE / 2, CAPTION_SIZE, TEXT);
+			x -= 32;
+			continue;
+		}
 		x -= 8 + BUTTON_BOX;
 		/* A mark is as tall as a capital and sits on the same middle, in the
 		  * colour it has on the gamepad. */
@@ -611,8 +626,9 @@ static void draw_help(canvas_t *c, const assets_t *a, const screen_state_t *s)
 	{
 		hint_t hints[] = { { BUTTON_SQUARE, say(s, S_LINK_AGAIN), 0 },
 		                   { BUTTON_TRIANGLE, say(s, S_REMOVE_PLUGIN), 0 },
+		                   { BUTTON_R1, say(s, S_SEND_REPORT), 0 },
 		                   { back_button(s), say(s, S_BACK), 1 } };
-		draw_footer(c, a, hints, 3);
+		draw_footer(c, a, hints, 4);
 		return;
 	}
 	hint_t hints[] = { { back_button(s), say(s, S_BACK), 1 } };
@@ -624,6 +640,36 @@ static float draw_message(canvas_t *c, const assets_t *a, const char *title, con
 	float y = draw_title(c, a, title, RIGHT - LEFT);
 	if(lead && lead[0]) y = draw_lead(c, a, lead, y, RIGHT - LEFT, MUTED);
 	return y;
+}
+
+/* The report from help: its code to send to support, as large as the pairing
+  * code, or why it did not go. */
+static void draw_report(canvas_t *c, const assets_t *a, const screen_state_t *s)
+{
+	char text[SCREEN_SHORT_TEXT_MAX];
+	float y;
+
+	switch(s->report)
+	{
+		case REPORT_SENDING:
+			draw_message(c, a, say(s, S_SENDING_REPORT), NULL);
+			return;
+		case REPORT_SENT:
+			y = draw_message(c, a, say(s, S_REPORT_SENT), say(s, S_REPORT_CODE));
+			draw_code(c, a, s->report_code, LEFT, baseline_at(&a->bold, y + 32, CODE_SIZE, CODE_LINE));
+			break;
+		default:
+			y = draw_message(c, a, say(s, S_REPORT_FAILED),
+			                 say(s, s->report == REPORT_OFFLINE ? S_OFFLINE_TEXT : S_NO_CODE_TEXT));
+			if(s->failure_detail[0])
+			{
+				snprintf(text, sizeof(text), say(s, S_SUPPORT_CODE), s->failure_detail);
+				draw_block(c, &a->regular, text, LEFT, y + 32, RIGHT - LEFT, CAPTION_SIZE, CAPTION_LINE, MUTED);
+			}
+			break;
+	}
+	hint_t hints[] = { { back_button(s), say(s, S_BACK), 1 } };
+	draw_footer(c, a, hints, 1);
 }
 
 static void draw_failed(canvas_t *c, const assets_t *a, const screen_state_t *s)
@@ -737,6 +783,9 @@ void draw_screen(canvas_t *c, const assets_t *a, const screen_state_t *s)
 			break;
 		case SCREEN_UPDATE:
 			draw_update(c, a, s);
+			break;
+		case SCREEN_REPORT:
+			draw_report(c, a, s);
 			break;
 	}
 	if(s->screen == SCREEN_LINKED || s->screen == SCREEN_PAIRING || s->screen == SCREEN_CLAIM) centre_body(c);

@@ -87,4 +87,10 @@ int update_check(const settings_t *server, const char *from, update_t *out);
 /* The update file, whole, in a malloc buffer of update->size bytes. 200 or an error. */
 int update_fetch(const settings_t *server, const update_t *update, unsigned char **data);
 
+/* The report a player sends from help (bodies.h), with the console's key. 200
+  * with the short code support asks for in code (a report sent minutes before
+  * gives its own code back), else the HTTP status or a negative network error
+  * code. */
+int report_send(const settings_t *server, const char *json, char *code, size_t size);
+
 #endif /* GOWITHME_NET_H */

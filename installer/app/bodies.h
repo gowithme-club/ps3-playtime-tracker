@@ -1,5 +1,6 @@
-/* The bodies of the installer's two requests that name the console: the pairing
-  * (POST /ingest/v1/pair) and the heartbeat it sends while its screen is open.
+/* The bodies of the installer's requests that name the console: the pairing
+  * (POST /ingest/v1/pair), the heartbeat it sends while its screen is open and
+  * the report a player sends from help (POST /ingest/v1/report).
   * Pure functions, so tests/bodies_test.c checks them on the workstation.
  *
   * Contract: the server's docs/ingest-api-v1-client.md.
@@ -94,6 +95,44 @@ static size_t gowithme_console_body(char *out, size_t size, const char *account,
 		}
 		p = gowithme_lit(p, end, "}");
 	}
+	return gowithme_body_end(out, p, end);
+}
+
+/* The texts files.c puts in a report come to about 40 KiB at most; escaping
+  * can make a byte six, so the body has room for every one of them. */
+#define GOWITHME_REPORT_TEXT_MAX  (40 * 1024)
+#define GOWITHME_REPORT_BODY_MAX  (6 * GOWITHME_REPORT_TEXT_MAX + 2048)
+
+/* The report a player sends from help (POST /ingest/v1/report): the files, and
+  * what the installer knows about the console. account and account_id: the
+  * profile open on it, as the plugin names it. Empty values are not sent. */
+static size_t gowithme_report_body(char *out, size_t size, const char *version,
+                                   const report_file_t *files, int count, int plugin_running,
+                                   const char *account, const char *account_id,
+                                   const char *firmware, const char *cfw)
+{
+	char *p = out;
+	const char *end = out + size;
+
+	p = gowithme_lit(p, end, "{");
+	p = gowithme_json_kv(p, end, "clientVersion", version);
+	p = gowithme_lit(p, end, ",\"files\":[");
+	for(int i = 0, written = 0; i < count; i++)
+	{
+		if(!files[i].text) continue;
+		if(written++) p = gowithme_lit(p, end, ",");
+		p = gowithme_lit(p, end, "{");
+		p = gowithme_json_kv(p, end, "name", files[i].name);
+		p = gowithme_lit(p, end, ",");
+		p = gowithme_json_kv(p, end, "text", files[i].text);
+		p = gowithme_lit(p, end, "}");
+	}
+	p = gowithme_lit(p, end, "],\"facts\":{\"pluginRunning\":");
+	p = gowithme_lit(p, end, plugin_running ? "true" : "false");
+	if(account[0])    { p = gowithme_lit(p, end, ","); p = gowithme_json_kv(p, end, "account", account); }
+	if(account_id[0]) { p = gowithme_lit(p, end, ","); p = gowithme_json_kv(p, end, "accountId", account_id); }
+	p = gowithme_body_system(p, end, firmware, cfw);
+	p = gowithme_lit(p, end, "}");
 	return gowithme_body_end(out, p, end);
 }
 
