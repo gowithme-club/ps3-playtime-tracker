@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 playtime tracker. gowithme.club: уся ігрова історія в одному профілі — з модифікованих консолей PS5, PS3 і Switch та офіційних акаунтів PlayStation, Steam, Xbox і Nintendo" width="100%"></a>
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 Playtime Tracker. gowithme.club: уся ігрова історія в одному профілі — з модифікованих консолей PS5, PS3 і Switch та офіційних акаунтів PlayStation, Steam, Xbox і Nintendo" width="100%"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
   <a href="../../LICENSE"><img alt="Ліцензія MIT" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# PS3 playtime tracker
+# PS3 Playtime Tracker
 
 Homebrew-трекер часу гри з відкритим вихідним кодом для PS3 з PS3HEN або
 кастомною прошивкою. Він записує час гри, ігрові сесії, зіграні години
@@ -155,7 +155,7 @@ make pkg             # інсталятор із плагіном усереди
 
 ## Інші платформи
 
-- **Модифіковані консолі:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)
+- **Модифіковані консолі:** [PS5 Playtime Tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch Playtime Tracker](https://github.com/gowithme-club/switch-playtime-tracker)
 - **Офіційні акаунти:** PlayStation · Steam · Xbox · Nintendo · Discord — на [gowithme.club](https://gowithme.club)
 
 ## Підтримка
