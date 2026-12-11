@@ -49,7 +49,7 @@ paquete de instalación lo configura todo y vincula la consola mediante un
 código QR.
 
 **Requisitos:** una PS3 con CFW, o con HFW y PS3HEN, que tenga webMAN instalado, y una cuenta gratuita de gowithme.club.<br>
-**Probado en:** 4.92 HFW con PS3HEN 3.5.0.
+**Probado en:** 4.86–4.93 HFW con PS3HEN 3.0.3–3.6.0, CFW con Cobra 8.2–8.5.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Un perfil de gowithme.club con sus juegos de PS3: 85 horas de juego y las horas jugadas en cada juego" width="100%">
@@ -106,7 +106,7 @@ No. Lee los trofeos del perfil de la consola y los envía a gowithme.club, no a
 PSN.
 
 **¿Funciona con PS3HEN?**
-Sí. Se ha probado en 4.92 HFW con PS3HEN 3.5.0. Con CFW funciona igual.
+Sí. Se ha probado en 4.86–4.93 HFW con PS3HEN 3.0.3–3.6.0. Con CFW funciona igual.
 
 **¿Se inicia solo?**
 Sí. Al vincular la consola, el plugin se añade a `/dev_hdd0/autoexec.bat`, que

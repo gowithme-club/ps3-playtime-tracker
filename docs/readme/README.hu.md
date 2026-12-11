@@ -48,7 +48,7 @@ profiloddal. Nem kell hozzá PSN-fiók. Egyetlen telepítőcsomag beállít mind
 és QR-kóddal csatolja a konzolt.
 
 **Szükséges:** CFW-t, vagy HFW-t és PS3HEN-t futtató PS3 telepített webMAN-nel, valamint egy ingyenes gowithme.club fiók.<br>
-**Tesztelve:** 4.92-es HFW, PS3HEN 3.5.0.
+**Tesztelve:** 4.86–4.93 HFW, PS3HEN 3.0.3–3.6.0; CFW, Cobra 8.2–8.5.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Egy gowithme.club profil a PS3-játékaival: 85 óra játékidő és az egyes játékokban játszott órák" width="100%">
@@ -106,7 +106,7 @@ Nem. A trófeákat a konzolon lévő profilból olvassa ki, és a gowithme.club
 oldalra küldi, nem a PSN-re.
 
 **Működik PS3HEN-nel?**
-Igen. 4.92-es HFW-n, PS3HEN 3.5.0-val tesztelték. CFW-vel ugyanígy működik.
+Igen. 4.86–4.93-as HFW-n, PS3HEN 3.0.3–3.6.0-val tesztelték. CFW-vel ugyanígy működik.
 
 **Magától elindul?**
 Igen. Csatoláskor a plugin bekerül a `/dev_hdd0/autoexec.bat` fájlba, amelyet a

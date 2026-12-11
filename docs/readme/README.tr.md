@@ -48,7 +48,7 @@ gerekmez. Tek bir yükleyici paket her şeyi kurar ve konsolu QR koduyla
 ilişkilendirir.
 
 **Gerekenler:** webMAN kurulu, CFW ya da PS3HEN'li HFW çalıştıran bir PS3 ve ücretsiz bir gowithme.club hesabı.<br>
-**Test edilen sürüm:** 4.92 HFW, PS3HEN 3.5.0.
+**Test edilen sürüm:** 4.86–4.93 HFW, PS3HEN 3.0.3–3.6.0 ile; CFW, Cobra 8.2–8.5 ile.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="PS3 oyunlarını gösteren bir gowithme.club profili: 85 saat oynama süresi ve her oyunda oynanan saatler" width="100%">
@@ -104,7 +104,7 @@ Hayır. Kupaları konsoldaki profilden okur ve PSN'e değil, gowithme.club
 sunucusuna gönderir.
 
 **PS3HEN ile çalışır mı?**
-Evet. 4.92 HFW üzerinde PS3HEN 3.5.0 ile test edildi. CFW'de de aynı şekilde
+Evet. 4.86–4.93 HFW üzerinde PS3HEN 3.0.3–3.6.0 ile test edildi. CFW'de de aynı şekilde
 çalışır.
 
 **Kendiliğinden başlar mı?**

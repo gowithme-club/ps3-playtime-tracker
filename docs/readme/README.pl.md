@@ -48,7 +48,7 @@ potrzebne. Jeden pakiet instalacyjny wszystko konfiguruje i łączy konsolę prz
 kod QR.
 
 **Wymagania:** PS3 z CFW albo z HFW i PS3HEN, z zainstalowanym webMAN, oraz darmowe konto na gowithme.club.<br>
-**Przetestowano:** 4.92 HFW z PS3HEN 3.5.0.
+**Przetestowano:** 4.86–4.93 HFW z PS3HEN 3.0.3–3.6.0, CFW z Cobra 8.2–8.5.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Profil na gowithme.club z grami na PS3: 85 godzin gry i przegrane godziny w każdej grze" width="100%">
@@ -104,7 +104,7 @@ Nie. Odczytuje trofea z profilu na konsoli i wysyła je na gowithme.club, a nie
 do PSN.
 
 **Czy działa z PS3HEN?**
-Tak. Przetestowano go na 4.92 HFW z PS3HEN 3.5.0. Z CFW działa tak samo.
+Tak. Przetestowano go na 4.86–4.93 HFW z PS3HEN 3.0.3–3.6.0. Z CFW działa tak samo.
 
 **Czy uruchamia się sam?**
 Tak. Połączenie konsoli dodaje wtyczkę do pliku `/dev_hdd0/autoexec.bat`, który

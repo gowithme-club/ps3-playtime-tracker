@@ -48,7 +48,7 @@ a synchronizuje je do tvého profilu na [gowithme.club](https://gowithme.club).
 konzoli přes QR kód.
 
 **Požadavky:** konzole PS3 s CFW, nebo s HFW a PS3HEN, na které je nainstalovaný webMAN, a bezplatný účet na gowithme.club.<br>
-**Testováno na:** 4.92 HFW s PS3HEN 3.5.0.
+**Testováno na:** 4.86–4.93 HFW s PS3HEN 3.0.3–3.6.0, CFW s Cobra 8.2–8.5.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Profil na gowithme.club s hrami pro PS3: 85 hodin herního času a odehrané hodiny v každé hře" width="100%">
@@ -103,7 +103,7 @@ Ne. Trofeje se čtou z profilu na konzoli.
 Ne. Čte trofeje z profilu na konzoli a posílá je na gowithme.club, ne do PSN.
 
 **Funguje s PS3HEN?**
-Ano. Testováno na 4.92 HFW s PS3HEN 3.5.0. S CFW funguje stejně.
+Ano. Testováno na 4.86–4.93 HFW s PS3HEN 3.0.3–3.6.0. S CFW funguje stejně.
 
 **Spouští se sám?**
 Ano. Při propojení se plugin přidá do `/dev_hdd0/autoexec.bat`, který webMAN

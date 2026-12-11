@@ -44,7 +44,7 @@
 PS3HEN 또는 커스텀 펌웨어(CFW)를 쓰는 PS3용 오픈 소스 홈브류 플레이 시간 트래커입니다. 플레이 시간, 플레이 기록, 누적 플레이 시간, 트로피를 기록해 [gowithme.club](https://gowithme.club) 프로필에 동기화합니다. PSN 계정은 필요 없습니다. 설치 패키지 하나로 설치하고 QR 코드로 콘솔을 연결합니다.
 
 **필요 사항:** CFW, 또는 HFW와 PS3HEN을 쓰고 webMAN이 설치된 PS3, 무료 gowithme.club 계정.<br>
-**테스트 환경:** 4.92 HFW, PS3HEN 3.5.0.
+**테스트 환경:** PS3HEN 3.0.3–3.6.0을 적용한 4.86–4.93 HFW, Cobra 8.2–8.5를 적용한 CFW.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="PS3 게임이 표시된 gowithme.club 프로필: 총 플레이 시간 85시간과 게임별 플레이 시간" width="100%">
@@ -88,7 +88,7 @@ FTP도, 직접 작성할 설정 파일도 필요 없습니다. 업데이트하�
 아니요. 콘솔의 사용자 프로필에서 트로피를 읽어 PSN이 아닌 gowithme.club으로 보냅니다.
 
 **PS3HEN에서도 작동하나요?**
-네. 4.92 HFW와 PS3HEN 3.5.0에서 테스트했습니다. CFW에서도 똑같이 작동합니다.
+네. 4.86–4.93 HFW와 PS3HEN 3.0.3–3.6.0에서 테스트했습니다. CFW에서도 똑같이 작동합니다.
 
 **자동으로 실행되나요?**
 네. 콘솔을 연결하면 webMAN이 부팅할 때 실행하는 `/dev_hdd0/autoexec.bat`에 플러그인이 추가됩니다. 이 파일의 다른 줄은 그대로 남습니다. HEN에서는 HEN을 활성화하면 플러그인이 실행됩니다.
