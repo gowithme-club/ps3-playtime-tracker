@@ -48,7 +48,7 @@ tunnit ja trophyt ja siirtää ne profiiliisi palvelussa
 asennuspaketti asentaa kaiken ja yhdistää konsolin QR-koodilla.
 
 **Vaatimukset:** PS3, jossa on CFW tai HFW ja PS3HEN sekä asennettu webMAN, ja ilmainen tili palvelussa gowithme.club.<br>
-**Testattu:** 4.92 HFW ja PS3HEN 3.5.0.
+**Testattu:** 4.86–4.93 HFW ja PS3HEN 3.0.3–3.6.0, CFW ja Cobra 8.2–8.5.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Profiili palvelussa gowithme.club ja sen PS3-pelit: 85 tuntia peliaikaa ja kussakin pelissä pelatut tunnit" width="100%">
@@ -106,7 +106,7 @@ Ei. Se lukee trophyt konsolin profiilista ja lähettää ne palveluun
 gowithme.club, ei PSN:ään.
 
 **Toimiiko se PS3HEN:n kanssa?**
-Toimii. Se on testattu versioilla 4.92 HFW ja PS3HEN 3.5.0. CFW:llä se toimii
+Toimii. Se on testattu versioilla 4.86–4.93 HFW ja PS3HEN 3.0.3–3.6.0. CFW:llä se toimii
 samalla tavalla.
 
 **Käynnistyykö se itsestään?**

@@ -48,7 +48,7 @@ trofi, lalu menyinkronkannya ke profil Anda di
 installer memasang semuanya dan menautkan konsol lewat kode QR.
 
 **Persyaratan:** PS3 dengan CFW, atau HFW dengan PS3HEN, yang sudah terpasang webMAN, serta akun gowithme.club gratis.<br>
-**Diuji pada:** 4.92 HFW dengan PS3HEN 3.5.0.
+**Diuji pada:** 4.86–4.93 HFW dengan PS3HEN 3.0.3–3.6.0, CFW dengan Cobra 8.2–8.5.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Profil gowithme.club yang menampilkan game PS3: 85 jam waktu bermain dan jam bermain di setiap game" width="100%">
@@ -106,7 +106,7 @@ Tidak. Trofi dibaca dari profil di konsol dan dikirim ke gowithme.club, bukan ke
 PSN.
 
 **Apakah bisa dipakai dengan PS3HEN?**
-Bisa. Pelacak ini diuji pada 4.92 HFW dengan PS3HEN 3.5.0. Di CFW, cara
+Bisa. Pelacak ini diuji pada 4.86–4.93 HFW dengan PS3HEN 3.0.3–3.6.0. Di CFW, cara
 kerjanya sama.
 
 **Apakah pelacak berjalan otomatis?**

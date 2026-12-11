@@ -49,7 +49,7 @@ einziges Installationspaket richtet alles ein und verknüpft die Konsole per
 QR-Code.
 
 **Voraussetzungen:** eine PS3 mit CFW oder mit HFW und PS3HEN, auf der webMAN installiert ist, sowie ein kostenloses Konto bei gowithme.club.<br>
-**Getestet auf:** 4.92 HFW mit PS3HEN 3.5.0.
+**Getestet auf:** 4.86–4.93 HFW mit PS3HEN 3.0.3–3.6.0, CFW mit Cobra 8.2–8.5.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Ein Profil auf gowithme.club mit seinen PS3-Spielen: 85 Stunden Spielzeit und die gespielten Stunden pro Spiel" width="100%">
@@ -108,7 +108,7 @@ Nein. Er liest die Trophäen aus dem Profil auf der Konsole und sendet sie an
 gowithme.club, nicht an PSN.
 
 **Funktioniert der Tracker mit PS3HEN?**
-Ja. Er wurde auf 4.92 HFW mit PS3HEN 3.5.0 getestet. Mit CFW funktioniert er
+Ja. Er wurde auf 4.86–4.93 HFW mit PS3HEN 3.0.3–3.6.0 getestet. Mit CFW funktioniert er
 genauso.
 
 **Startet der Tracker von selbst?**

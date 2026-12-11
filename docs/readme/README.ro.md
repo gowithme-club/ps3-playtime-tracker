@@ -48,7 +48,7 @@ cu firmware custom. Înregistrează timpul de joc, sesiunile de joc, orele jucat
 pachet de instalare îl configurează și leagă consola printr-un cod QR.
 
 **Cerințe:** un PS3 cu CFW sau cu HFW și PS3HEN, cu webMAN instalat, și un cont gratuit pe gowithme.club.<br>
-**Testat pe:** 4.92 HFW cu PS3HEN 3.5.0.
+**Testat pe:** 4.86–4.93 HFW cu PS3HEN 3.0.3–3.6.0, CFW cu Cobra 8.2–8.5.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Un profil pe gowithme.club cu jocurile sale de PS3: 85 de ore de joc și orele jucate în fiecare joc" width="100%">
@@ -104,7 +104,7 @@ Nu. Pluginul citește trofeele din profilul de pe consolă și le trimite pe
 gowithme.club, nu în PSN.
 
 **Funcționează cu PS3HEN?**
-Da. A fost testat pe 4.92 HFW cu PS3HEN 3.5.0. Pe CFW funcționează la fel.
+Da. A fost testat pe 4.86–4.93 HFW cu PS3HEN 3.0.3–3.6.0. Pe CFW funcționează la fel.
 
 **Pornește singur?**
 Da. La legare, pluginul se adaugă în `/dev_hdd0/autoexec.bat`, pe care webMAN

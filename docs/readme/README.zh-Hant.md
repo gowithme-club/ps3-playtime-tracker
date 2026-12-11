@@ -44,7 +44,7 @@
 開源的自製遊玩時間追蹤器，適用於使用PS3HEN或自製韌體（CFW）的PS3。它會記錄遊玩時間、每次遊玩紀錄、遊玩時數和獎盃，並同步至你在[gowithme.club](https://gowithme.club)的個人檔案。不需要PSN帳號。只要一個安裝套件即可完成設定，並透過QR碼連結主機。
 
 **需求**：已安裝webMAN、使用CFW（或HFW搭配PS3HEN）的PS3，以及免費的gowithme.club帳號。<br>
-**測試環境**：4.92 HFW搭配PS3HEN 3.5.0。
+**測試環境**：4.86–4.93 HFW搭配PS3HEN 3.0.3–3.6.0，CFW搭配Cobra 8.2–8.5。
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="顯示PS3遊戲的gowithme.club個人檔案：總遊玩時間85小時，以及每款遊戲的遊玩時數" width="100%">
@@ -88,7 +88,7 @@
 不會。它從主機上的使用者資料讀取獎盃，並傳送至gowithme.club，而不是PSN。
 
 **支援PS3HEN嗎？**
-支援。已在4.92 HFW搭配PS3HEN 3.5.0上測試。CFW也一樣可用。
+支援。已在4.86–4.93 HFW搭配PS3HEN 3.0.3–3.6.0上測試。CFW也一樣可用。
 
 **會自動啟動嗎？**
 會。連結時會將插件加入`/dev_hdd0/autoexec.bat`，webMAN會在開機時執行這個檔案；檔案中的其他內容保持不變。使用HEN時，插件會在啟用HEN後啟動。

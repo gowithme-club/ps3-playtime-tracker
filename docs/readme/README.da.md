@@ -48,7 +48,7 @@ antal spillede timer og trofæer og synkroniserer dem med din profil på
 installationspakke sætter det hele op og tilknytter konsollen med en QR-kode.
 
 **Kræver:** en PS3 med CFW eller med HFW og PS3HEN, med webMAN installeret, og en gratis konto på gowithme.club.<br>
-**Testet på:** 4.92 HFW med PS3HEN 3.5.0.
+**Testet på:** 4.86–4.93 HFW med PS3HEN 3.0.3–3.6.0, CFW med Cobra 8.2–8.5.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="En profil på gowithme.club med sine PS3-spil: 85 timers spilletid og antal spillede timer i hvert spil" width="100%">
@@ -104,7 +104,7 @@ Nej. Den læser trofæerne fra profilen på konsollen og sender dem til
 gowithme.club, ikke til PSN.
 
 **Virker den med PS3HEN?**
-Ja. Den er testet på 4.92 HFW med PS3HEN 3.5.0. CFW virker på samme måde.
+Ja. Den er testet på 4.86–4.93 HFW med PS3HEN 3.0.3–3.6.0. CFW virker på samme måde.
 
 **Starter den af sig selv?**
 Ja. Ved tilknytningen føjes pluginet til `/dev_hdd0/autoexec.bat`, som webMAN

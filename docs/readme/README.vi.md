@@ -48,7 +48,7 @@ bạn. Không cần tài khoản PSN. Chỉ cần một gói cài đặt để t
 liên kết máy bằng mã QR.
 
 **Yêu cầu:** PS3 chạy CFW, hoặc HFW với PS3HEN, đã cài webMAN, và một tài khoản gowithme.club miễn phí.<br>
-**Đã thử trên:** 4.92 HFW với PS3HEN 3.5.0.
+**Đã thử trên:** 4.86–4.93 HFW kèm PS3HEN 3.0.3–3.6.0, CFW kèm Cobra 8.2–8.5.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Một hồ sơ gowithme.club hiển thị các game PS3: 85 giờ chơi và số giờ đã chơi ở từng game" width="100%">
@@ -104,7 +104,7 @@ Không. Nó đọc danh hiệu từ hồ sơ trên máy và gửi lên gowithme.
 lên PSN.
 
 **Có chạy được với PS3HEN không?**
-Có. Đã thử trên 4.92 HFW với PS3HEN 3.5.0. Với CFW cũng hoạt động như vậy.
+Có. Đã thử trên 4.86–4.93 HFW với PS3HEN 3.0.3–3.6.0. Với CFW cũng hoạt động như vậy.
 
 **Nó có tự khởi động không?**
 Có. Khi liên kết, plugin được thêm vào `/dev_hdd0/autoexec.bat`, tệp mà webMAN

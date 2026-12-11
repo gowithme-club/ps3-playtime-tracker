@@ -48,7 +48,7 @@ jogadas e os troféus e sincroniza tudo com o seu perfil no
 pacote de instalação configura tudo e vincula o console por um código QR.
 
 **Requisitos:** um PS3 com CFW, ou com HFW e PS3HEN, com o webMAN instalado, além de uma conta gratuita no gowithme.club.<br>
-**Testado em:** 4.92 HFW com PS3HEN 3.5.0.
+**Testado em:** 4.86–4.93 HFW com PS3HEN 3.0.3–3.6.0, CFW com Cobra 8.2–8.5.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Um perfil no gowithme.club com os jogos de PS3: 85 horas de tempo de jogo e as horas jogadas em cada jogo" width="100%">
@@ -105,7 +105,7 @@ Não. Ele lê os troféus do perfil no console e os envia para o gowithme.club, 
 para a PSN.
 
 **Funciona com PS3HEN?**
-Sim. Foi testado no 4.92 HFW com PS3HEN 3.5.0. Com CFW funciona do mesmo jeito.
+Sim. Foi testado no 4.86–4.93 HFW com PS3HEN 3.0.3–3.6.0. Com CFW funciona do mesmo jeito.
 
 **Ele inicia sozinho?**
 Sim. A vinculação adiciona o plugin ao `/dev_hdd0/autoexec.bat`, que o webMAN

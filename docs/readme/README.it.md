@@ -48,7 +48,7 @@ Non serve un account PSN. Un unico pacchetto di installazione configura tutto e
 collega la console tramite un codice QR.
 
 **Requisiti:** una PS3 con CFW, o con HFW e PS3HEN, con webMAN installato, e un account gowithme.club gratuito.<br>
-**Testato su:** 4.92 HFW con PS3HEN 3.5.0.
+**Testato su:** 4.86–4.93 HFW con PS3HEN 3.0.3–3.6.0, CFW con Cobra 8.2–8.5.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Un profilo gowithme.club con i suoi giochi PS3: 85 ore di gioco e le ore giocate in ciascun gioco" width="100%">
@@ -105,7 +105,7 @@ No. Legge i trofei dal profilo sulla console e li invia a gowithme.club, non al
 PSN.
 
 **Funziona con PS3HEN?**
-Sì. È stato testato su 4.92 HFW con PS3HEN 3.5.0. Con CFW funziona allo stesso
+Sì. È stato testato su 4.86–4.93 HFW con PS3HEN 3.0.3–3.6.0. Con CFW funziona allo stesso
 modo.
 
 **Si avvia da solo?**

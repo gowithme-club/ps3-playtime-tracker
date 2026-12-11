@@ -48,7 +48,7 @@ Ingen PSN-konto nødvendig. Én installasjonspakke setter alt opp og kobler til
 konsollen med en QR-kode.
 
 **Krever:** en PS3 med CFW, eller HFW med PS3HEN, der webMAN er installert, og en gratis konto på gowithme.club.<br>
-**Testet på:** 4.92 HFW med PS3HEN 3.5.0.
+**Testet på:** 4.86–4.93 HFW med PS3HEN 3.0.3–3.6.0, CFW med Cobra 8.2–8.5.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="En profil på gowithme.club som viser PS3-spillene sine: 85 timer spilletid og timene spilt i hvert spill" width="100%">
@@ -104,7 +104,7 @@ Nei. Den leser trofeene fra profilen på konsollen og sender dem til
 gowithme.club, ikke til PSN.
 
 **Fungerer den med PS3HEN?**
-Ja. Den er testet på 4.92 HFW med PS3HEN 3.5.0. CFW fungerer på samme måte.
+Ja. Den er testet på 4.86–4.93 HFW med PS3HEN 3.0.3–3.6.0. CFW fungerer på samme måte.
 
 **Starter den av seg selv?**
 Ja. Ved tilkobling legges pluginen til i `/dev_hdd0/autoexec.bat`, som webMAN

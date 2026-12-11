@@ -48,7 +48,7 @@ jeu, les heures jouées et les trophées, et les synchronise avec votre profil s
 d’installation met tout en place et associe la console par code QR.
 
 **Prérequis :** une PS3 en CFW, ou en HFW avec PS3HEN, avec webMAN installé, et un compte gowithme.club gratuit.<br>
-**Testé sur :** HFW 4.92 avec PS3HEN 3.5.0.
+**Testé sur :** 4.86–4.93 HFW avec PS3HEN 3.0.3–3.6.0, CFW avec Cobra 8.2–8.5.
 
 <p align="center">
   <img src="../../.github/assets/profile.png" alt="Un profil gowithme.club avec ses jeux PS3 : 85 heures de jeu et les heures jouées dans chaque jeu" width="100%">
@@ -105,7 +105,7 @@ Non. Il lit les trophées dans le profil de la console et les envoie à
 gowithme.club, pas au PSN.
 
 **Fonctionne-t-il avec PS3HEN ?**
-Oui. Il a été testé sur HFW 4.92 avec PS3HEN 3.5.0. En CFW, il fonctionne de la
+Oui. Il a été testé sur HFW 4.86–4.93 avec PS3HEN 3.0.3–3.6.0. En CFW, il fonctionne de la
 même façon.
 
 **Démarre-t-il tout seul ?**
