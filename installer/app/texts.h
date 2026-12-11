@@ -661,7 +661,7 @@ static const char *const installer_strings[S_COUNT][GOWITHME_LANG_COUNT]
 		[GOWITHME_LANG_TR] = "Tekrar dene",
 	},
 	[S_WELCOME_TITLE] = {
-		[GOWITHME_LANG_EN] = "PS3 playtime tracker",
+		[GOWITHME_LANG_EN] = "PS3 Playtime Tracker",
 		[GOWITHME_LANG_RU] = "Трекер игрового времени для PS3",
 		[GOWITHME_LANG_JA] = "PS3用\xE2\x80\x8B" "プレイ時間\xE2\x80\x8B" "トラッカー",
 		[GOWITHME_LANG_FR] = "Suivi du temps de jeu pour PS3",

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 playtime tracker。gowithme.club：一份个人资料，记录全部游戏历程，涵盖已越狱或装有自制系统的PS5、PS3和Switch主机，以及PlayStation、Steam、Xbox和Nintendo官方账号" width="100%"></a>
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 Playtime Tracker。gowithme.club：一份个人资料，记录全部游戏历程，涵盖已越狱或装有自制系统的PS5、PS3和Switch主机，以及PlayStation、Steam、Xbox和Nintendo官方账号" width="100%"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
   <a href="../../LICENSE"><img alt="MIT许可证" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# PS3 playtime tracker
+# PS3 Playtime Tracker
 
 一款开源的自制游戏时长追踪器，适用于装有PS3HEN或自制系统（CFW）的PS3。它会记录游戏时长、游玩记录、游玩小时数和奖杯，并同步到你在[gowithme.club](https://gowithme.club)上的个人资料。无需PSN账号。只需一个安装包即可完成安装，并通过二维码关联主机。
 
@@ -122,7 +122,7 @@ make pkg             # 内含插件的安装程序
 
 ## 其他平台
 
-- **已越狱或装有自制系统的主机**：[PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)
+- **已越狱或装有自制系统的主机**：[PS5 Playtime Tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch Playtime Tracker](https://github.com/gowithme-club/switch-playtime-tracker)
 - **官方账号**：PlayStation · Steam · Xbox · Nintendo · Discord，可在[gowithme.club](https://gowithme.club)上关联
 
 ## 支持

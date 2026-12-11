@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 playtime tracker. gowithme.club: 모든 게임 기록을 하나의 프로필에. 탈옥하거나 CFW를 설치한 PS5, PS3, Switch 콘솔부터 PlayStation, Steam, Xbox, Nintendo 공식 계정까지" width="100%"></a>
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 Playtime Tracker. gowithme.club: 모든 게임 기록을 하나의 프로필에. 탈옥하거나 CFW를 설치한 PS5, PS3, Switch 콘솔부터 PlayStation, Steam, Xbox, Nintendo 공식 계정까지" width="100%"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
   <a href="../../LICENSE"><img alt="MIT 라이선스" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# PS3 playtime tracker
+# PS3 Playtime Tracker
 
 PS3HEN 또는 커스텀 펌웨어(CFW)를 쓰는 PS3용 오픈 소스 홈브류 플레이 시간 트래커입니다. 플레이 시간, 플레이 기록, 누적 플레이 시간, 트로피를 기록해 [gowithme.club](https://gowithme.club) 프로필에 동기화합니다. PSN 계정은 필요 없습니다. 설치 패키지 하나로 설치하고 QR 코드로 콘솔을 연결합니다.
 
@@ -122,7 +122,7 @@ make pkg             # 플러그인이 포함된 설치 프로그램
 
 ## 다른 플랫폼
 
-- **탈옥·CFW 콘솔:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)
+- **탈옥·CFW 콘솔:** [PS5 Playtime Tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch Playtime Tracker](https://github.com/gowithme-club/switch-playtime-tracker)
 - **공식 계정:** PlayStation · Steam · Xbox · Nintendo · Discord ([gowithme.club](https://gowithme.club)에서 연결)
 
 ## 지원

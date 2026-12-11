@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 playtime tracker。gowithme.club：脱獄・CFW導入済みのPS5、PS3、Switchと、PlayStation、Steam、Xbox、Nintendoの公式アカウントから、すべてのゲーム履歴をひとつのプロフィールに" width="100%"></a>
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 Playtime Tracker。gowithme.club：脱獄・CFW導入済みのPS5、PS3、Switchと、PlayStation、Steam、Xbox、Nintendoの公式アカウントから、すべてのゲーム履歴をひとつのプロフィールに" width="100%"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
   <a href="../../LICENSE"><img alt="MITライセンス" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# PS3 playtime tracker
+# PS3 Playtime Tracker
 
 PS3HENまたはカスタムファームウェア（CFW）を導入したPS3向けの、オープンソースのhomebrewプレイ時間トラッカーです。プレイ時間、プレイ履歴、総プレイ時間、トロフィーを記録し、[gowithme.club](https://gowithme.club)のプロフィールに同期します。PSNアカウントは不要です。インストーラーのパッケージひとつでセットアップでき、QRコードで本体をリンクできます。
 
@@ -122,7 +122,7 @@ make pkg             # プラグインを含むインストーラー
 
 ## ほかのプラットフォーム
 
-- **脱獄・CFW導入済みのゲーム機**：[PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)
+- **脱獄・CFW導入済みのゲーム機**：[PS5 Playtime Tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch Playtime Tracker](https://github.com/gowithme-club/switch-playtime-tracker)
 - **公式アカウント**：PlayStation · Steam · Xbox · Nintendo · Discord（[gowithme.club](https://gowithme.club)でリンク）
 
 ## サポート

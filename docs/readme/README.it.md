@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 playtime tracker. gowithme.club: tutta la tua storia di gioco in un unico profilo, da console PS5, PS3 e Switch modificate e dagli account ufficiali PlayStation, Steam, Xbox e Nintendo" width="100%"></a>
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 Playtime Tracker. gowithme.club: tutta la tua storia di gioco in un unico profilo, da console PS5, PS3 e Switch modificate e dagli account ufficiali PlayStation, Steam, Xbox e Nintendo" width="100%"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
   <a href="../../LICENSE"><img alt="Licenza MIT" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# PS3 playtime tracker
+# PS3 Playtime Tracker
 
 Un tracker del tempo di gioco homebrew e open source per PS3 con PS3HEN o
 custom firmware. Registra tempo di gioco, sessioni di gioco, ore giocate e
@@ -156,7 +156,7 @@ make pkg             # l’installer con il plugin al suo interno
 
 ## Altre piattaforme
 
-- **Console modificate:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)
+- **Console modificate:** [PS5 Playtime Tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch Playtime Tracker](https://github.com/gowithme-club/switch-playtime-tracker)
 - **Account ufficiali:** PlayStation · Steam · Xbox · Nintendo · Discord, su [gowithme.club](https://gowithme.club)
 
 ## Supporto

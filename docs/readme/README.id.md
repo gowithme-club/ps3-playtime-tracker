@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 playtime tracker. gowithme.club: seluruh riwayat game Anda dalam satu profil, dari konsol PS5, PS3, dan Switch yang dimodifikasi serta akun resmi PlayStation, Steam, Xbox, dan Nintendo" width="100%"></a>
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 Playtime Tracker. gowithme.club: seluruh riwayat game Anda dalam satu profil, dari konsol PS5, PS3, dan Switch yang dimodifikasi serta akun resmi PlayStation, Steam, Xbox, dan Nintendo" width="100%"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
   <a href="../../LICENSE"><img alt="Lisensi MIT" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# PS3 playtime tracker
+# PS3 Playtime Tracker
 
 Pelacak waktu bermain homebrew open source untuk PS3 dengan PS3HEN atau custom
 firmware. Pelacak ini mencatat waktu bermain, sesi bermain, jam bermain, dan
@@ -155,7 +155,7 @@ make pkg             # installer dengan plugin di dalamnya
 
 ## Platform lain
 
-- **Konsol yang dimodifikasi:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)
+- **Konsol yang dimodifikasi:** [PS5 Playtime Tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch Playtime Tracker](https://github.com/gowithme-club/switch-playtime-tracker)
 - **Akun resmi:** PlayStation · Steam · Xbox · Nintendo · Discord, di [gowithme.club](https://gowithme.club)
 
 ## Dukungan

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 playtime tracker. gowithme.club: toàn bộ lịch sử chơi game trong một hồ sơ, từ các máy PS5, PS3 và Switch đã mod và các tài khoản PlayStation, Steam, Xbox và Nintendo chính thức" width="100%"></a>
+  <a href="https://gowithme.club"><img src="../../.github/assets/banner.png" alt="PS3 Playtime Tracker. gowithme.club: toàn bộ lịch sử chơi game trong một hồ sơ, từ các máy PS5, PS3 và Switch đã mod và các tài khoản PlayStation, Steam, Xbox và Nintendo chính thức" width="100%"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
   <a href="../../LICENSE"><img alt="Giấy phép MIT" src="https://img.shields.io/badge/license-MIT-C7F547?style=flat-square&labelColor=131C16"></a>
 </p>
 
-# PS3 playtime tracker
+# PS3 Playtime Tracker
 
 Trình theo dõi thời gian chơi homebrew mã nguồn mở dành cho PS3 chạy PS3HEN
 hoặc custom firmware. Ghi lại thời gian chơi, các phiên chơi, số giờ đã chơi và
@@ -152,7 +152,7 @@ make pkg             # trình cài đặt có sẵn plugin bên trong
 
 ## Nền tảng khác
 
-- **Máy đã mod:** [PS5 playtime tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch playtime tracker](https://github.com/gowithme-club/switch-playtime-tracker)
+- **Máy đã mod:** [PS5 Playtime Tracker](https://github.com/gowithme-club/ps5-playtime-tracker) · [Switch Playtime Tracker](https://github.com/gowithme-club/switch-playtime-tracker)
 - **Tài khoản chính thức:** PlayStation · Steam · Xbox · Nintendo · Discord, trên [gowithme.club](https://gowithme.club)
 
 ## Hỗ trợ
