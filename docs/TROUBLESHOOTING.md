@@ -11,7 +11,7 @@ notifications and files.
 |---|---|
 | "Can't reach gowithme.club" | check the console's internet connection. If you block updates through DNS, let `gowithme.club` through |
 | "Couldn't get a code" | try again in a minute |
-| "Couldn't install the plugin" | free up space on the hard drive and try again |
+| "Couldn't install the tracker" | free up space on the hard drive and try again |
 
 If that does not help, write to [support on Telegram](https://t.me/gowithme_club_support)
 and attach the code from the screen.
@@ -26,9 +26,9 @@ we will see what the console sees without asking you for files.
 
 ## The console is linked, but the plugin is not running
 
-The installer says in red: "The plugin starts after you restart the console."
-Restart the console, and on HEN enable HEN too: the plugin starts by itself a
-few seconds after the XMB appears.
+The installer says in red: "The tracker isn't running." Restart the console,
+and on HEN enable HEN too: the plugin starts by itself a few seconds after the
+XMB appears.
 
 ## The XMB does not come up after a restart
 
@@ -71,7 +71,7 @@ the session and trophy notifications:
 
 If you do not want notifications, add the line `popups = false` to
 `/dev_hdd0/plugins/gowithme.club.cfg`: the plugin works silently and still
-counts and sends. The change takes effect within ten seconds.
+counts and sends. The change takes effect after the console restarts.
 
 ## The plugin does not see the game or does not send data
 
