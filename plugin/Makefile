@@ -1,5 +1,5 @@
-# Builds the VSH plugin. Runs inside the ps3-playtime-cellsdk image, where the win32 binaries
-# of the Cell SDK are wrapped in wine (see docker/cellsdk-entrypoint.sh).
+# Builds the VSH plugin. Runs in the x86_64 VM (root Makefile, target sprx), where the win32
+# binaries of the Cell SDK are wrapped in wine (see scripts/vm-setup.sh).
 #
 # The build scheme repeats webMAN MOD's: it has been proven there for years, and any difference
 # in the CRT or flags shows up on the PS3 as a console freeze, not a compile error.

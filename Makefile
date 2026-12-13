@@ -1,19 +1,9 @@
-CELL_SDK_HOST ?= $(CURDIR)/sdk/cell
 VM_PROJECT_DIR ?= $(CURDIR)
-SDK_IMAGE     := ps3-playtime-cellsdk
 
 # The version lives in plugin/version.h and goes into the artifact name from there.
 VERSION       := $(shell sed -n 's/.*GOWITHME_VERSION "\(.*\)".*/\1/p' plugin/version.h)
 
-# Run only on a real x86_64: under user-mode emulation wine cannot start the
-# win32 compiler. On Apple Silicon:
-#   colima start --profile x86 --arch x86_64 --vm-type qemu
-DOCKER_SDK := docker run --rm \
-	-v $(CURDIR):/src \
-	-v $(CELL_SDK_HOST):/opt/cell-win:ro \
-	$(SDK_IMAGE)
-
-.PHONY: sdk-image sdk-check sprx pkg preview sdk-shell test test-host vm vm-shell signing-tools
+.PHONY: sprx pkg preview test test-host vm vm-shell signing-tools
 
 # Tests that need neither a PS3 nor the Cell SDK: they run natively on the host.
 test: test-host
@@ -106,14 +96,3 @@ preview:
 		installer/app/preview.c installer/app/canvas.c installer/app/screens.c \
 		installer/third_party/qrcodegen.c -lm -o dist/preview/preview
 	dist/preview/preview "$(FONTS)" installer/assets dist/preview 1920 1080 $(LANGS)
-
-# An image with the Cell SDK under wine, for those with a real x86_64 Linux.
-# It does not work on Apple Silicon.
-sdk-image:
-	docker build --platform linux/amd64 -f docker/Dockerfile.cellsdk -t $(SDK_IMAGE) docker/
-
-sdk-check:
-	$(DOCKER_SDK) sh -c 'ppu-lv2-gcc --version | head -2'
-
-sdk-shell:
-	docker run --rm -it -v $(CURDIR):/src -v $(CELL_SDK_HOST):/opt/cell-win:ro $(SDK_IMAGE)
