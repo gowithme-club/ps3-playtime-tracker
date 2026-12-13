@@ -51,7 +51,7 @@ Homebrew-трекер часу гри з відкритим вихідним к�
 **Перевірено на:** 4.86–4.93 HFW з PS3HEN 3.0.3–3.6.0, CFW з Cobra 8.2–8.5.
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="Профіль на gowithme.club з іграми для PS3: 85 годин гри та кількість годин у кожній грі" width="100%">
+  <img src="../../.github/assets/profile.png" alt="Профіль на gowithme.club з іграми для PS3: 98 годин гри та кількість годин у кожній грі" width="100%">
 </p>
 
 ## Можливості

@@ -51,7 +51,7 @@ QR-коду.
 **Проверено:** 4.86–4.93 HFW с PS3HEN 3.0.3–3.6.0, CFW с Cobra 8.2–8.5.
 
 <p align="center">
-  <img src="../../.github/assets/profile.ru.png" alt="Профиль на gowithme.club с играми PS3: 85 часов и время в каждой игре" width="100%">
+  <img src="../../.github/assets/profile.ru.png" alt="Профиль на gowithme.club с играми PS3: 98 часов и время в каждой игре" width="100%">
 </p>
 
 ## Возможности

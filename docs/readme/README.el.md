@@ -51,7 +51,7 @@ Homebrew ανοιχτού κώδικα για PS3 με PS3HEN ή custom firmware
 **Δοκιμάστηκε σε:** 4.86–4.93 HFW με PS3HEN 3.0.3–3.6.0, CFW με Cobra 8.2–8.5.
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="Προφίλ στο gowithme.club με τα παιχνίδια PS3: 85 ώρες παιχνιδιού και οι ώρες σε κάθε παιχνίδι" width="100%">
+  <img src="../../.github/assets/profile.png" alt="Προφίλ στο gowithme.club με τα παιχνίδια PS3: 98 ώρες παιχνιδιού και οι ώρες σε κάθε παιχνίδι" width="100%">
 </p>
 
 ## Δυνατότητες

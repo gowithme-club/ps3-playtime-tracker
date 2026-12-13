@@ -51,7 +51,7 @@ konzoli přes QR kód.
 **Testováno na:** 4.86–4.93 HFW s PS3HEN 3.0.3–3.6.0, CFW s Cobra 8.2–8.5.
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="Profil na gowithme.club s hrami pro PS3: 85 hodin herního času a odehrané hodiny v každé hře" width="100%">
+  <img src="../../.github/assets/profile.png" alt="Profil na gowithme.club s hrami pro PS3: 98 hodin herního času a odehrané hodiny v každé hře" width="100%">
 </p>
 
 ## Funkce

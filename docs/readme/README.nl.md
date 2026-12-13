@@ -51,7 +51,7 @@ console via een QR-code.
 **Getest op:** 4.86–4.93 HFW met PS3HEN 3.0.3–3.6.0, CFW met Cobra 8.2–8.5.
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="Een profiel op gowithme.club met PS3-games: 85 uur speeltijd en de gespeelde uren per game" width="100%">
+  <img src="../../.github/assets/profile.png" alt="Een profiel op gowithme.club met PS3-games: 98 uur speeltijd en de gespeelde uren per game" width="100%">
 </p>
 
 ## Functies

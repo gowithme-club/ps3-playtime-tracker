@@ -47,7 +47,7 @@ PS3HEN 또는 커스텀 펌웨어(CFW)를 쓰는 PS3용 오픈 소스 홈브류 
 **테스트 환경:** PS3HEN 3.0.3–3.6.0을 적용한 4.86–4.93 HFW, Cobra 8.2–8.5를 적용한 CFW.
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="PS3 게임이 표시된 gowithme.club 프로필: 총 플레이 시간 85시간과 게임별 플레이 시간" width="100%">
+  <img src="../../.github/assets/profile.png" alt="PS3 게임이 표시된 gowithme.club 프로필: 총 플레이 시간 98시간과 게임별 플레이 시간" width="100%">
 </p>
 
 ## 기능

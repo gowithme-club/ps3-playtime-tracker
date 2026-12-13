@@ -50,7 +50,7 @@
 **تم الاختبار على:** HFW 4.86–4.93 مع PS3HEN 3.0.3–3.6.0، وCFW مع Cobra 8.2–8.5.
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="ملف تعريف على gowithme.club يعرض ألعاب PS3: 85 ساعة من وقت اللعب وعدد ساعات اللعب في كل لعبة" width="100%">
+  <img src="../../.github/assets/profile.png" alt="ملف تعريف على gowithme.club يعرض ألعاب PS3: 98 ساعة من وقت اللعب وعدد ساعات اللعب في كل لعبة" width="100%">
 </p>
 
 ## الميزات

@@ -51,7 +51,7 @@ pachet de instalare îl configurează și leagă consola printr-un cod QR.
 **Testat pe:** 4.86–4.93 HFW cu PS3HEN 3.0.3–3.6.0, CFW cu Cobra 8.2–8.5.
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="Un profil pe gowithme.club cu jocurile sale de PS3: 85 de ore de joc și orele jucate în fiecare joc" width="100%">
+  <img src="../../.github/assets/profile.png" alt="Un profil pe gowithme.club cu jocurile sale de PS3: 98 de ore de joc și orele jucate în fiecare joc" width="100%">
 </p>
 
 ## Funcții

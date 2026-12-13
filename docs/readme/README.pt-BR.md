@@ -51,7 +51,7 @@ pacote de instalação configura tudo e vincula o console por um código QR.
 **Testado em:** 4.86–4.93 HFW com PS3HEN 3.0.3–3.6.0, CFW com Cobra 8.2–8.5.
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="Um perfil no gowithme.club com os jogos de PS3: 85 horas de tempo de jogo e as horas jogadas em cada jogo" width="100%">
+  <img src="../../.github/assets/profile.png" alt="Um perfil no gowithme.club com os jogos de PS3: 98 horas de tempo de jogo e as horas jogadas em cada jogo" width="100%">
 </p>
 
 ## Recursos

@@ -47,7 +47,7 @@
 **ทดสอบบน:** 4.86–4.93 HFW กับ PS3HEN 3.0.3–3.6.0, CFW กับ Cobra 8.2–8.5
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="โปรไฟล์ gowithme.club ที่แสดงเกม PS3: เวลาเล่นรวม 85 ชั่วโมง และชั่วโมงที่เล่นในแต่ละเกม" width="100%">
+  <img src="../../.github/assets/profile.png" alt="โปรไฟล์ gowithme.club ที่แสดงเกม PS3: เวลาเล่นรวม 98 ชั่วโมง และชั่วโมงที่เล่นในแต่ละเกม" width="100%">
 </p>
 
 ## ฟีเจอร์

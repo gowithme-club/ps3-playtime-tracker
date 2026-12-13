@@ -51,7 +51,7 @@ code.
 **Tested on:** 4.86–4.93 HFW with PS3HEN 3.0.3–3.6.0, CFW with Cobra 8.2–8.5.
 
 <p align="center">
-  <img src=".github/assets/profile.png" alt="A gowithme.club profile showing its PS3 games: 85 hours of playtime and the hours played in each game" width="100%">
+  <img src=".github/assets/profile.png" alt="A gowithme.club profile showing its PS3 games: 98 hours of playtime and the hours played in each game" width="100%">
 </p>
 
 ## Features

@@ -51,7 +51,7 @@ collega la console tramite un codice QR.
 **Testato su:** 4.86–4.93 HFW con PS3HEN 3.0.3–3.6.0, CFW con Cobra 8.2–8.5.
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="Un profilo gowithme.club con i suoi giochi PS3: 85 ore di gioco e le ore giocate in ciascun gioco" width="100%">
+  <img src="../../.github/assets/profile.png" alt="Un profilo gowithme.club con i suoi giochi PS3: 98 ore di gioco e le ore giocate in ciascun gioco" width="100%">
 </p>
 
 ## Funzionalità

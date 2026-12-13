@@ -47,7 +47,7 @@
 **测试环境**：4.86–4.93 HFW搭配PS3HEN 3.0.3–3.6.0，CFW搭配Cobra 8.2–8.5。
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="gowithme.club个人资料中的PS3游戏：共85小时游戏时长，以及每款游戏的游玩时长" width="100%">
+  <img src="../../.github/assets/profile.png" alt="gowithme.club个人资料中的PS3游戏：共98小时游戏时长，以及每款游戏的游玩时长" width="100%">
 </p>
 
 ## 功能
