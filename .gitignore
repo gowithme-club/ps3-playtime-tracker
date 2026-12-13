@@ -30,8 +30,5 @@ gowithme.club.cfg
 # Link to the keys, created when signing
 plugin/data
 
-# Local agent notes
-CLAUDE.md
-
 # Python bytecode from the tools
 __pycache__/
