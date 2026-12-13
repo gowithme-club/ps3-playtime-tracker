@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Stub ingest server, to test the plugin while the real endpoints are not available.
+"""Stub ingest server that shows what the plugin sends.
 
-Answers 200 to everything described in docs/ingest-api-v1-client.md and prints
-every request: headers, body, parsed JSON. That is enough to see that the
-console sends exactly what it should.
+Prints every request: headers, body, parsed JSON. A POST to the heartbeat or
+the sessions gets the reply the server's ingest contract describes, a GET gets
+the sync reply, any other POST (the installer's pairing included) gets a bare
+{"ok": true}, and a body that is not JSON gets 400. So the stub covers the
+plugin, not the installer.
 
-    python3 tools/mock_ingest.py            # listens on 0.0.0.0:8080
+    python3 tools/mock_ingest.py [port]     # listens on 0.0.0.0:8080 by default
 
 Then, in /dev_hdd0/plugins/gowithme.club.cfg on the console:
 
