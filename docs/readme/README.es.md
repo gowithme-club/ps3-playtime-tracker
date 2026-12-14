@@ -52,7 +52,7 @@ código QR.
 **Probado en:** 4.86–4.93 HFW con PS3HEN 3.0.3–3.6.0, CFW con Cobra 8.2–8.5.
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="Un perfil de gowithme.club con sus juegos de PS3: 98 horas de juego y las horas jugadas en cada juego" width="100%">
+  <img src="../../.github/assets/profile.png" alt="Un perfil de gowithme.club con sus juegos de PS3: 128 horas de juego y las horas jugadas en cada juego" width="100%">
 </p>
 
 ## Funciones

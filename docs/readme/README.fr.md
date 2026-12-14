@@ -51,7 +51,7 @@ d’installation met tout en place et associe la console par code QR.
 **Testé sur :** 4.86–4.93 HFW avec PS3HEN 3.0.3–3.6.0, CFW avec Cobra 8.2–8.5.
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="Un profil gowithme.club avec ses jeux PS3 : 98 heures de jeu et les heures jouées dans chaque jeu" width="100%">
+  <img src="../../.github/assets/profile.png" alt="Un profil gowithme.club avec ses jeux PS3 : 128 heures de jeu et les heures jouées dans chaque jeu" width="100%">
 </p>
 
 ## Fonctionnalités

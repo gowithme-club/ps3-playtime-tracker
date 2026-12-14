@@ -47,7 +47,7 @@ PS3HENまたはカスタムファームウェア（CFW）を導入したPS3向�
 **動作確認環境**：4.86–4.93 HFWとPS3HEN 3.0.3–3.6.0、CFWとCobra 8.2–8.5。
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="PS3のゲームを表示したgowithme.clubのプロフィール：総プレイ時間98時間と、ゲームごとのプレイ時間" width="100%">
+  <img src="../../.github/assets/profile.png" alt="PS3のゲームを表示したgowithme.clubのプロフィール：総プレイ時間128時間と、ゲームごとのプレイ時間" width="100%">
 </p>
 
 ## 機能

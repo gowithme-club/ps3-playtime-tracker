@@ -51,7 +51,7 @@ konsolen med en QR-kod.
 **Testad på:** 4.86–4.93 HFW med PS3HEN 3.0.3–3.6.0, CFW med Cobra 8.2–8.5.
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="En profil på gowithme.club med sina PS3-spel: 98 timmars speltid och antal spelade timmar i varje spel" width="100%">
+  <img src="../../.github/assets/profile.png" alt="En profil på gowithme.club med sina PS3-spel: 128 timmars speltid och antal spelade timmar i varje spel" width="100%">
 </p>
 
 ## Funktioner

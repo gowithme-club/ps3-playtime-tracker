@@ -51,7 +51,7 @@ liên kết máy bằng mã QR.
 **Đã thử trên:** 4.86–4.93 HFW kèm PS3HEN 3.0.3–3.6.0, CFW kèm Cobra 8.2–8.5.
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="Một hồ sơ gowithme.club hiển thị các game PS3: 98 giờ chơi và số giờ đã chơi ở từng game" width="100%">
+  <img src="../../.github/assets/profile.png" alt="Một hồ sơ gowithme.club hiển thị các game PS3: 128 giờ chơi và số giờ đã chơi ở từng game" width="100%">
 </p>
 
 ## Tính năng

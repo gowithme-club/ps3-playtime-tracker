@@ -51,7 +51,7 @@ ilişkilendirir.
 **Test edilen sürüm:** 4.86–4.93 HFW, PS3HEN 3.0.3–3.6.0 ile; CFW, Cobra 8.2–8.5 ile.
 
 <p align="center">
-  <img src="../../.github/assets/profile.png" alt="PS3 oyunlarını gösteren bir gowithme.club profili: 98 saat oynama süresi ve her oyunda oynanan saatler" width="100%">
+  <img src="../../.github/assets/profile.png" alt="PS3 oyunlarını gösteren bir gowithme.club profili: 128 saat oynama süresi ve her oyunda oynanan saatler" width="100%">
 </p>
 
 ## Özellikler
