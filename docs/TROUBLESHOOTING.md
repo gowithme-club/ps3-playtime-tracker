@@ -89,6 +89,8 @@ browser: `http://<console-ip>/dev_hdd0/tmp/gowithme.club/status.txt`.
 | `game` | the current game, a dash means the XMB |
 | `heartbeat` | the time and code of the server's last reply, `200` means all is well |
 | `queue` | how much unsent data is on disk |
+| `sets` | trophy sets already sent and unchanged since |
+| `sets_waiting` | trophy sets still to send, as of the last check on the XMB |
 | `trophies` | when trophies were last sent and with what code |
 
 A game is detected within a minute of starting. If `game` is still a dash

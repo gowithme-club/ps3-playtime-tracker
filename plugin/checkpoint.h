@@ -36,6 +36,8 @@
 #include <stdint.h>
 #include <stddef.h>
 
+#include "str.h"
+
 #define GOWITHME_CHECKPOINT_RAW       'r'
 #define GOWITHME_CHECKPOINT_CORRECTED 'c'
 
@@ -54,6 +56,56 @@ static size_t gowithme_checkpoint_parse(const char *buf, size_t len, char *marke
 
 	*marker = buf[0];
 	return len - 1;
+}
+
+/* The game and the length of a recovered session, for its notification: the
+ * line's "title" value, unescaped (json.h escapes only these), and "seconds".
+ * Returns 1 if both were found. */
+static int gowithme_checkpoint_summary(const char *line, size_t len, char *title, size_t title_size,
+                                       uint32_t *seconds)
+{
+	static const char title_key[] = "\"title\":\"";
+	static const char seconds_key[] = "\"seconds\":";
+	const size_t tk = sizeof(title_key) - 1, sk = sizeof(seconds_key) - 1;
+	const char *end = line + len;
+	const char *p = NULL;
+	size_t n = 0;
+
+	if(!title_size) return 0;
+	title[0] = 0;
+	*seconds = 0;
+
+	for(const char *q = line; q + tk <= end; q++)
+		if(gowithme_strncmp(q, title_key, tk) == 0) { p = q + tk; break; }
+	if(!p) return 0;
+
+	for(; p < end && *p != '"'; p++)
+	{
+		char c = *p;
+		if(c == '\\' && p + 1 < end)
+		{
+			c = *++p;
+			if(c == 'n' || c == 'r' || c == 't') c = ' ';
+			else if(c == 'u') { p += 4; c = ' '; }
+		}
+		if(n + 1 < title_size) title[n++] = c;
+	}
+	title[n] = 0;
+	if(p >= end || !n) return 0;
+
+	const char *s = NULL;
+	for(const char *q = line; q + sk <= end; q++)
+		if(gowithme_strncmp(q, seconds_key, sk) == 0) { s = q + sk; break; }
+	if(!s) return 0;
+
+	uint64_t v = 0;
+	int digits = 0;
+	for(; s < end && *s >= '0' && *s <= '9' && digits < 10; s++, digits++)
+		v = v * 10 + (uint64_t)(*s - '0');
+	if(!digits || v > 0xFFFFFFFFULL) return 0;
+
+	*seconds = (uint32_t)v;
+	return 1;
 }
 
 #ifndef GOWITHME_HOST_TEST
@@ -107,10 +159,22 @@ static void gowithme_checkpoint_write(const char *buf, size_t len)
  * heartbeat, so that the clock correction is already learned. Also on closing
  * a session during which the clock was set back (session.h). Returns 1
  * if the session from the snapshot went into the queue. */
+/* The game and length of the session the last recovery put in the queue, for
+ * the notification after a console start (main.c); valid is 0 when the line
+ * did not give them. */
+static struct
+{
+	char     title[64];
+	uint32_t seconds;
+	int      valid;
+} gowithme_recovered;
+
 static int gowithme_checkpoint_recover(void)
 {
 	static const char *paths[2] = { GOWITHME_CHECKPOINT_FILE, GOWITHME_CHECKPOINT_TMP };
 	int recovered = 0;
+
+	gowithme_recovered.valid = 0;
 
 	for(int i = 0; i < 2 && !recovered; i++)
 	{
@@ -138,6 +202,10 @@ static int gowithme_checkpoint_recover(void)
 
 		gowithme_queue_append(line, len);
 		recovered = 1;
+
+		gowithme_recovered.valid = gowithme_checkpoint_summary(line, len, gowithme_recovered.title,
+		                                                       sizeof(gowithme_recovered.title),
+		                                                       &gowithme_recovered.seconds);
 	}
 
 	gowithme_checkpoint_clear();

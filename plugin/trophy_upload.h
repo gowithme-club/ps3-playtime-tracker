@@ -27,6 +27,15 @@
 #include "record.h"
 #include "http.h"
 #include "account.h"
+#include "reply.h"
+
+/* Trophies new to the server, summed over the sets sent since the last summary
+ * notification. main.c shows it once nothing is left to send, and clears it. */
+static uint32_t gowithme_trophy_new = 0;
+
+/* 1 after a scan that found nothing left to send: the moment for that summary. */
+static int gowithme_trophy_idle = 0;
+
 
 #define GOWITHME_PATH_TROPHIES "/ingest/v1/trophies"
 
@@ -162,9 +171,15 @@ static int gowithme_upload_trophy_set(const gowithme_config_t *cfg, const char *
 
 	len = gowithme_trophies_end(gowithme_trophy_body, sizeof(gowithme_trophy_body), len);
 
-	int code = gowithme_http_post(cfg, GOWITHME_PATH_TROPHIES, gowithme_trophy_body, len);
+	/* The whole reply: it says how many of these trophies are new to the server. */
+	static char reply[768];
+	size_t reply_len = 0;
+	int code = gowithme_http_exchange(cfg, GOWITHME_PATH_TROPHIES, gowithme_trophy_body, len,
+	                                  reply, sizeof(reply), &reply_len, 1);
 
 	gowithme_status_trophies(code, set_id);
+
+	if(code == 200) gowithme_trophy_new += gowithme_reply_trophies_new(reply, reply_len);
 
 	/* The same codes as for the session queue (upload.h): 200 is accepted, retrying 400 and 413
 	 * is pointless, the body will not get better. The difference is that here
@@ -265,6 +280,7 @@ static void gowithme_trophy_restart(void)
 {
 	cellFsUnlink(GOWITHME_TROPHY_STORE_FILE);
 	gowithme_trophy_cache.count = 0;
+	gowithme_trophy_new = 0;
 	gowithme_trophy_scan_pos = 0;
 	gowithme_trophy_retry_wait = 0;
 	gowithme_trophy_allow_fresh = 1;
@@ -301,8 +317,11 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 	uint64_t nread = 0;
 	uint32_t index = 0;
 	static gowithme_trophy_pick_t pick;
+	uint32_t waiting = 0;
 
 	if(!gowithme_trophy_started) gowithme_trophy_started = gowithme_fs_now_sec();
+
+	gowithme_trophy_idle = 0;
 
 	if(gowithme_trophy_retry_wait) { gowithme_trophy_retry_wait--; return 0; }
 
@@ -344,16 +363,18 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 			continue;
 
 		gowithme_trophy_pick_add(&pick, ent.d_name, pos, (int64_t)st.st_mtime);
+		waiting++;
 	}
 
 	cellFsClosedir(fd);
+	gowithme_trophy_waiting = waiting;
 
 	int fresh = 0;
 	uint32_t next_cursor = 0;
 	const char *chosen = gowithme_trophy_pick_end(&pick, &fresh, &next_cursor);
 
 	gowithme_trophy_scan_pos = next_cursor;
-	if(!chosen) return 0;
+	if(!chosen) { gowithme_trophy_idle = 1; return 0; }
 	gowithme_copy_str(set_id, sizeof(set_id), chosen);
 
 	/* We do not substitute the game title: the match of a set to a game is unknown to us,

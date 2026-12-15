@@ -335,16 +335,46 @@ static void gowithme_thread(uint64_t arg)
 	 * exiting to the XMB. Its session lies in a snapshot (checkpoint.h) and goes into the
 	 * queue here: after the heartbeat, so that the clock correction is already there, and before the
 	 * cycle in which the first snapshot of the new run would overwrite it. */
-	if(gowithme_checkpoint_recover() && net_ready && gowithme_running)
-		gowithme_upload_sessions(&cfg, NULL, NULL);
+	if(gowithme_checkpoint_recover())
+	{
+		int code = 0;
+		int outcome = GOWITHME_REPLY_UNKNOWN;
+		uint32_t total = 0;
+
+		if(net_ready && gowithme_running)
+		{
+			code = gowithme_upload_sessions(&cfg, &outcome, &total);
+			if(code == 200 && gowithme_queue_size()) code = 0;
+		}
+
+		/* The same notification as on quitting a game, only after the console
+		 * comes back on: the player switched it off from the game and saw none. */
+		if(gowithme_recovered.valid)
+		{
+			if(code == 200 && outcome == GOWITHME_REPLY_REFUSED) code = GOWITHME_MSG_REFUSED;
+
+			if(!(code == 200 && outcome == GOWITHME_REPLY_NOT_GAME))
+			{
+				gowithme_msg_session(gowithme_notify_msg, sizeof(gowithme_notify_msg),
+				                     gowithme_recovered.title, gowithme_recovered.seconds,
+				                     total, net_ready, code);
+				gowithme_notify_pending = 1;
+			}
+		}
+	}
 
 	/* The first heartbeat has just gone: the next is due a cycle from now. */
 	int heartbeat_due = 0;
+
+	/* A recovered session's notification waits, so it does not cover "started". */
+	if(gowithme_notify_pending) gowithme_sleep(GOWITHME_NOTIFY_DELAY_SEC);
 
 	while(gowithme_running)
 	{
 		/* One extra second on top of the short pause: ten seconds are not always enough for the game to XMB
 		 * transition, and a toast that lands in the splash is lost entirely. */
+		int toasted = gowithme_notify_pending;
+
 		if(gowithme_notify_pending)
 		{
 			sys_timer_sleep(1);
@@ -425,6 +455,17 @@ static void gowithme_thread(uint64_t arg)
 		 * (trophy_pick.h). A round over unchanged sets is one cellFsStat per set;
 		 * the expensive part is one set per cycle. */
 		if(net_ready && gowithme_running && !playing) gowithme_trophy_scan(&cfg);
+
+		/* Everything earned has gone: one notification for all of it, and only
+		 * for trophies the site had not seen. On the XMB only, like the scan, and
+		 * never right on top of a session's notification: then a cycle later. */
+		if(gowithme_trophy_idle && gowithme_trophy_new && !playing && !toasted && !gowithme_notify_pending)
+		{
+			char msg[GOWITHME_MSG_MAX];
+			gowithme_msg_trophies_new(msg, sizeof(msg), gowithme_trophy_new);
+			show_msg(msg);
+			gowithme_trophy_new = 0;
+		}
 
 		/* The status is written every cycle, offline too: without a token it is the
 		 * only way to tell that the plugin came up at all. The

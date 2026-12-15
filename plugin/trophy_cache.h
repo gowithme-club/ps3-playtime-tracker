@@ -96,6 +96,10 @@ static int gowithme_trophy_store_ok(const gowithme_trophy_store_head_t *h, uint3
  * to show how many sets are already parsed. */
 static gowithme_trophy_cache_t gowithme_trophy_cache;
 
+/* How many sets differ from their marks, as of the last scan: what is still to
+ * send. status.h shows it beside the count of marked sets. */
+static uint32_t gowithme_trophy_waiting = 0;
+
 static gowithme_trophy_mark_t *gowithme_trophy_cache_find(gowithme_trophy_cache_t *c,
                                                 int user, const char *set_id)
 {

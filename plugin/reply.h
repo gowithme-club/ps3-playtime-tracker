@@ -122,4 +122,25 @@ static int gowithme_reply_outcome(const char *reply, size_t len, uint32_t *total
 	return GOWITHME_REPLY_RECORDED;
 }
 
+/* Response to POST /ingest/v1/trophies: {"new":2,"known":17,"firstSeed":false}.
+ * Returns how many trophies the server saw for the first time, for the summary
+ * notification. 0 on the account's first sync (firstSeed): that is the whole
+ * history arriving, not trophies just earned. 0 too if the reply did not parse. */
+static uint32_t gowithme_reply_trophies_new(const char *reply, size_t len)
+{
+	static const char new_key[] = "\"new\":";
+	static const char seed_key[] = "\"firstSeed\":true";
+	const char *end = reply + len;
+	const char *body = gowithme_reply_find(reply, end, "\r\n\r\n");
+	uint64_t n = 0;
+
+	if(!body) return 0;
+	if(gowithme_reply_find(body, end, seed_key)) return 0;
+
+	const char *p = gowithme_reply_find(body, end, new_key);
+	if(!p || !gowithme_reply_number(p + sizeof(new_key) - 1, end, &n)) return 0;
+
+	return n > 0xFFFFu ? 0xFFFFu : (uint32_t)n;
+}
+
 #endif /* GOWITHME_REPLY_H */

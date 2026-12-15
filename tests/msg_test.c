@@ -141,6 +141,7 @@ static void all_fit(void)
 		fits("old plugin", gowithme_msg_legacy(), 0);
 		fits("autostart", gowithme_msg_autostart(), 0);
 		fits("token found", gowithme_msg_token_found(), 0);
+		gowithme_msg_trophies_new(buf, sizeof(buf), 65535);         fits("new trophies", buf, 0);
 
 		for(size_t c = 0; c < sizeof(codes) / sizeof(codes[0]); c++)
 		{
@@ -442,6 +443,16 @@ int main(void)
 		if(ok && longest < sizeof(buf) - 1)
 			printf("  ok   a long title does not eat the reason (longest %zu of %d)\n", longest, GOWITHME_MSG_MAX);
 		else failures++;
+	}
+
+	{
+		char t[GOWITHME_MSG_MAX];
+		gowithme_lang = GOWITHME_LANG_EN;
+		gowithme_msg_trophies_new(t, sizeof(t), 17);
+		check("new trophies", t, "New trophies: 17");
+		gowithme_lang = GOWITHME_LANG_RU;
+		gowithme_msg_trophies_new(t, sizeof(t), 1);
+		check("new trophies, Russian, no plural form needed", t, "Новых трофеев: 1");
 	}
 
 	if(failures) { printf("failed: %d\n", failures); return 1; }

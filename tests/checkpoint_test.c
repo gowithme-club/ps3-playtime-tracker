@@ -92,6 +92,26 @@ int main(void)
 		ok(strcmp(line, LINE) == 0, "the server gets the same thing that was in the snapshot");
 	}
 
+	printf("recovered session for its notification:\n");
+	{
+		char title[64];
+		uint32_t seconds = 0;
+		ok(gowithme_checkpoint_summary(LINE, strlen(LINE), title, sizeof(title), &seconds) &&
+		   strcmp(title, "ACE COMBAT ASSAULT HORIZON") == 0 && seconds == 10334, "game and length");
+
+		static const char esc[] = "{\"account\":\"A\",\"titleId\":\"X\",\"title\":\"Say \\\"Hi\\\" \\\\ go\","
+		                          "\"platform\":\"ps3\",\"seconds\":60}\n";
+		ok(gowithme_checkpoint_summary(esc, strlen(esc), title, sizeof(title), &seconds) &&
+		   strcmp(title, "Say \"Hi\" \\ go") == 0, "escaped quotes and backslash come back");
+
+		gowithme_checkpoint_summary(LINE, strlen(LINE), title, 8, &seconds);
+		ok(strcmp(title, "ACE COM") == 0, "a long title is cut to the buffer");
+
+		static const char none[] = "{\"account\":\"A\",\"titleId\":\"X\",\"seconds\":60}\n";
+		ok(!gowithme_checkpoint_summary(none, strlen(none), title, sizeof(title), &seconds),
+		   "no title: no notification");
+	}
+
 	printf(failures ? "FAILURES\n" : "session snapshot: OK\n");
 	return failures;
 }

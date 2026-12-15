@@ -237,9 +237,12 @@ static void gowithme_status_write(const gowithme_config_t *cfg, const gowithme_s
 	p = gowithme_status_key(p, end, "\nqueue");
 	p = gowithme_u64(p, end, gowithme_queue_size());
 
-	/* How many sets are already parsed and are not re-read. */
+	/* How many sets are already parsed and are not re-read, and how many still
+	 * wait to go, as of the last scan on the XMB. */
 	p = gowithme_status_key(p, end, "\nsets");
 	p = gowithme_u64(p, end, (uint64_t)gowithme_trophy_cache.count);
+	p = gowithme_status_key(p, end, "\nsets_waiting");
+	p = gowithme_u64(p, end, (uint64_t)gowithme_trophy_waiting);
 
 	p = gowithme_lit(p, end, "\n");
 

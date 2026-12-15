@@ -175,6 +175,14 @@ int main(void)
 
 	if(strlen(HEAD) < 1000) { printf("  FAIL headers shorter than real ones: %zu\n", strlen(HEAD)); failures++; }
 
+	printf("new trophies from the server reply:\n");
+	check("new ones counted", gowithme_reply_trophies_new(HEAD "{\"new\":2,\"known\":17,\"firstSeed\":false}",
+	      strlen(HEAD "{\"new\":2,\"known\":17,\"firstSeed\":false}")), 2);
+	check("the account's first sync is history, not news",
+	      gowithme_reply_trophies_new(HEAD "{\"new\":318,\"known\":0,\"firstSeed\":true}",
+	      strlen(HEAD "{\"new\":318,\"known\":0,\"firstSeed\":true}")), 0);
+	check("a cut reply gives nothing", gowithme_reply_trophies_new(HEAD "{\"new\":2", strlen(HEAD "{\"new\":2")), 0);
+
 	if(failures) { printf("failed: %d\n", failures); return 1; }
 	printf("all checks passed\n");
 	return 0;

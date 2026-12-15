@@ -322,4 +322,19 @@ static size_t gowithme_msg_session(char *out, size_t out_size, const char *title
 	return gowithme_msg_done(out, p);
 }
 
+/* The summary once trophies earned since the last one have reached the site:
+ * how many the server saw for the first time. We have no trophy names (TROPUSR.DAT
+ * holds only ids), so the count is what there is to say. */
+static size_t gowithme_msg_trophies_new(char *out, size_t out_size, uint32_t count)
+{
+	char n[12];
+	char *p = out;
+	const char *end = out + out_size;
+
+	gowithme_u64(n, n + sizeof(n), count);
+	p = gowithme_fmt(p, end, GOWITHME_TR(TROPHIES_NEW), n, NULL);
+
+	return gowithme_msg_done(out, p);
+}
+
 #endif /* GOWITHME_MSG_H */
