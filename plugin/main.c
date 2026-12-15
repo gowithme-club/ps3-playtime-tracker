@@ -45,11 +45,17 @@ int gowithme_stop(void);
  * Ten seconds is enough: autoexec.bat loads the plugin after "wait xmb". */
 #define GOWITHME_BOOT_DELAY_SEC 10
 
-/* How often we ask what is running. */
-#define GOWITHME_POLL_SEC 10
+/* One cycle a minute: what is running, the heartbeat the server document asks
+ * for every ~60 seconds, the status file, the open session's snapshot, the
+ * config and, on the XMB, trophies. Nothing the plugin does on its own runs
+ * more often (owner decision, 2026-12-15): a player sees no difference between
+ * a session edge found in ten seconds or in sixty, while every disk write
+ * during a game competes with it, an ISO game reading the same disk above all. */
+#define GOWITHME_POLL_SEC 60
 
-/* Heartbeat once in 60 seconds, as the server document asks. */
-#define GOWITHME_HEARTBEAT_POLLS 6
+/* After a session closes, the next cycle comes this soon, to show its
+ * notification once the game to XMB transition has drawn the XMB. */
+#define GOWITHME_NOTIFY_DELAY_SEC 10
 
 /* This constant is not in the SDK headers, vsh_menu defines it itself. */
 #define GOWITHME_THREAD_NONE ((sys_ppu_thread_t)-1)
@@ -298,6 +304,9 @@ static void gowithme_thread(uint64_t arg)
 	int net_ready = gowithme_config_load(&cfg);
 	gowithme_popups = cfg.popups;
 
+	/* What earlier runs already sent for this token (trophy_cache.h). */
+	gowithme_trophy_store_load(cfg.token);
+
 	/* The profile name is determined at the start of every session, not once.
 	 * Here only for the load notification: whom the plugin sees as current
 	 * at this second. Further on in the code this snapshot does not diverge: status
@@ -329,11 +338,12 @@ static void gowithme_thread(uint64_t arg)
 	if(gowithme_checkpoint_recover() && net_ready && gowithme_running)
 		gowithme_upload_sessions(&cfg, NULL, NULL);
 
-	uint32_t polls_since_hb = 0;
+	/* The first heartbeat has just gone: the next is due a cycle from now. */
+	int heartbeat_due = 0;
 
 	while(gowithme_running)
 	{
-		/* One extra second on top of the cycle pause: ten seconds are not always enough for the game to XMB
+		/* One extra second on top of the short pause: ten seconds are not always enough for the game to XMB
 		 * transition, and a toast that lands in the splash is lost entirely. */
 		if(gowithme_notify_pending)
 		{
@@ -344,6 +354,8 @@ static void gowithme_thread(uint64_t arg)
 
 		gowithme_game_t game;
 		int playing = gowithme_get_game(&game);
+
+		int heartbeat_sent = 0;
 
 		if(gowithme_session_update(&session, &game, playing, cfg.account))
 		{
@@ -360,6 +372,7 @@ static void gowithme_thread(uint64_t arg)
 				/* And a heartbeat right away: otherwise the dashboard learns of a game change
 				 * only a minute later. A technique from the Switch client. */
 				gowithme_send_heartbeat(&cfg, &session);
+				heartbeat_sent = 1;
 
 				/* "Sent" only if the queue is empty after that.
 				 * The batch is limited to four kilobytes (upload.h), and with
@@ -393,18 +406,15 @@ static void gowithme_thread(uint64_t arg)
 
 				gowithme_last_closed.valid = 0;
 			}
-
-			polls_since_hb = 0;
 		}
 
-		if(net_ready && gowithme_running && ++polls_since_hb >= GOWITHME_HEARTBEAT_POLLS)
+		/* The heartbeat once a cycle, unless a game change has just sent one. */
+		if(net_ready && gowithme_running && heartbeat_due && !heartbeat_sent)
 		{
 			gowithme_autostart_try(gowithme_send_heartbeat(&cfg, &session), &cfg);
 
 			/* The queue may not have gone earlier because of the network: we try again. */
 			if(gowithme_queue_size()) gowithme_upload_sessions(&cfg, NULL, NULL);
-
-			polls_since_hb = 0;
 		}
 
 		/* Trophies are checked every cycle, but only on the XMB. During a game the
@@ -412,8 +422,8 @@ static void gowithme_thread(uint64_t arg)
 		 * file and sending it at that moment compete with the game. A set
 		 * changed in a game stays changed by (size, mtime) and, being fresh, goes
 		 * out first after quitting, ahead of the pass every load makes
-		 * (trophy_pick.h). On the XMB a round over unchanged sets is one
-		 * cellFsStat per set; the expensive part is still one set per cycle. */
+		 * (trophy_pick.h). A round over unchanged sets is one cellFsStat per set;
+		 * the expensive part is one set per cycle. */
 		if(net_ready && gowithme_running && !playing) gowithme_trophy_scan(&cfg);
 
 		/* The status is written every cycle, offline too: without a token it is the
@@ -422,7 +432,7 @@ static void gowithme_thread(uint64_t arg)
 		gowithme_status_write(&cfg, &session, net_ready);
 
 		/* A snapshot of the open session, in the same cycle as the status: the loss on
-		 * a shutdown in the middle of a game is no more than one poll. Offline too:
+		 * a shutdown in the middle of a game is no more than one cycle, a minute. Offline too:
 		 * the queue piles up offline as well. */
 		gowithme_session_checkpoint(&session);
 
@@ -445,10 +455,11 @@ static void gowithme_thread(uint64_t arg)
 			 * go to it again, and the site learns of the console at once. */
 			gowithme_trophy_restart();
 			gowithme_first_heartbeat(&cfg, &session);
-			polls_since_hb = 0;
 		}
 
-		gowithme_sleep(GOWITHME_POLL_SEC);
+		/* The short pause before a notification is no cycle: no heartbeat after it. */
+		heartbeat_due = !gowithme_notify_pending && !adopted;
+		gowithme_sleep(gowithme_notify_pending ? GOWITHME_NOTIFY_DELAY_SEC : GOWITHME_POLL_SEC);
 	}
 
 	gowithme_thread_done = 1;

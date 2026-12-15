@@ -5,6 +5,8 @@
 - Added Settings (R1 on the main screen): turn XMB notifications on or off, link again or remove the tracker.
 - Changed trophies to go to the site after you quit a game, not while you play.
 - Removed the trophy notifications.
+- Changed the tracker to check the console once a minute instead of every ten seconds.
+- Changed trophies to be sent once per set, not again after every console start.
 - Fixed a new console showing no profile on the site until its first game.
 - Added a note after linking: what the tracker sends when you quit a game, and that old trophies carry over while earlier playtime can't.
 - Reworded the welcome screen to say what the tracker records.

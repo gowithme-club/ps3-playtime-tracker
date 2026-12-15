@@ -8,7 +8,7 @@
  * The old status screen app (removed in 1.1.0) drew exactly these fields on the TV.
  *
  * The file is rewritten whole every poll cycle. The updated field is the sign
- * of life: if it lags by more than ten seconds, the thread is not running.
+ * of life: if it lags by more than a cycle, a minute, the thread is not running.
  *
  * Values are ASCII only. The file was read by that PS3 app, and a font with Cyrillic
  * would not appear there soon; it drew its own labels.

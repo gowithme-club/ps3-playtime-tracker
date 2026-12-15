@@ -138,6 +138,38 @@ int main(void)
 		      gowithme_trophy_cache_mark(&full, 5, "NPWR0000_00", 200, OLD, NOW), 1);
 	}
 
+	/* Saving: a mark that changes asks for a save, one that does not, does not. */
+	{
+		static gowithme_trophy_cache_t c;
+		uint32_t before = c.changes;
+		gowithme_trophy_cache_mark(&c, 1, "NPWR00001_00", 100, OLD, NOW);
+		check("a new mark asks for a save", c.changes != before, 1);
+		before = c.changes;
+		gowithme_trophy_cache_mark(&c, 1, "NPWR00001_00", 100, OLD, NOW);
+		check("the same mark again does not", c.changes == before, 1);
+		gowithme_trophy_cache_mark(&c, 1, "NPWR00001_00", 140, OLD + 60, NOW + 60);
+		check("a moved mark does", c.changes != before, 1);
+	}
+
+	/* The file is read only for the token it was written for, whole. */
+	{
+		gowithme_trophy_store_head_t h;
+		const uint32_t mine = gowithme_token_print("token-a");
+		h.magic = GOWITHME_TROPHY_STORE_MAGIC; h.token = mine; h.count = 3;
+		h.mark_size = sizeof(gowithme_trophy_mark_t);
+		const uint64_t size = sizeof(h) + 3 * sizeof(gowithme_trophy_mark_t);
+
+		check("own token, whole file: read", gowithme_trophy_store_ok(&h, mine, size), 1);
+		check("another token: marks of another account are not taken",
+		      gowithme_trophy_store_ok(&h, gowithme_token_print("token-b"), size), 0);
+		check("a cut file is not read", gowithme_trophy_store_ok(&h, mine, size - 1), 0);
+		h.mark_size = sizeof(gowithme_trophy_mark_t) + 8;
+		check("another layout is not read", gowithme_trophy_store_ok(&h, mine, size), 0);
+		h.mark_size = sizeof(gowithme_trophy_mark_t); h.count = GOWITHME_TROPHY_CACHE_MAX + 1;
+		check("more marks than the table holds is not read",
+		      gowithme_trophy_store_ok(&h, mine, sizeof(h) + (uint64_t)h.count * sizeof(gowithme_trophy_mark_t)), 0);
+	}
+
 	if(failures) { printf("failed: %d\n", failures); return 1; }
 	printf("all checks passed\n");
 	return 0;

@@ -12,9 +12,12 @@
  * would require storing and reconciling state for every
  * "set + number" pair, saving nothing on parsing the file.
  *
- * Lives in memory only. After a plugin reload the table is empty, and the startup
- * pass parses all sets again: it is meant to be full anyway, to pick up
- * trophies earned while the plugin was not running.
+ * The table is kept on disk too (trophy_upload.h), written only when a mark
+ * changes: trophies go one set a minute, and without it every console start
+ * would send every set again, for most of an hour. A set changed while the plugin
+ * was not running still differs from its mark, so nothing earned then is lost.
+ * The file carries a fingerprint of the token: marks made for one linked
+ * account are not taken for another.
  *
  * The key is the profile and the set together: the same setId may belong to different profiles,
  * and a shared mark would pass off someone else's set as sent.
@@ -56,7 +59,38 @@ typedef struct
 {
 	gowithme_trophy_mark_t marks[GOWITHME_TROPHY_CACHE_MAX];
 	uint32_t count;
+	uint32_t changes;   /* bumped by every new or moved mark: the scan saves the table then */
 } gowithme_trophy_cache_t;
+
+/* The file: this head, then count marks as they lie in memory. The magic names
+ * the layout; a change to gowithme_trophy_mark_t takes a new one, and an old file
+ * is then simply not read. */
+#define GOWITHME_TROPHY_STORE_MAGIC 0x47544d31u /* "GTM1" */
+
+typedef struct
+{
+	uint32_t magic;
+	uint32_t token;     /* gowithme_token_print of the token the marks were made for */
+	uint32_t count;
+	uint32_t mark_size; /* sizeof(gowithme_trophy_mark_t) at the time of writing */
+} gowithme_trophy_store_head_t;
+
+/* FNV-1a over the token: a fingerprint, not a secret, and the token itself is
+ * never written next to the trophies. */
+static uint32_t gowithme_token_print(const char *token)
+{
+	uint32_t h = 2166136261u;
+	for(; *token; token++) { h ^= (uint8_t)*token; h *= 16777619u; }
+	return h;
+}
+
+/* Whether a file with this head and this size holds marks for this token. */
+static int gowithme_trophy_store_ok(const gowithme_trophy_store_head_t *h, uint32_t token, uint64_t file_size)
+{
+	return h->magic == GOWITHME_TROPHY_STORE_MAGIC && h->token == token &&
+	       h->mark_size == sizeof(gowithme_trophy_mark_t) && h->count <= GOWITHME_TROPHY_CACHE_MAX &&
+	       file_size == sizeof(*h) + (uint64_t)h->count * sizeof(gowithme_trophy_mark_t);
+}
 
 /* The instance lives right here, not next to the upload: status.h reads it too,
  * to show how many sets are already parsed. */
@@ -106,8 +140,9 @@ static int gowithme_trophy_cache_mark(gowithme_trophy_cache_t *c, int user,
 		m = &c->marks[c->count++];
 		m->user = user;
 		gowithme_copy_str(m->set_id, sizeof(m->set_id), set_id);
+		c->changes++;
 	}
-
+	else if(m->size != size || m->mtime != mtime) c->changes++;
 	m->size = size;
 	m->mtime = mtime;
 

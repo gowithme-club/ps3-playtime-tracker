@@ -536,6 +536,10 @@ static void step(int keys)
 				snprintf(state.profile_url, sizeof(state.profile_url), "%s", profile);
 				profile_write(profile);
 				state.just_linked = 1;
+
+				/* A plugin already running reads the config once a minute: started
+				  * afresh, it takes the token now. */
+				plugin_stop();
 				settle_linked();
 			}
 			else if(result == POLL_EXPIRED) begin_pairing();

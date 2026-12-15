@@ -71,7 +71,7 @@ the session notifications:
 If you do not want notifications, open the installer, R1 "Settings", and turn
 off "XMB notifications" (it writes `popups = false` to
 `/dev_hdd0/plugins/gowithme.club.cfg`). The plugin works silently and still
-counts and sends; the change takes effect within ten seconds.
+counts and sends; the change takes effect within a minute.
 
 ## The plugin does not see the game or does not send data
 
@@ -81,7 +81,7 @@ browser: `http://<console-ip>/dev_hdd0/tmp/gowithme.club/status.txt`.
 
 | Line | What it says |
 |---|---|
-| `updated` | the time of the last write: if it is fresh, the plugin is alive |
+| `updated` | the time of the last write, once a minute: if it is fresh, the plugin is alive |
 | `console` | the console's name from its settings, as the site shows it; `-` if it could not be read |
 | `language` | the console's system language as the setting gives it and the language of the notifications: `7 ru` |
 | `account` | whose profile the plugin considers current; a dash means the console is on the user selection screen |
@@ -91,11 +91,12 @@ browser: `http://<console-ip>/dev_hdd0/tmp/gowithme.club/status.txt`.
 | `queue` | how much unsent data is on disk |
 | `trophies` | when trophies were last sent and with what code |
 
-A game is detected within ten seconds of starting. If `game` is still a dash
+A game is detected within a minute of starting. If `game` is still a dash
 while a game is running, [send a report](#send-a-report) and write to us.
 
 ## Trophies do not appear on the server
 
-Trophies are sent after you quit a game, not while it runs. After every load
-the plugin goes through all trophy sets again, one per ten seconds. On a console with four dozen games a full pass takes a few minutes.
+Trophies are sent after you quit a game, not while it runs. They go one set a
+minute, the set you just played first. The first start of 1.4.0 sends every
+set once; on a console with four dozen games that takes most of an hour.
 When the trophies went out is shown in the `trophies` line of `status.txt`.

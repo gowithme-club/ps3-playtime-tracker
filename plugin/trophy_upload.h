@@ -184,13 +184,13 @@ static int gowithme_upload_trophy_set(const gowithme_config_t *cfg, const char *
  * the server at all. */
 static uint32_t gowithme_trophy_scan_pos = 0;
 
-/* Pause after a failed send, in poll cycles. A minute, like the retries of
- * the session queue, which go by the heartbeat tick.
+/* Pause after a failed send, in poll cycles: one, so a failing set is tried
+ * every other minute.
  *
  * Without it frequent polling backfires: with the server down or a wrong token
  * the set stays unmarked, is picked again right away, and the plugin hits the server with a
  * request every cycle instead of the former once in half an hour. */
-#define GOWITHME_TROPHY_RETRY_POLLS 6
+#define GOWITHME_TROPHY_RETRY_POLLS 1
 
 static uint32_t gowithme_trophy_retry_wait = 0;
 
@@ -204,8 +204,66 @@ static int gowithme_trophy_allow_fresh = 1;
 /* A sweep from a clean slate, when the token changed on the fly (main.c). With a new
  * token the server may see a different device, and the "set sent" marks
  * belong to the previous one. */
+#define GOWITHME_TROPHY_STORE_FILE GOWITHME_QUEUE_DIR "/trophies.bin"
+#define GOWITHME_TROPHY_STORE_TMP  GOWITHME_QUEUE_DIR "/trophies.tmp"
+
+/* The marks saved by an earlier run, if they were made for this token. Read
+ * straight into the table: no copy, libc is not linked. Anything wrong with the
+ * file leaves the table empty, and the sets are sent again, as before. */
+static void gowithme_trophy_store_load(const char *token)
+{
+	gowithme_trophy_store_head_t head;
+	CellFsStat st;
+	int fd;
+	uint64_t got = 0;
+
+	gowithme_trophy_cache.count = 0;
+	if(!token[0] || cellFsStat(GOWITHME_TROPHY_STORE_FILE, &st) != CELL_FS_SUCCEEDED) return;
+	if(cellFsOpen(GOWITHME_TROPHY_STORE_FILE, CELL_FS_O_RDONLY, &fd, NULL, 0) != CELL_FS_SUCCEEDED) return;
+
+	if(cellFsRead(fd, &head, sizeof(head), &got) == CELL_FS_SUCCEEDED && got == sizeof(head) &&
+	   gowithme_trophy_store_ok(&head, gowithme_token_print(token), (uint64_t)st.st_size))
+	{
+		const uint64_t want = (uint64_t)head.count * sizeof(gowithme_trophy_mark_t);
+		got = 0;
+		if(!want || (cellFsRead(fd, gowithme_trophy_cache.marks, want, &got) == CELL_FS_SUCCEEDED && got == want))
+			gowithme_trophy_cache.count = head.count;
+	}
+
+	cellFsClose(fd);
+}
+
+/* Written whole through a temporary file, so a power-off mid-write leaves the
+ * previous table, never half of one. */
+static void gowithme_trophy_store_save(const char *token)
+{
+	gowithme_trophy_store_head_t head;
+	int fd;
+	uint64_t put = 0, put2 = 0;
+	const uint64_t body = (uint64_t)gowithme_trophy_cache.count * sizeof(gowithme_trophy_mark_t);
+
+	head.magic = GOWITHME_TROPHY_STORE_MAGIC;
+	head.token = gowithme_token_print(token);
+	head.count = gowithme_trophy_cache.count;
+	head.mark_size = sizeof(gowithme_trophy_mark_t);
+
+	cellFsMkdir(GOWITHME_QUEUE_DIR, 0777);
+	if(cellFsOpen(GOWITHME_TROPHY_STORE_TMP, CELL_FS_O_CREAT | CELL_FS_O_WRONLY | CELL_FS_O_TRUNC,
+	              &fd, NULL, 0) != CELL_FS_SUCCEEDED) return;
+
+	int ok = cellFsWrite(fd, &head, sizeof(head), &put) == CELL_FS_SUCCEEDED && put == sizeof(head);
+	if(ok && body) ok = cellFsWrite(fd, gowithme_trophy_cache.marks, body, &put2) == CELL_FS_SUCCEEDED && put2 == body;
+	cellFsClose(fd);
+
+	if(!ok) { cellFsUnlink(GOWITHME_TROPHY_STORE_TMP); return; }
+
+	cellFsUnlink(GOWITHME_TROPHY_STORE_FILE);
+	cellFsRename(GOWITHME_TROPHY_STORE_TMP, GOWITHME_TROPHY_STORE_FILE);
+}
+
 static void gowithme_trophy_restart(void)
 {
+	cellFsUnlink(GOWITHME_TROPHY_STORE_FILE);
 	gowithme_trophy_cache.count = 0;
 	gowithme_trophy_scan_pos = 0;
 	gowithme_trophy_retry_wait = 0;
@@ -301,7 +359,10 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 	/* We do not substitute the game title: the match of a set to a game is unknown to us,
 	 * and labeling with the current game would mark other sets wrongly. The server
 	 * enriches the data through PSN by setId. */
+	const uint32_t changes = gowithme_trophy_cache.changes;
 	int code = gowithme_upload_trophy_set(cfg, account, user, user_dir, set_id, NULL);
+
+	if(gowithme_trophy_cache.changes != changes) gowithme_trophy_store_save(cfg->token);
 
 	/* 0 means there was nothing to send, it is not a failure. */
 	if(code && code != 200) gowithme_trophy_retry_wait = GOWITHME_TROPHY_RETRY_POLLS;
