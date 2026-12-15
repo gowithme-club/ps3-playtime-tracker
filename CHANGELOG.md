@@ -8,6 +8,7 @@
 - Fixed a new console showing no profile on the site until its first game.
 - Added a note after linking: what the tracker sends when you quit a game, and that old trophies carry over while earlier playtime can't.
 - Reworded the welcome screen to say what the tracker records.
+- Changed the GitHub caption in Help to the repository's name.
 - Added Send a report to Help: support sees what the console sees from a five-character code.
 - Fixed games not being recorded on a profile the console names only in its settings.
 

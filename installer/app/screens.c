@@ -609,7 +609,7 @@ static void draw_help(canvas_t *c, const assets_t *a, const screen_state_t *s)
 	struct { const char *url; const image_t *icon; const char *name, *detail; } contacts[] = {
 		{ "https://t.me/gowithme_club_support", &a->telegram, "Telegram", "@gowithme_club_support" },
 		{ "https://discord.gg/Zyn8TFWPEv", &a->discord, "Discord", say(s, S_SUPPORT_CHANNEL) },
-		{ "https://github.com/gowithme-club/ps3-playtime-tracker", &a->github, "GitHub", say(s, S_OPEN_SOURCE) },
+		{ "https://github.com/gowithme-club/ps3-playtime-tracker", &a->github, "GitHub", "gowithme-club/\nps3-playtime-tracker" },
 	};
 
 	float y = draw_title(c, a, say(s, S_HELP), RIGHT - LEFT);
@@ -636,8 +636,17 @@ static void draw_help(canvas_t *c, const assets_t *a, const screen_state_t *s)
 		}
 		draw_text(c, &a->regular, contacts[i].name, pen, baseline_at(&a->regular, row_top, BODY_SIZE, BODY_LINE),
 		          BODY_SIZE, TEXT);
-		draw_text(c, &a->regular, contacts[i].detail, x,
-		          baseline_at(&a->regular, row_top + row_box, CAPTION_SIZE, CAPTION_LINE), CAPTION_SIZE, MUTED);
+		/* A caption may break at a "\n": the repository's name is wider than its column. */
+		const char *line = contacts[i].detail;
+		for(float top = row_top + row_box; line; top += CAPTION_SIZE * CAPTION_LINE)
+		{
+			char part[64];
+			const char *end = strchr(line, '\n');
+			snprintf(part, sizeof(part), "%.*s", end ? (int)(end - line) : (int)strlen(line), line);
+			draw_text(c, &a->regular, part, x, baseline_at(&a->regular, top, CAPTION_SIZE, CAPTION_LINE), CAPTION_SIZE,
+			          MUTED);
+			line = end ? end + 1 : NULL;
+		}
 		x += column + COLUMN_GAP;
 	}
 
