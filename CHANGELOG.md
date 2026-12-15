@@ -1,12 +1,9 @@
 # Changelog
 
-## 1.3.5
+## 1.4.0
 
 - Changed trophies to go to the site after you quit a game, not while you play.
 - Removed the trophy notifications.
-
-## 1.3.4
-
 - Fixed a new console showing no profile on the site until its first game.
 - Added a note after linking: what the tracker sends when you quit a game, and that old trophies carry over while earlier playtime can't.
 - Reworded the welcome screen to say what the tracker records.
