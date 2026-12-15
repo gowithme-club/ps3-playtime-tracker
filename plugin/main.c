@@ -403,12 +403,13 @@ static void gowithme_thread(uint64_t arg)
 			polls_since_hb = 0;
 		}
 
-		/* Trophies are checked every cycle: a round over unchanged sets is
-		 * one cellFsStat per set, cheaper than one heartbeat. There is no separate
-		 * schedule anymore, nor a "control pass once in half an hour":
-		 * with this polling an earned trophy goes out within ten seconds instead of
-		 * waiting its turn. The expensive part is still one per cycle. */
-		if(net_ready && gowithme_running) gowithme_trophy_scan(&cfg);
+		/* Trophies are checked every cycle, but only on the XMB. During a game the
+		 * system has just written TROPUSR.DAT and shows its own popup, and reading the
+		 * file and sending it at that moment compete with the game. A set
+		 * changed in a game stays changed by (size, mtime) and goes out in the first
+		 * cycles after quitting. On the XMB a round over unchanged sets is one
+		 * cellFsStat per set; the expensive part is still one set per cycle. */
+		if(net_ready && gowithme_running && !playing) gowithme_trophy_scan(&cfg);
 
 		/* The status is written every cycle, offline too: without a token it is the
 		 * only way to tell that the plugin came up at all. The

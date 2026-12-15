@@ -322,23 +322,4 @@ static size_t gowithme_msg_session(char *out, size_t out_size, const char *title
 	return gowithme_msg_done(out, p);
 }
 
-/* A message about sending a trophy set. We have no trophy names:
- * TROPUSR.DAT gives only numeric ids, and a setId like NPWR01234_00 tells a person
- * nothing, so the fact of sending itself is reported. */
-static size_t gowithme_msg_trophies(char *out, size_t out_size, int code)
-{
-	char *p = out;
-	const char *end = out + out_size;
-
-	if(code == 200)
-		p = gowithme_lit(p, end, GOWITHME_TR(TROPHIES_SENT));
-	else
-	{
-		p = gowithme_lit(p, end, GOWITHME_TR(TROPHIES_NOT_SENT));
-		p = gowithme_reason_line(p, end, code);
-	}
-
-	return gowithme_msg_done(out, p);
-}
-
 #endif /* GOWITHME_MSG_H */

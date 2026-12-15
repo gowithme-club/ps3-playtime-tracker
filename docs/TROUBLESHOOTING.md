@@ -54,11 +54,10 @@ The notifications speak the console's system language; here they are in English.
 | "Game / 47 min recorded / 12 h total" | the server accepted the session |
 | "Game / 47 min, will send later" | the session is saved on the console and goes out when the connection is back; the queue survives power-off too |
 | "Game / 47 min not recorded" | the server did not accept the session, retrying is pointless. Send us this notification |
-| "gowithme.club / Trophies not sent" | the plugin will retry by itself |
 | "gowithme.club isn't running / Delete the old gwm.sprx …" | a version before 1.1.0 is running alongside: open the installer, it moves the installation over |
 
 The reason is on a separate line with the code in brackets; it is also added to
-the session and trophy notifications:
+the session notifications:
 
 | Reason | What it means |
 |---|---|
@@ -96,6 +95,6 @@ while a game is running, [send a report](#send-a-report) and write to us.
 
 ## Trophies do not appear on the server
 
-After every load the plugin goes through all trophy sets again, one per ten
-seconds. On a console with four dozen games a full pass takes a few minutes.
+Trophies are sent after you quit a game, not while it runs. After every load
+the plugin goes through all trophy sets again, one per ten seconds. On a console with four dozen games a full pass takes a few minutes.
 When the trophies went out is shown in the `trophies` line of `status.txt`.

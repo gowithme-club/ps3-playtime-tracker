@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.5
+
+- Changed trophies to go to the site after you quit a game, not while you play.
+- Removed the trophy notifications.
+
 ## 1.3.4
 
 - Fixed a new console showing no profile on the site until its first game.

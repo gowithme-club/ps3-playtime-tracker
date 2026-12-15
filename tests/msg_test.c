@@ -145,7 +145,6 @@ static void all_fit(void)
 		for(size_t c = 0; c < sizeof(codes) / sizeof(codes[0]); c++)
 		{
 			gowithme_msg_offline(buf, sizeof(buf), codes[c]);   fits("no connection", buf, 0);
-			gowithme_msg_trophies(buf, sizeof(buf), codes[c]);  fits("trophies", buf, 0);
 
 			for(size_t d = 0; d < sizeof(spans) / sizeof(spans[0]); d++)
 			{
@@ -185,6 +184,15 @@ int main(void)
 
 	gowithme_msg_offline(buf, sizeof(buf), 418);
 	check("first heartbeat: code without a name", buf, "gowithme.club not connected\nCode 418");
+
+	gowithme_msg_offline(buf, sizeof(buf), GOWITHME_HTTP_ERR_RECV);
+	check("first heartbeat: server did not reply", buf, "gowithme.club not connected\nNo reply (-5)");
+
+	gowithme_msg_offline(buf, sizeof(buf), 503);
+	check("any 5xx: one word", buf, "gowithme.club not connected\nServer error (503)");
+
+	gowithme_msg_offline(buf, sizeof(buf), -99);
+	check("unknown negative: with its sign", buf, "gowithme.club not connected\nCode -99");
 
 	check("old plugin in memory", gowithme_msg_legacy(),
 	      "gowithme.club isn't running\nDelete the old gwm.sprx,\n"
@@ -256,23 +264,6 @@ int main(void)
 	      session(buf, sizeof(buf), "Tekken 6", 3600, 45240, 1, 200),
 	      "Tekken 6\n1 h recorded\n12 h 34 min total");
 
-	printf("English: trophies:\n");
-
-	gowithme_msg_trophies(buf, sizeof(buf), 200);
-	check("set sent", buf, "gowithme.club\nTrophies sent");
-
-	gowithme_msg_trophies(buf, sizeof(buf), GOWITHME_HTTP_ERR_RECV);
-	check("server did not reply", buf, "gowithme.club\nTrophies not sent\nNo reply (-5)");
-
-	gowithme_msg_trophies(buf, sizeof(buf), 503);
-	check("any 5xx: one word", buf, "gowithme.club\nTrophies not sent\nServer error (503)");
-
-	gowithme_msg_trophies(buf, sizeof(buf), 418);
-	check("unknown code is printed as a number", buf, "gowithme.club\nTrophies not sent\nCode 418");
-
-	gowithme_msg_trophies(buf, sizeof(buf), -99);
-	check("unknown negative: with its sign", buf, "gowithme.club\nTrophies not sent\nCode -99");
-
 	gowithme_lang = GOWITHME_LANG_RU;
 	printf("Russian: startup:\n");
 
@@ -293,6 +284,12 @@ int main(void)
 
 	gowithme_msg_offline(buf, sizeof(buf), 418);
 	check("first heartbeat: code without a name", buf, "gowithme.club не подключён\nКод 418");
+
+	gowithme_msg_offline(buf, sizeof(buf), 429);
+	check("refusal with a reason", buf, "gowithme.club не подключён\nСлишком часто (429)");
+
+	gowithme_msg_offline(buf, sizeof(buf), -99);
+	check("code without a name", buf, "gowithme.club не подключён\nКод -99");
 
 	check("old plugin in memory", gowithme_msg_legacy(),
 	      "gowithme.club не запущен\nУдалите старый gwm.sprx,\n"
@@ -336,17 +333,6 @@ int main(void)
 	check("hours and minutes, total with minutes",
 	      session(buf, sizeof(buf), "Tekken 6", 8220, 45240, 1, 200),
 	      "Tekken 6\nЗаписано 2 ч 17 мин\nВсего 12 ч 34 мин");
-
-	printf("Russian: trophies:\n");
-
-	gowithme_msg_trophies(buf, sizeof(buf), 200);
-	check("set sent", buf, "gowithme.club\nТрофеи отправлены");
-
-	gowithme_msg_trophies(buf, sizeof(buf), 429);
-	check("refusal with a reason", buf, "gowithme.club\nТрофеи не отправлены\nСлишком часто (429)");
-
-	gowithme_msg_trophies(buf, sizeof(buf), -99);
-	check("code without a name", buf, "gowithme.club\nТрофеи не отправлены\nКод -99");
 
 	printf("line width:\n");
 
@@ -447,8 +433,6 @@ int main(void)
 				}
 
 				n = gowithme_msg_session(buf, sizeof(buf), title, 35940, 0, 0, codes[c]);
-				if(n > longest) longest = n;
-				n = gowithme_msg_trophies(buf, sizeof(buf), codes[c]);
 				if(n > longest) longest = n;
 				n = gowithme_msg_offline(buf, sizeof(buf), codes[c]);
 				if(n > longest) longest = n;

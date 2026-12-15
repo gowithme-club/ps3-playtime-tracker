@@ -9,6 +9,6 @@
 #ifndef GOWITHME_VERSION_H
 #define GOWITHME_VERSION_H
 
-#define GOWITHME_VERSION "1.3.4"
+#define GOWITHME_VERSION "1.3.5"
 
 #endif /* GOWITHME_VERSION_H */

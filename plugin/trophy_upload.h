@@ -193,29 +193,14 @@ static uint32_t gowithme_trophy_scan_pos = 0;
 
 static uint32_t gowithme_trophy_retry_wait = 0;
 
-/* Notifications are enabled only after the first full round.
- *
- * The trophy_cache marks live in memory, so after every plugin load
- * all sets are parsed and sent again, one per cycle. With four
- * dozen sets that is a popup every ten seconds for about seven minutes, and not one
- * of them is about a fresh trophy. Until the end of the first round we stay silent; after that sending
- * a set means it changed, that is, something was earned. */
-static int gowithme_trophy_swept = 0;
-
-/* A failure is shown once per series: an unmarked set is tried again
- * once a minute, and with an expired token the popup would go all game session. */
-static int gowithme_trophy_failed = 0;
-
 /* A sweep from a clean slate, when the token changed on the fly (main.c). With a new
  * token the server may see a different device, and the "set sent" marks
- * belong to the previous one. Notifications are silent again until the end of the first round. */
+ * belong to the previous one. */
 static void gowithme_trophy_restart(void)
 {
 	gowithme_trophy_cache.count = 0;
 	gowithme_trophy_scan_pos = 0;
 	gowithme_trophy_retry_wait = 0;
-	gowithme_trophy_swept = 0;
-	gowithme_trophy_failed = 0;
 }
 
 /* One pass over the current profile's trophy directory.
@@ -321,11 +306,6 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 	if(!found)
 	{
 		gowithme_trophy_scan_pos = 0;
-
-		/* Nothing changed over a whole round: the state has settled,
-		 * after this sends may be shown. */
-		gowithme_trophy_swept = 1;
-
 		return 0;
 	}
 
@@ -338,19 +318,6 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 
 	/* 0 means there was nothing to send, it is not a failure. */
 	if(code && code != 200) gowithme_trophy_retry_wait = GOWITHME_TROPHY_RETRY_POLLS;
-
-	/* We show success and the first failure in a series; repeats stay silent. There are no trophy
-	 * names in the message and cannot be: TROPUSR.DAT gives numeric
-	 * ids, and which game a set belongs to only the server knows. */
-	if(gowithme_trophy_swept && code && !(code != 200 && gowithme_trophy_failed))
-	{
-		char msg[GOWITHME_MSG_MAX];
-
-		gowithme_msg_trophies(msg, sizeof(msg), code);
-		show_msg(msg);
-	}
-
-	if(code) gowithme_trophy_failed = (code != 200);
 
 	return 1;
 }
