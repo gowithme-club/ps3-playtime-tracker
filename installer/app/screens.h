@@ -31,7 +31,8 @@ typedef enum
 	SCREEN_UPDATE,          /* a newer version waits: what changed */
 	SCREEN_UPDATING,        /* it is being downloaded and put in place */
 	SCREEN_CLAIM,           /* the profile open on the console is nobody's yet: its code and QR */
-	SCREEN_REPORT           /* the report from help: being sent, its code, or why it was not */
+	SCREEN_REPORT,          /* the report from help: being sent, its code, or why it was not */
+	SCREEN_SETTINGS         /* notifications on or off, link again, remove */
 } screen_id_t;
 
 typedef enum
@@ -53,6 +54,9 @@ typedef enum
 } failure_t;
 
 #define WELCOME_PAGES 2
+
+/* The rows of SCREEN_SETTINGS, top to bottom. */
+enum { SETTING_POPUPS, SETTING_LINK_AGAIN, SETTING_REMOVE, SETTING_COUNT };
 #define UPDATE_NOTES_MAX 4
 
 typedef struct
@@ -96,6 +100,9 @@ typedef struct
 	int update_postponed;        /* the person chose "Later": the header offers it */
 	const char *update_notes[UPDATE_NOTES_MAX];  /* what changed, from CHANGELOG.md, in English */
 	int update_note_count;
+
+	int popups;                  /* the plugin shows notifications in the XMB */
+	int settings_row;            /* the row under the cursor on SCREEN_SETTINGS (SETTING_*) */
 } screen_state_t;
 
 typedef struct
@@ -108,8 +115,8 @@ typedef struct
 	image_t telegram, discord, github;
 } assets_t;
 
-/* Whether help offers to send a report, pair again and remove the plugin: only
-  * when opened from the linked-console screen. */
+/* Whether help offers to send a report: only when opened from the linked-console
+  * screen. */
 int help_manages(const screen_state_t *state);
 
 /* The firmware font a language needs under the Latin one, or NULL: Japanese,

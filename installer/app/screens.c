@@ -56,7 +56,6 @@
 static const color_t mark_colours[] = { 0x7CB2E8u, 0xFF6666u, 0x40E2A0u, 0xFF69F8u };
 #define BUTTON_SIZE     28
 #define STATUS_DOT      12
-#define EMBLEM_WIDTH    300
 #define NOTES_MAX       960
 
 typedef struct
@@ -423,40 +422,17 @@ static const char *profile_nick(const char *url)
 	return slash ? slash + 1 : "";
 }
 
-/* The emblem of gowithme.club, the gamepad of the wordmark (emblem.svg), 321.54 × 200. */
-static const char EMBLEM_PATH[] =
-	"M69.01415 0.26272C48.87409 2.82587 34.55387 9.10449 21.93415 20.90465-0.07443 41.48411-5.51841 71.87352 "
-	"5.59249 112.12565 19.90625 163.98086 39.64785 191.92774 66.42193 198.23868 93.61064 204.64761 116.36555 "
-	"193.53348 133.58169 165.43474 148.13346 141.68581 151.17154 138.8782 161.27765 139.84853 169.98587 "
-	"140.68532 171.83285 142.69922 186.94032 167.8245 200.9773 191.17065 217.74436 201.14429 240.29572 "
-	"199.56333 261.82397 198.05452 278.69549 185.49511 292.09061 161.00955 309.12583 129.86735 321.58831 "
-	"91.33726 321.54092 69.95547 321.45261 30.4572 291.85691 0.70966 252.63435 0.69566 226.71105 0.68704 "
-	"209.81476 11.73548 193.40526 39.42606 184.28348 54.82 179.13027 60.782 172.58456 63.51638 155.62258 "
-	"70.60379 142.3093 63.25468 131.48487 40.82717 121.74384 20.64187 114.98274 12.61966 102.36733 6.27319 "
-	"93.6828 1.90507 78.13378-0.89715 69.01415 0.26272"
-	"M65.48714 48.05136C61.06948 50.74481 59.86007 53.8852 59.86007 62.65589L59.86007 69.58608 53.02035 "
-	"69.58608C41.11142 69.58608 36.16714 73.0614 36.16714 81.43254 36.16714 89.79937 40.89388 93.279 52.2611 "
-	"93.279L59.63929 93.279 60.01838 102.52678C60.49008 114.01247 62.8863 116.97193 71.71622 116.97193 "
-	"82.13034 116.97193 84.62995 113.96078 84.62995 101.41214L84.62995 93.49332 94.29343 93.11638C105.63588 "
-	"92.67483 108.09887 91.09172 109.10474 83.59075 110.42724 73.73342 105.19325 69.60438 91.36089 69.59254"
-	"L84.62995 69.58608 84.62995 61.43786C84.62995 51.89392 83.60361 49.48478 78.65502 47.41703 73.63858 "
-	"45.32129 69.64955 45.51298 65.48714 48.05136"
-	"M240.9742 56.5065C229.7879 60.47507 223.15927 69.3513 223.16465 80.35559 223.17219 95.64399 234.11509 "
-	"106.20242 249.95058 106.20242 258.66635 106.20242 263.6074 103.90205 269.65987 97.02679 286.71124 "
-	"77.65459 265.5653 47.78427 240.9742 56.5065";
-#define EMBLEM_VIEW_WIDTH 321.54f
 
 /* The linked console: whose it is, what it has recorded, and the owner's page as
   * a QR code. When the plugin is not running, the same screen says so and how it
-  * comes back, with the emblem in place of the code. */
+  * comes back, with nothing on the right (owner decision, 2026-12-15). */
 static void draw_linked(canvas_t *c, const assets_t *a, const screen_state_t *s)
 {
 	const char *nick = profile_nick(s->profile_url);
 	const int running = s->plugin_running;
 	float side = 0;
 
-	if(!running) side = EMBLEM_WIDTH;
-	else if(nick[0])
+	if(running && nick[0])
 	{
 		side = QR_SIDE;
 		side = fmaxf(side, text_advance(&a->regular, say(s, S_YOUR_PROFILE), BODY_SIZE));
@@ -473,11 +449,11 @@ static void draw_linked(canvas_t *c, const assets_t *a, const screen_state_t *s)
 		y = draw_status(c, a, say(s, S_NOT_RUNNING), y + 8, width, DANGER);
 		snprintf(text, sizeof(text), "%s %s", say(s, s->hen ? S_STARTS_HEN : S_STARTS), say(s, S_NOT_COUNTED));
 		draw_lead(c, a, text, y, width, MUTED);
-		fill_svg_path(c, EMBLEM_PATH, RIGHT - EMBLEM_WIDTH, BODY_TOP, EMBLEM_WIDTH / EMBLEM_VIEW_WIDTH, RAISED);
 
 		hint_t hints[] = { { BUTTON_TRIANGLE, say(s, S_HELP), 0 },
+		                   { BUTTON_R1, say(s, S_SETTINGS), 0 },
 		                   { confirm_button(s), say(s, S_DONE), 1 } };
-		draw_footer(c, a, hints, 2);
+		draw_footer(c, a, hints, 3);
 		return;
 	}
 
@@ -525,12 +501,55 @@ static void draw_linked(canvas_t *c, const assets_t *a, const screen_state_t *s)
 		                address ? address + 3 : s->profile_url);
 	}
 
-	hint_t hints[3];
+	hint_t hints[4];
 	int count = 0;
 	hints[count++] = (hint_t){ BUTTON_TRIANGLE, say(s, S_HELP), 0 };
+	hints[count++] = (hint_t){ BUTTON_R1, say(s, S_SETTINGS), 0 };
 	if(s->update_version[0]) hints[count++] = (hint_t){ BUTTON_SQUARE, say(s, S_UPDATE), 0 };
 	hints[count++] = (hint_t){ confirm_button(s), say(s, S_DONE), 1 };
 	draw_footer(c, a, hints, count);
+}
+
+/* What a linked console lets its owner change, as a list of the kind the
+  * console's own settings use: rows between thin rules, the name on the left and
+  * the value on the right, the row under the cursor raised inside a brand frame.
+  * First whether the plugin shows notifications in the XMB, with a line under it
+  * saying what they are; then, apart, linking again and removing the tracker. */
+#define SETTINGS_WIDTH 720
+#define SETTINGS_ROW   68
+static void draw_settings(canvas_t *c, const assets_t *a, const screen_state_t *s)
+{
+	float top = draw_title(c, a, say(s, S_SETTINGS), RIGHT - LEFT) + 24;
+	const float pad = 16, width = SETTINGS_WIDTH;
+	const char *labels[] = { say(s, S_XMB_NOTIFICATIONS), say(s, S_LINK_AGAIN), say(s, S_REMOVE_PLUGIN) };
+	for(int i = 0; i < 3; i++)
+	{
+		if(i == 0 || i == 1) blend_rect(c, LEFT, top, width, 1, LINE, LINE_ALPHA);
+		if(i == s->settings_row)
+		{
+			fill_round_rect(c, LEFT - 6, top - 2, width + 12, SETTINGS_ROW + 5, 8, BRAND);
+			fill_round_rect(c, LEFT - 3, top + 1, width + 6, SETTINGS_ROW - 1, 5, RAISED);
+		}
+		const float baseline = baseline_at(&a->regular, top + (SETTINGS_ROW - BODY_SIZE * BODY_LINE) / 2, BODY_SIZE, BODY_LINE);
+		if(i == 0)
+		{
+			const char *value = say(s, s->popups ? S_SETTING_ON : S_SETTING_OFF);
+			draw_text(c, &a->regular, value, LEFT + width - pad - text_advance(&a->regular, value, BODY_SIZE), baseline,
+			          BODY_SIZE, s->popups ? BRAND : MUTED);
+		}
+		draw_text(c, &a->regular, labels[i], LEFT + pad, baseline, BODY_SIZE, i == 2 ? DANGER : TEXT);
+		top += SETTINGS_ROW;
+		if(i != s->settings_row && i + 1 != s->settings_row) blend_rect(c, LEFT, top, width, 1, LINE, LINE_ALPHA);
+		if(i == 0)
+		{
+			if(s->settings_row == 1) blend_rect(c, LEFT, top, width, 1, LINE, LINE_ALPHA);
+			top = draw_block(c, &a->regular, say(s, S_XMB_NOTIFICATIONS_TEXT), LEFT + pad, top + 10,
+			                 width - 2 * pad, CAPTION_SIZE, CAPTION_LINE, MUTED) + 48;
+		}
+	}
+	hint_t hints[] = { { back_button(s), say(s, S_BACK), 0 },
+	                   { confirm_button(s), say(s, S_SELECT), 1 } };
+	draw_footer(c, a, hints, 2);
 }
 
 /* A newer version: from which to which, and what changed, in English. */
@@ -582,8 +601,8 @@ int help_manages(const screen_state_t *s)
 
 /* Where to write, as QR codes a phone can open: the site's support contacts
   * (src/public/brand.js in the server repository) and this repository. From the
-  * linked-console screen, help is also where one pairs again and
-  * removes the plugin: what is needed rarely does not stand on the screen seen
+  * linked-console screen, help also sends a report; linking again and removing
+  * the plugin are in Settings: what is needed rarely does not stand on the screen seen
   * every time. */
 static void draw_help(canvas_t *c, const assets_t *a, const screen_state_t *s)
 {
@@ -624,11 +643,9 @@ static void draw_help(canvas_t *c, const assets_t *a, const screen_state_t *s)
 
 	if(help_manages(s))
 	{
-		hint_t hints[] = { { BUTTON_SQUARE, say(s, S_LINK_AGAIN), 0 },
-		                   { BUTTON_TRIANGLE, say(s, S_REMOVE_PLUGIN), 0 },
-		                   { BUTTON_R1, say(s, S_SEND_REPORT), 0 },
+		hint_t hints[] = { { BUTTON_R1, say(s, S_SEND_REPORT), 0 },
 		                   { back_button(s), say(s, S_BACK), 1 } };
-		draw_footer(c, a, hints, 4);
+		draw_footer(c, a, hints, 2);
 		return;
 	}
 	hint_t hints[] = { { back_button(s), say(s, S_BACK), 1 } };
@@ -786,6 +803,9 @@ void draw_screen(canvas_t *c, const assets_t *a, const screen_state_t *s)
 			break;
 		case SCREEN_REPORT:
 			draw_report(c, a, s);
+			break;
+		case SCREEN_SETTINGS:
+			draw_settings(c, a, s);
 			break;
 	}
 	if(s->screen == SCREEN_LINKED || s->screen == SCREEN_PAIRING || s->screen == SCREEN_CLAIM) centre_body(c);

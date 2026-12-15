@@ -131,7 +131,8 @@ static void gowithme_cfg_line(gowithme_config_t *c, char *line)
 }
 
 /* Adopts a config just read from the file if it has a different
- * token. Returns 1 if adopted.
+ * token. Returns 1 if adopted. With the same token only popups is taken: the
+ * installer's Settings switches it while the plugin runs.
  *
  * The file is re-read every poll cycle (main.c): the token is entered after
  * the plugin has loaded, and a new binding replaces it with another. A read
@@ -143,7 +144,12 @@ static void gowithme_cfg_line(gowithme_config_t *c, char *line)
  * into memcpy, and libc is not linked into the plugin. */
 static int gowithme_cfg_adopt(gowithme_config_t *held, const gowithme_config_t *fresh)
 {
-	if(!fresh->token[0] || gowithme_strcmp(fresh->token, held->token) == 0) return 0;
+	if(!fresh->token[0]) return 0;
+	if(gowithme_strcmp(fresh->token, held->token) == 0)
+	{
+		held->popups = fresh->popups;
+		return 0;
+	}
 
 	gowithme_copy_str(held->token, sizeof(held->token), fresh->token);
 	gowithme_copy_str(held->account, sizeof(held->account), fresh->account);

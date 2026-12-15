@@ -134,7 +134,7 @@ Le PSID lui-même n’est jamais envoyé, et l’IDPS n’est pas lu. Tant que l
 console n’est pas associée, seule la demande de code est envoyée.
 
 **Comment le désinstaller ?**
-Ouvrez **gowithme.club**, appuyez sur △ pour ouvrir Help, puis sur △ pour
+Ouvrez **gowithme.club**, appuyez sur R1 pour ouvrir Settings, puis sur ✕ pour
 **Remove the tracker**. Sa ligne est retirée du fichier `autoexec.bat` ; le reste
 du fichier est conservé. Si le XMB ne démarre pas après un redémarrage,
 consultez [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (en anglais).

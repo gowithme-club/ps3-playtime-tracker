@@ -137,7 +137,7 @@ int main(void)
 	check_str("profile", c.account, "SamplePlayer");
 
 	/* The file is re-read on every poll cycle; a working config changes only
-	 * to a different token. */
+	 * to a different token, except popups, which follows the file. */
 	printf("config changed on the fly:\n");
 	{
 		gowithme_config_t held, fresh;
@@ -151,8 +151,13 @@ int main(void)
 		check_int("config with a token", held.valid, 1);
 
 		parse(&fresh, "token = first\npopups = true\n");
-		check_int("same token: nothing changes", gowithme_cfg_adopt(&held, &fresh), 0);
-		check_int("notifications unchanged", held.popups, 0);
+		check_int("same token: not adopted", gowithme_cfg_adopt(&held, &fresh), 0);
+		check_int("notifications follow the file", held.popups, 1);
+		check_str("profile unchanged", held.account, "SamplePlayer");
+
+		parse(&fresh, "token = first\npopups = false\n");
+		gowithme_cfg_adopt(&held, &fresh);
+		check_int("notifications off again", held.popups, 0);
 
 		/* The file was erased or is being rewritten right now: read without a token. */
 		parse(&fresh, "");

@@ -164,7 +164,8 @@ static void show_now(screen_id_t screen)
 
 /* ---------- buttons ---------- */
 
-enum { KEY_CONFIRM = 1, KEY_BACK = 2, KEY_TRIANGLE = 4, KEY_SQUARE = 8, KEY_LEFT = 16, KEY_RIGHT = 32, KEY_R1 = 64 };
+enum { KEY_CONFIRM = 1, KEY_BACK = 2, KEY_TRIANGLE = 4, KEY_SQUARE = 8, KEY_LEFT = 16, KEY_RIGHT = 32, KEY_R1 = 64,
+       KEY_UP = 128, KEY_DOWN = 256 };
 
 static uint32_t held[PAD_PORTS];
 
@@ -192,6 +193,8 @@ static int pad_pressed(void)
 		if(down & CELL_PAD_CTRL_R1)          keys |= KEY_R1;
 		if(down & CELL_PAD_CTRL_LEFT << 8)   keys |= KEY_LEFT;
 		if(down & CELL_PAD_CTRL_RIGHT << 8)  keys |= KEY_RIGHT;
+		if(down & CELL_PAD_CTRL_UP << 8)     keys |= KEY_UP;
+		if(down & CELL_PAD_CTRL_DOWN << 8)   keys |= KEY_DOWN;
 	}
 	return keys;
 }
@@ -542,6 +545,14 @@ static void step(int keys)
 
 		case SCREEN_LINKED:
 			if(keys & KEY_CONFIRM) quit = 1;
+			else if(keys & KEY_R1)
+			{
+				settings_read(&settings);
+				state.popups = settings.popups;
+				state.settings_row = SETTING_POPUPS;
+				state.screen = SCREEN_SETTINGS;
+				dirty = 1;
+			}
 			else if((keys & KEY_SQUARE) && state.update_version[0])
 			{
 				update_from = SCREEN_LINKED;
@@ -565,11 +576,23 @@ static void step(int keys)
 			break;
 
 		case SCREEN_HELP:
-			if(help_manages(&state))
+			if(keys & (KEY_BACK | KEY_TRIANGLE)) { state.screen = state.help_from; dirty = 1; }
+			else if((keys & KEY_R1) && help_manages(&state)) { send_report(); dirty = 1; }
+			break;
+
+		case SCREEN_SETTINGS:
+			if(keys & KEY_BACK) { state.screen = SCREEN_LINKED; dirty = 1; }
+			else if((keys & KEY_UP) && state.settings_row > 0) { state.settings_row--; dirty = 1; }
+			else if((keys & KEY_DOWN) && state.settings_row + 1 < SETTING_COUNT) { state.settings_row++; dirty = 1; }
+			else if(keys & KEY_CONFIRM)
 			{
-				if(keys & KEY_BACK) { state.screen = state.help_from; dirty = 1; }
-				else if(keys & KEY_R1) { send_report(); dirty = 1; }
-				else if(keys & KEY_SQUARE)
+				dirty = 1;
+				if(state.settings_row == SETTING_POPUPS)
+				{
+					/* The plugin takes it up on its next cycle (plugin/config.h). */
+					if(popups_write(!state.popups) == 0) state.popups = !state.popups;
+				}
+				else if(state.settings_row == SETTING_LINK_AGAIN)
 				{
 					/* The plugin holds the old key in memory even without the file, so
 					  * it is stopped before the new code. */
@@ -580,11 +603,9 @@ static void step(int keys)
 					state.profile_url[0] = 0;
 					check_plugin();
 					begin_pairing();
-					dirty = 1;
 				}
-				else if(keys & KEY_TRIANGLE) { state.screen = SCREEN_CONFIRM_REMOVE; dirty = 1; }
+				else state.screen = SCREEN_CONFIRM_REMOVE;
 			}
-			else if(keys & (KEY_BACK | KEY_TRIANGLE)) { state.screen = state.help_from; dirty = 1; }
 			break;
 
 		case SCREEN_CONFIRM_REMOVE:
@@ -599,7 +620,7 @@ static void step(int keys)
 				state.screen = SCREEN_REMOVED;
 				dirty = 1;
 			}
-			else if(keys & KEY_BACK) { state.screen = SCREEN_HELP; dirty = 1; }
+			else if(keys & KEY_BACK) { state.screen = SCREEN_SETTINGS; dirty = 1; }
 			break;
 
 		case SCREEN_REMOVED:

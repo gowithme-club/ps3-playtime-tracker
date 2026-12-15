@@ -134,8 +134,8 @@ el, az IDPS-t pedig ki sem olvassa. Amíg a konzol nincs csatolva, a kódkérés
 kívül semmit sem küld.
 
 **Hogyan távolíthatom el?**
-Nyisd meg a **gowithme.club** elemet, nyomd meg a △ gombot a Help
-megnyitásához, majd a △ gombot a **Remove the tracker** lehetőséghez. A plugin
+Nyisd meg a **gowithme.club** elemet, nyomd meg az R1 gombot a Settings
+megnyitásához, majd a ✕ gombot a **Remove the tracker** lehetőséghez. A plugin
 sora kikerül az `autoexec.bat` fájlból; a fájl többi része megmarad. Ha
 újraindítás után nem indul el az XMB, lásd:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (angolul).

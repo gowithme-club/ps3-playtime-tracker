@@ -64,13 +64,14 @@ the session notifications:
 | no network | the console's network did not come up |
 | server not found | the name `gowithme.club` did not resolve: check DNS |
 | no connection, connection lost, no reply | the server could not be reached or did not answer |
-| token rejected (401) | the link was revoked on the site: open the installer, △ "Help", □ "Link again" |
+| token rejected (401) | the link was revoked on the site: open the installer, R1 "Settings", "Link again" |
 | too many requests (429) | the server asks to wait, the plugin will retry by itself |
 | server error (5xx) | a problem on our side, the data stays in the queue |
 
-If you do not want notifications, add the line `popups = false` to
-`/dev_hdd0/plugins/gowithme.club.cfg`: the plugin works silently and still
-counts and sends. The change takes effect after the console restarts.
+If you do not want notifications, open the installer, R1 "Settings", and turn
+off "XMB notifications" (it writes `popups = false` to
+`/dev_hdd0/plugins/gowithme.club.cfg`). The plugin works silently and still
+counts and sends; the change takes effect within ten seconds.
 
 ## The plugin does not see the game or does not send data
 

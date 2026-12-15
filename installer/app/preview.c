@@ -107,6 +107,9 @@ int main(int argc, char **argv)
 		{ SCREEN_CONFIRM_REMOVE, "remove", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
 		{ SCREEN_REPORT, "report-sent", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
 		{ SCREEN_REPORT, "report-failed", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_SETTINGS, "settings", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_SETTINGS, "settings-off", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_SETTINGS, "settings-remove", 0, 1, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
 	};
 
 	static const char *const default_langs[] = { "ru", "en" };
@@ -173,6 +176,9 @@ int main(int argc, char **argv)
 				s.update_notes[1] = "Help lists where to write to us, with QR codes for Telegram, Discord and GitHub.";
 				s.update_note_count = 2;
 			}
+
+			s.popups = strcmp(shots[i].name, "settings-off") != 0;
+			s.settings_row = strcmp(shots[i].name, "settings-remove") == 0 ? 2 : 0;
 
 			draw_screen(&canvas, &assets, &s);
 			snprintf(path, sizeof(path), "%s-%s", shots[i].name, langs[l]);

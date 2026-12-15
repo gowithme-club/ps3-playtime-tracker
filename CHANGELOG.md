@@ -2,6 +2,7 @@
 
 ## 1.4.0
 
+- Added Settings (R1 on the main screen): turn XMB notifications on or off, link again or remove the tracker.
 - Changed trophies to go to the site after you quit a game, not while you play.
 - Removed the trophy notifications.
 - Fixed a new console showing no profile on the site until its first game.

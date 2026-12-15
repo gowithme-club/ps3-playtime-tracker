@@ -132,7 +132,7 @@ aldrig, och IDPS läses inte. Innan konsolen är länkad skickas inget annat än
 begäran om en kod.
 
 **Hur tar jag bort den?**
-Öppna **gowithme.club**, tryck på △ för Help och sedan på △ för
+Öppna **gowithme.club**, tryck på R1 för Settings och sedan på ✕ för
 **Remove the tracker**. Pluginets rad tas bort ur `autoexec.bat`; resten av
 filen lämnas kvar. Om XMB inte startar efter en omstart, se
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (på engelska).

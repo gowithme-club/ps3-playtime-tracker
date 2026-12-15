@@ -16,6 +16,7 @@ typedef struct
 	char host[96];
 	unsigned port;
 	char account[64];       /* the name the config fixes for every profile; usually empty */
+	int popups;             /* the plugin shows notifications in the XMB */
 } settings_t;
 
 /* Key and server from the plugin's config; without a file, gowithme.club:80 with no key. */
@@ -29,6 +30,11 @@ int plugin_copy(int *changed);
   * Other lines (own server, notifications) stay. An empty key removes the
   * line. 0 or an error code. */
 int token_write(const char *token);
+
+/* Sets popups in the config, right after the key: the plugin reads only the
+  * start of the file, and takes the value up on its next cycle. Every other line
+  * stays. 0 or an error code. */
+int popups_write(int on);
 
 /* The plugin's load line in webMAN's autoexec.bat: add it if missing;
   * remove it along with the file if nothing else is left in it. */

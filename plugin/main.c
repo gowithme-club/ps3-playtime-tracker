@@ -424,11 +424,16 @@ static void gowithme_thread(uint64_t arg)
 		/* The config is re-read every cycle: the token is entered after the
 		 * plugin loads, and a new binding replaces it with another, and
 		 * neither should require a console reboot. Only a different token from the whole file
-		 * changes anything (config.h). */
-		if(gowithme_running && gowithme_config_refresh(&cfg))
+		 * changes the rest (config.h). */
+		const int adopted = gowithme_running && gowithme_config_refresh(&cfg);
+
+		/* Notifications follow the file on the fly: the installer's Settings
+		 * switches them (config.h). */
+		gowithme_popups = cfg.popups;
+
+		if(adopted)
 		{
 			net_ready = 1;
-			gowithme_popups = cfg.popups;
 			show_msg(gowithme_msg_token_found());
 
 			/* With a new token the server may see a different device: trophies

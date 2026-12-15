@@ -133,8 +133,8 @@ okunmaz. Konsol ilişkilendirilene kadar kod isteği dışında hiçbir şey
 gönderilmez.
 
 **Nasıl kaldırılır?**
-Önce **gowithme.club** öğesini açın, sonra Help için △ tuşuna, ardından
-yine △ ile **Remove the tracker** seçeneğine basın. Eklentinin satırı
+Önce **gowithme.club** öğesini açın, sonra Settings için R1 tuşuna, ardından
+yine ✕ ile **Remove the tracker** seçeneğine basın. Eklentinin satırı
 `autoexec.bat` dosyasından silinir; dosyanın geri kalanı olduğu gibi kalır.
 Yeniden başlatmadan sonra XMB açılmazsa
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (İngilizce) belgesine bakın.

@@ -89,6 +89,7 @@ void settings_read(settings_t *s)
 	snprintf(s->host, sizeof(s->host), "%s", cfg.host);
 	s->port = cfg.port;
 	snprintf(s->account, sizeof(s->account), "%s", cfg.account);
+	s->popups = cfg.popups;
 }
 
 int plugin_copy(int *changed)
@@ -115,23 +116,30 @@ int plugin_copy(int *changed)
 }
 
 /* The config line with the token key: this is how plugin/config.h reads it. */
-static int is_token_line(const char *line, size_t len)
+/* Whether a config line sets key: "key = ...", spaces allowed around. */
+static int is_key_line(const char *line, size_t len, const char *key)
 {
+	const size_t key_len = strlen(key);
 	size_t i = 0;
 	while(i < len && (line[i] == ' ' || line[i] == '\t')) i++;
-	if(len - i < 5 || strncmp(line + i, "token", 5) != 0) return 0;
-	for(i += 5; i < len && (line[i] == ' ' || line[i] == '\t'); i++);
+	if(len - i < key_len || strncmp(line + i, key, key_len) != 0) return 0;
+	for(i += key_len; i < len && (line[i] == ' ' || line[i] == '\t'); i++);
 	return i < len && line[i] == '=';
 }
 
-int token_write(const char *token)
+/* Rewrites the config with line (empty: none) in place of every line that sets
+  * key. The token goes first; any other key right after the token's line, or
+  * first where there is none: the plugin reads only the start of the file. */
+static int config_put(const char *key, const char *line)
 {
 	static char out[CONFIG_MAX + 256];
 	size_t size, n = 0;
+	const int first = strcmp(key, "token") == 0;
+	int placed = !line[0];
 
 	char *old = file_load(GOWITHME_CONFIG_FILE, CONFIG_MAX, &size);
 
-	if(token[0]) n = (size_t)snprintf(out, sizeof(out), "token = %s\r\n", token);
+	if(first && !placed) { n = (size_t)snprintf(out, sizeof(out), "%s", line); placed = 1; }
 
 	for(size_t i = 0; old && i < size; )
 	{
@@ -140,16 +148,46 @@ int token_write(const char *token)
 		if(i < size) i++;
 
 		size_t len = i - start;
-		if(is_token_line(old + start, len)) continue;
+		if(is_key_line(old + start, len, key)) continue;
 		if(n + len >= sizeof(out)) break;
 		memcpy(out + n, old + start, len);
 		n += len;
+		if(!placed && is_key_line(old + start, len, "token"))
+		{
+			if(out[n - 1] != '\n') n += (size_t)snprintf(out + n, sizeof(out) - n, "\r\n");
+			n += (size_t)snprintf(out + n, sizeof(out) - n, "%s", line);
+			placed = 1;
+		}
 	}
 	free(old);
+
+	if(!placed)
+	{
+		/* No token line: the line goes first. */
+		const size_t length = strlen(line);
+		if(n + length < sizeof(out))
+		{
+			memmove(out + length, out, n);
+			memcpy(out, line, length);
+			n += length;
+		}
+	}
 
 	cellFsMkdir(PLUGINS_DIR, 0777);
 	if(n == 0) { cellFsUnlink(GOWITHME_CONFIG_FILE); return 0; }
 	return file_replace(GOWITHME_CONFIG_FILE, CONFIG_TMP, out, n);
+}
+
+int token_write(const char *token)
+{
+	char line[192] = "";
+	if(token[0]) snprintf(line, sizeof(line), "token = %s\r\n", token);
+	return config_put("token", line);
+}
+
+int popups_write(int on)
+{
+	return config_put("popups", on ? "popups = true\r\n" : "popups = false\r\n");
 }
 
 int autostart_add(void)
@@ -466,7 +504,7 @@ static char *config_without_token(void)
 	{
 		const char *nl = memchr(data + at, '\n', size - at);
 		const size_t len = nl ? (size_t)(nl - (data + at)) + 1 : size - at;
-		if(!is_token_line(data + at, len)) { memmove(data + n, data + at, len); n += len; }
+		if(!is_key_line(data + at, len, "token")) { memmove(data + n, data + at, len); n += len; }
 		at += len;
 	}
 	data[n] = 0;
