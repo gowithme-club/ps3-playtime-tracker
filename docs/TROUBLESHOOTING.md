@@ -99,6 +99,7 @@ while a game is running, [send a report](#send-a-report) and write to us.
 ## Trophies do not appear on the server
 
 Trophies are sent after you quit a game, not while it runs. They go one set a
-minute, the set you just played first. The first start of 1.4.0 sends every
-set once; on a console with four dozen games that takes most of an hour.
+minute while the console is on the XMB, the set you just played first. After
+linking, every set is sent once; on a console with four dozen games that takes
+most of an hour on the XMB.
 When the trophies went out is shown in the `trophies` line of `status.txt`.

@@ -371,19 +371,22 @@ static void gowithme_thread(uint64_t arg)
 
 	while(gowithme_running)
 	{
-		/* One extra second on top of the short pause: ten seconds are not always enough for the game to XMB
-		 * transition, and a toast that lands in the splash is lost entirely. */
-		int toasted = gowithme_notify_pending;
+		gowithme_game_t game;
+		int playing = gowithme_get_game(&game);
 
-		if(gowithme_notify_pending)
+		/* A session's notification waits for the XMB: over the start of the next
+		 * game it would only get in the way. One extra second on top of the short
+		 * pause: ten seconds are not always enough for the game to XMB transition,
+		 * and a toast that lands in the splash is lost entirely. */
+		int toasted = 0;
+
+		if(gowithme_notify_pending && !playing)
 		{
 			sys_timer_sleep(1);
 			show_msg(gowithme_notify_msg);
 			gowithme_notify_pending = 0;
+			toasted = 1;
 		}
-
-		gowithme_game_t game;
-		int playing = gowithme_get_game(&game);
 
 		int heartbeat_sent = 0;
 
@@ -499,8 +502,9 @@ static void gowithme_thread(uint64_t arg)
 		}
 
 		/* The short pause before a notification is no cycle: no heartbeat after it. */
-		heartbeat_due = !gowithme_notify_pending && !adopted;
-		gowithme_sleep(gowithme_notify_pending ? GOWITHME_NOTIFY_DELAY_SEC : GOWITHME_POLL_SEC);
+		const int short_pause = gowithme_notify_pending && !playing;
+		heartbeat_due = !short_pause && !adopted;
+		gowithme_sleep(short_pause ? GOWITHME_NOTIFY_DELAY_SEC : GOWITHME_POLL_SEC);
 	}
 
 	gowithme_thread_done = 1;

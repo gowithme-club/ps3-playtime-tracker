@@ -36,6 +36,13 @@ static uint32_t gowithme_trophy_new = 0;
 /* 1 after a scan that found nothing left to send: the moment for that summary. */
 static int gowithme_trophy_idle = 0;
 
+/* Whether new trophies are counted. Not during a pass that started without
+ * marks (a newly linked console, the first start of a build that keeps them):
+ * the server's firstSeed covers only the account's first request, so the rest
+ * of that history would come back as "new". Counting starts once such a pass
+ * has sent everything. */
+static int gowithme_trophy_counting = 0;
+
 
 #define GOWITHME_PATH_TROPHIES "/ingest/v1/trophies"
 
@@ -171,15 +178,16 @@ static int gowithme_upload_trophy_set(const gowithme_config_t *cfg, const char *
 
 	len = gowithme_trophies_end(gowithme_trophy_body, sizeof(gowithme_trophy_body), len);
 
-	/* The whole reply: it says how many of these trophies are new to the server. */
-	static char reply[768];
+	/* The whole reply: it says how many of these trophies are new to the server.
+	 * Production's headers alone are about 1.2 KB (measured 2026-12-15). */
+	static char reply[3072];
 	size_t reply_len = 0;
 	int code = gowithme_http_exchange(cfg, GOWITHME_PATH_TROPHIES, gowithme_trophy_body, len,
 	                                  reply, sizeof(reply), &reply_len, 1);
 
 	gowithme_status_trophies(code, set_id);
 
-	if(code == 200) gowithme_trophy_new += gowithme_reply_trophies_new(reply, reply_len);
+	if(code == 200 && gowithme_trophy_counting) gowithme_trophy_new += gowithme_reply_trophies_new(reply, reply_len);
 
 	/* The same codes as for the session queue (upload.h): 200 is accepted, retrying 400 and 413
 	 * is pointless, the body will not get better. The difference is that here
@@ -245,6 +253,8 @@ static void gowithme_trophy_store_load(const char *token)
 			gowithme_trophy_cache.count = head.count;
 	}
 
+	gowithme_trophy_counting = gowithme_trophy_cache.count > 0;
+
 	cellFsClose(fd);
 }
 
@@ -281,6 +291,7 @@ static void gowithme_trophy_restart(void)
 	cellFsUnlink(GOWITHME_TROPHY_STORE_FILE);
 	gowithme_trophy_cache.count = 0;
 	gowithme_trophy_new = 0;
+	gowithme_trophy_counting = 0;
 	gowithme_trophy_scan_pos = 0;
 	gowithme_trophy_retry_wait = 0;
 	gowithme_trophy_allow_fresh = 1;
@@ -374,7 +385,7 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 	const char *chosen = gowithme_trophy_pick_end(&pick, &fresh, &next_cursor);
 
 	gowithme_trophy_scan_pos = next_cursor;
-	if(!chosen) { gowithme_trophy_idle = 1; return 0; }
+	if(!chosen) { gowithme_trophy_idle = 1; gowithme_trophy_counting = 1; return 0; }
 	gowithme_copy_str(set_id, sizeof(set_id), chosen);
 
 	/* We do not substitute the game title: the match of a set to a game is unknown to us,
