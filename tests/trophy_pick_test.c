@@ -39,7 +39,7 @@ int main(void)
 	printf("trophy set choice:\n");
 
 	/* The pass after a load: nothing fresh, the cursor goes in directory order. */
-	gowithme_trophy_pick_begin(&p, 0, START, "");
+	gowithme_trophy_pick_begin(&p, 0, START, 1);
 	gowithme_trophy_pick_add(&p, "NPWR00001_00", 0, START - 900);
 	gowithme_trophy_pick_add(&p, "NPWR00002_00", 1, START - 50);
 	got = gowithme_trophy_pick_end(&p, &fresh, &next);
@@ -48,7 +48,7 @@ int main(void)
 	check_int("not fresh", fresh, 0);
 
 	/* A trophy earned in a game, in a set late in the directory: it goes first. */
-	gowithme_trophy_pick_begin(&p, 1, START, "");
+	gowithme_trophy_pick_begin(&p, 1, START, 1);
 	gowithme_trophy_pick_add(&p, "NPWR00002_00", 1, START - 50);
 	gowithme_trophy_pick_add(&p, "NPWR00030_00", 29, START + 600);
 	gowithme_trophy_pick_add(&p, "NPWR00031_00", 30, START + 300);
@@ -58,35 +58,39 @@ int main(void)
 	check_int("the cursor stays", next, 1);
 
 	/* Written at the very moment of the start counts as fresh. */
-	gowithme_trophy_pick_begin(&p, 0, START, "");
+	gowithme_trophy_pick_begin(&p, 0, START, 1);
 	gowithme_trophy_pick_add(&p, "NPWR00001_00", 0, START - 1);
 	gowithme_trophy_pick_add(&p, "NPWR00009_00", 8, START);
 	check("mtime equal to the start is fresh", gowithme_trophy_pick_end(&p, &fresh, &next), "NPWR00009_00");
 
-	/* The fresh set the server just refused waits one pick. */
-	gowithme_trophy_pick_begin(&p, 1, START, "NPWR00030_00");
+	/* After a fresh pick that was not sent, the cursor gets the turn, even with
+	 * two fresh sets that would otherwise take turns failing. */
+	gowithme_trophy_pick_begin(&p, 1, START, 0);
+	gowithme_trophy_pick_add(&p, "NPWR00002_00", 1, START - 50);
+	gowithme_trophy_pick_add(&p, "NPWR00030_00", 29, START + 600);
+	gowithme_trophy_pick_add(&p, "NPWR00031_00", 30, START + 300);
+	got = gowithme_trophy_pick_end(&p, &fresh, &next);
+	check("after a fresh pick that failed, the cursor's turn", got, "NPWR00002_00");
+	check_int("not fresh", fresh, 0);
+	check_int("then the cursor moves", next, 2);
+
+	/* The cursor's turn may land on a fresh set itself: it then moves on. */
+	gowithme_trophy_pick_begin(&p, 3, START, 0);
 	gowithme_trophy_pick_add(&p, "NPWR00002_00", 1, START - 50);
 	gowithme_trophy_pick_add(&p, "NPWR00030_00", 29, START + 600);
 	got = gowithme_trophy_pick_end(&p, &fresh, &next);
-	check("a fresh set that just failed is passed over", got, "NPWR00002_00");
-	check_int("then the cursor moves", next, 2);
-
-	/* Another fresh one still goes ahead of the cursor. */
-	gowithme_trophy_pick_begin(&p, 0, START, "NPWR00030_00");
-	gowithme_trophy_pick_add(&p, "NPWR00001_00", 0, START - 50);
-	gowithme_trophy_pick_add(&p, "NPWR00030_00", 29, START + 600);
-	gowithme_trophy_pick_add(&p, "NPWR00031_00", 30, START + 300);
-	check("the next fresh one instead", gowithme_trophy_pick_end(&p, &fresh, &next), "NPWR00031_00");
+	check("the cursor goes past a fresh set too", got, "NPWR00030_00");
+	check_int("cursor past it", next, 30);
 
 	/* Nothing after the cursor: the round starts over. */
-	gowithme_trophy_pick_begin(&p, 5, START, "");
+	gowithme_trophy_pick_begin(&p, 5, START, 1);
 	gowithme_trophy_pick_add(&p, "NPWR00002_00", 1, START - 50);
 	got = gowithme_trophy_pick_end(&p, &fresh, &next);
 	check("wraps to the first before the cursor", got, "NPWR00002_00");
 	check_int("cursor past it", next, 2);
 
 	/* Nothing changed at all. */
-	gowithme_trophy_pick_begin(&p, 5, START, "");
+	gowithme_trophy_pick_begin(&p, 5, START, 1);
 	got = gowithme_trophy_pick_end(&p, &fresh, &next);
 	check("nothing to send", got, NULL);
 	check_int("a new round", next, 0);

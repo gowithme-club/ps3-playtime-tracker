@@ -198,8 +198,8 @@ static uint32_t gowithme_trophy_retry_wait = 0;
  * fresh and goes first (trophy_pick.h). Set by main.c after the boot delay. */
 static int64_t gowithme_trophy_started = 0;
 
-/* The fresh set whose send failed last: passed over once (trophy_pick.h). */
-static char gowithme_trophy_failed_set[GOWITHME_TROPHY_SET_ID_MAX] = "";
+/* 0 right after a fresh pick that did not end in 200: the next pick is the cursor's (trophy_pick.h). */
+static int gowithme_trophy_allow_fresh = 1;
 
 /* A sweep from a clean slate, when the token changed on the fly (main.c). With a new
  * token the server may see a different device, and the "set sent" marks
@@ -209,7 +209,7 @@ static void gowithme_trophy_restart(void)
 	gowithme_trophy_cache.count = 0;
 	gowithme_trophy_scan_pos = 0;
 	gowithme_trophy_retry_wait = 0;
-	gowithme_trophy_failed_set[0] = 0;
+	gowithme_trophy_allow_fresh = 1;
 }
 
 /* One pass over the current profile's trophy directory.
@@ -265,7 +265,7 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 
 	if(cellFsOpendir(dir, &fd) != CELL_FS_SUCCEEDED) return 0;
 
-	gowithme_trophy_pick_begin(&pick, gowithme_trophy_scan_pos, gowithme_trophy_started, gowithme_trophy_failed_set);
+	gowithme_trophy_pick_begin(&pick, gowithme_trophy_scan_pos, gowithme_trophy_started, gowithme_trophy_allow_fresh);
 
 	while(cellFsReaddir(fd, &ent, &nread) == CELL_FS_SUCCEEDED && nread)
 	{
@@ -306,9 +306,9 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 	/* 0 means there was nothing to send, it is not a failure. */
 	if(code && code != 200) gowithme_trophy_retry_wait = GOWITHME_TROPHY_RETRY_POLLS;
 
-	/* A fresh set that failed waits one pick, so it cannot hold the others back. */
-	if(code && code != 200 && fresh) gowithme_copy_str(gowithme_trophy_failed_set, sizeof(gowithme_trophy_failed_set), set_id);
-	else if(code) gowithme_trophy_failed_set[0] = 0;
+	/* A fresh set that was not sent (unreadable, still being written, refused)
+	 * gives the next turn to the cursor, so it cannot hold the others back. */
+	gowithme_trophy_allow_fresh = !fresh || code == 200;
 
 	return 1;
 }

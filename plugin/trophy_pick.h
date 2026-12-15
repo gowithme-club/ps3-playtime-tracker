@@ -9,8 +9,9 @@
  * So a set written during this run (mtime at or after the plugin's start) goes
  * first, the newest of them; the rest go by the cursor, for fairness: a set
  * that failed to send stays unmarked, and without the cursor it would be picked
- * again and again. A fresh set that just failed is passed over once, so one
- * the server refuses does not hold the others back.
+ * again and again. After a fresh pick that did not end in 200 the next pick
+ * belongs to the cursor, so a fresh set that cannot be read or sent, or two
+ * that take turns failing, cannot hold the others back.
  *
  * Nothing here touches the disk: the scan feeds every unmarked set in, and the
  * choice is checked by tests/trophy_pick_test.c.
@@ -28,7 +29,7 @@ typedef struct
 {
 	uint32_t cursor;             /* the cursor's position this round */
 	int64_t  started;            /* the plugin's start, by the disk's clock */
-	const char *last_failed;     /* the fresh set whose send failed last; "" when none */
+	int      allow_fresh;        /* 0 right after a fresh pick that did not end in 200 */
 
 	char     fresh[GOWITHME_TROPHY_SET_ID_MAX];
 	int64_t  fresh_mtime;
@@ -45,11 +46,11 @@ typedef struct
 } gowithme_trophy_pick_t;
 
 static void gowithme_trophy_pick_begin(gowithme_trophy_pick_t *p, uint32_t cursor, int64_t started,
-                                       const char *last_failed)
+                                       int allow_fresh)
 {
 	p->cursor = cursor;
 	p->started = started;
-	p->last_failed = last_failed;
+	p->allow_fresh = allow_fresh;
 	p->fresh_found = p->after_found = p->before_found = 0;
 	p->fresh_mtime = 0;
 	p->fresh_pos = p->after_pos = p->before_pos = 0;
@@ -59,7 +60,7 @@ static void gowithme_trophy_pick_begin(gowithme_trophy_pick_t *p, uint32_t curso
 /* One unmarked set, pos its place in the directory. */
 static void gowithme_trophy_pick_add(gowithme_trophy_pick_t *p, const char *set_id, uint32_t pos, int64_t mtime)
 {
-	if(mtime >= p->started && gowithme_strcmp(set_id, p->last_failed) != 0 &&
+	if(p->allow_fresh && mtime >= p->started &&
 	   (!p->fresh_found || mtime > p->fresh_mtime))
 	{
 		gowithme_copy_str(p->fresh, sizeof(p->fresh), set_id);
