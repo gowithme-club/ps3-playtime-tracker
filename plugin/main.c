@@ -254,6 +254,10 @@ static void gowithme_thread(uint64_t arg)
 
 	gowithme_sleep(GOWITHME_BOOT_DELAY_SEC);
 
+	/* Before any game can start: a trophy set written after this moment is
+	 * fresh and goes out first (trophy_pick.h). */
+	gowithme_trophy_started = gowithme_fs_now_sec();
+
 	gowithme_config_t cfg;
 	gowithme_session_t session;
 	char account[GOWITHME_ACCOUNT_MAX];
@@ -406,8 +410,9 @@ static void gowithme_thread(uint64_t arg)
 		/* Trophies are checked every cycle, but only on the XMB. During a game the
 		 * system has just written TROPUSR.DAT and shows its own popup, and reading the
 		 * file and sending it at that moment compete with the game. A set
-		 * changed in a game stays changed by (size, mtime) and goes out in the first
-		 * cycles after quitting. On the XMB a round over unchanged sets is one
+		 * changed in a game stays changed by (size, mtime) and, being fresh, goes
+		 * out first after quitting, ahead of the pass every load makes
+		 * (trophy_pick.h). On the XMB a round over unchanged sets is one
 		 * cellFsStat per set; the expensive part is still one set per cycle. */
 		if(net_ready && gowithme_running && !playing) gowithme_trophy_scan(&cfg);
 

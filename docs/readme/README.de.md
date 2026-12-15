@@ -136,7 +136,7 @@ wird nie gesendet, und die IDPS wird nicht gelesen. Solange die Konsole nicht
 verknüpft ist, wird nur die Anfrage nach einem Code gesendet.
 
 **Wie entferne ich den Tracker?**
-Öffnen Sie **gowithme.club**, drücken Sie R1 für Settings und dann ✕ für
+Öffnen Sie **gowithme.club**, drücken Sie R1 für Settings und wählen Sie dann
 **Remove the tracker**. Die Zeile des Plugins wird aus `autoexec.bat` entfernt;
 der Rest der Datei bleibt erhalten. Wenn das XMB nach einem Neustart nicht
 startet, lesen Sie [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)

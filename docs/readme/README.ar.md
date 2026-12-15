@@ -127,7 +127,7 @@
 على رمز.
 
 **كيف أزيله؟**
-افتح **gowithme.club**، واضغط R1 لفتح Settings، ثم ✕ لاختيار **Remove the tracker**.
+افتح **gowithme.club**، واضغط R1 لفتح Settings، ثم اختر **Remove the tracker**.
 يُحذف سطرها من `autoexec.bat`، ويبقى باقي الملف كما هو. إذا لم يبدأ XMB بعد إعادة
 التشغيل، فراجع [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (بالإنجليزية).
 

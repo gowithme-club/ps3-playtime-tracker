@@ -21,6 +21,8 @@ test-host:
 	@/tmp/gowithme_trophy_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_trophy_cache_test tests/trophy_cache_test.c
 	@/tmp/gowithme_trophy_cache_test
+	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_trophy_pick_test tests/trophy_pick_test.c
+	@/tmp/gowithme_trophy_pick_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_offline_time_test tests/offline_time_test.c
 	@/tmp/gowithme_offline_time_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_msg_test tests/msg_test.c

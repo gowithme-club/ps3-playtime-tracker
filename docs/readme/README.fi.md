@@ -135,7 +135,7 @@ PSID:tä ei koskaan lähetetä, eikä IDPS:ää lueta. Ennen kuin konsoli on
 yhdistetty, se lähettää vain koodipyynnön.
 
 **Miten poistan sen?**
-Avaa **gowithme.club**, avaa Settings painamalla R1 ja paina sitten ✕
+Avaa **gowithme.club**, avaa Settings painamalla R1 ja valitse sitten
 **Remove the tracker**. Lisäosan rivi poistuu tiedostosta `autoexec.bat`;
 tiedoston muu sisältö säilyy. Jos XMB ei käynnisty uudelleenkäynnistyksen
 jälkeen, katso [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (englanniksi).

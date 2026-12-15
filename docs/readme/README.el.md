@@ -141,8 +141,8 @@ hash του PSID της. Το ίδιο το PSID δεν στέλνεται πο�
 αίτημα για κωδικό.
 
 **Πώς το απεγκαθιστώ;**
-Ανοίξτε το **gowithme.club**, πατήστε R1 για Settings και μετά
-✕ **Remove the tracker**. Η γραμμή του αφαιρείται από το `autoexec.bat` και το
+Ανοίξτε το **gowithme.club**, πατήστε R1 για Settings και μετά επιλέξτε
+**Remove the tracker**. Η γραμμή του αφαιρείται από το `autoexec.bat` και το
 υπόλοιπο αρχείο μένει ως έχει. Αν το XMB δεν ξεκινά μετά την επανεκκίνηση, δείτε το
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (στα αγγλικά).
 

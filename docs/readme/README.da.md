@@ -131,7 +131,7 @@ IDPS læses ikke. Indtil konsollen er tilknyttet, sendes der kun anmodningen om
 en kode.
 
 **Hvordan fjerner jeg den?**
-Åbn **gowithme.club**, tryk på R1 for Settings og derefter på ✕ for
+Åbn **gowithme.club**, tryk på R1 for Settings og vælg derefter
 **Remove the tracker**. Pluginets linje fjernes fra `autoexec.bat`; resten af
 filen bliver stående. Hvis XMB ikke starter efter en genstart, så se
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (på engelsk).

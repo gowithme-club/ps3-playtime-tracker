@@ -23,6 +23,7 @@
 
 #include "trophy.h"
 #include "trophy_cache.h"
+#include "trophy_pick.h"
 #include "record.h"
 #include "http.h"
 #include "account.h"
@@ -193,6 +194,13 @@ static uint32_t gowithme_trophy_scan_pos = 0;
 
 static uint32_t gowithme_trophy_retry_wait = 0;
 
+/* When the plugin started, by the disk's clock: a set written after it is
+ * fresh and goes first (trophy_pick.h). Set by main.c after the boot delay. */
+static int64_t gowithme_trophy_started = 0;
+
+/* The fresh set whose send failed last: passed over once (trophy_pick.h). */
+static char gowithme_trophy_failed_set[GOWITHME_TROPHY_SET_ID_MAX] = "";
+
 /* A sweep from a clean slate, when the token changed on the fly (main.c). With a new
  * token the server may see a different device, and the "set sent" marks
  * belong to the previous one. */
@@ -201,12 +209,14 @@ static void gowithme_trophy_restart(void)
 	gowithme_trophy_cache.count = 0;
 	gowithme_trophy_scan_pos = 0;
 	gowithme_trophy_retry_wait = 0;
+	gowithme_trophy_failed_set[0] = 0;
 }
 
 /* One pass over the current profile's trophy directory.
  *
  * Each set is checked with one cellFsStat, and exactly one is processed:
- * the first changed one starting from the cursor. A full parse of four dozen
+ * a set written during this run first, otherwise the first changed one from
+ * the cursor (trophy_pick.h). A full parse of four dozen
  * sets is tens of seconds with file-stability checks and requests;
  * doing it all in the poll thread is not allowed, or for that time the plugin
  * would stop noticing a game change. Before, the sweep itself went one set per cycle,
@@ -227,14 +237,14 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 	char user_dir[16];
 	char account[GOWITHME_ACCOUNT_MAX];
 	char set_id[GOWITHME_TROPHY_SET_ID_MAX];
-	char first_id[GOWITHME_TROPHY_SET_ID_MAX];
 	char path[192];
 	int fd;
 	CellFsDirent ent;
 	uint64_t nread = 0;
 	uint32_t index = 0;
-	uint32_t chosen = 0, first_pos = 0;
-	int found = 0, first_found = 0;
+	static gowithme_trophy_pick_t pick;
+
+	if(!gowithme_trophy_started) gowithme_trophy_started = gowithme_fs_now_sec();
 
 	if(gowithme_trophy_retry_wait) { gowithme_trophy_retry_wait--; return 0; }
 
@@ -255,7 +265,7 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 
 	if(cellFsOpendir(dir, &fd) != CELL_FS_SUCCEEDED) return 0;
 
-	set_id[0] = first_id[0] = 0;
+	gowithme_trophy_pick_begin(&pick, gowithme_trophy_scan_pos, gowithme_trophy_started, gowithme_trophy_failed_set);
 
 	while(cellFsReaddir(fd, &ent, &nread) == CELL_FS_SUCCEEDED && nread)
 	{
@@ -275,41 +285,18 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 		                         (uint64_t)st.st_size, (int64_t)st.st_mtime))
 			continue;
 
-		/* The first changed one after the cursor is the one we need, we do not look further. */
-		if(pos >= gowithme_trophy_scan_pos)
-		{
-			gowithme_copy_str(set_id, sizeof(set_id), ent.d_name);
-			chosen = pos;
-			found = 1;
-			break;
-		}
-
-		/* Before the cursor: remember in case there is nothing after it. */
-		if(!first_found)
-		{
-			gowithme_copy_str(first_id, sizeof(first_id), ent.d_name);
-			first_pos = pos;
-			first_found = 1;
-		}
+		gowithme_trophy_pick_add(&pick, ent.d_name, pos, (int64_t)st.st_mtime);
 	}
 
 	cellFsClosedir(fd);
 
-	/* The round ended, nothing new after the cursor: start over. */
-	if(!found && first_found)
-	{
-		gowithme_copy_str(set_id, sizeof(set_id), first_id);
-		chosen = first_pos;
-		found = 1;
-	}
+	int fresh = 0;
+	uint32_t next_cursor = 0;
+	const char *chosen = gowithme_trophy_pick_end(&pick, &fresh, &next_cursor);
 
-	if(!found)
-	{
-		gowithme_trophy_scan_pos = 0;
-		return 0;
-	}
-
-	gowithme_trophy_scan_pos = chosen + 1;
+	gowithme_trophy_scan_pos = next_cursor;
+	if(!chosen) return 0;
+	gowithme_copy_str(set_id, sizeof(set_id), chosen);
 
 	/* We do not substitute the game title: the match of a set to a game is unknown to us,
 	 * and labeling with the current game would mark other sets wrongly. The server
@@ -318,6 +305,10 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 
 	/* 0 means there was nothing to send, it is not a failure. */
 	if(code && code != 200) gowithme_trophy_retry_wait = GOWITHME_TROPHY_RETRY_POLLS;
+
+	/* A fresh set that failed waits one pick, so it cannot hold the others back. */
+	if(code && code != 200 && fresh) gowithme_copy_str(gowithme_trophy_failed_set, sizeof(gowithme_trophy_failed_set), set_id);
+	else if(code) gowithme_trophy_failed_set[0] = 0;
 
 	return 1;
 }

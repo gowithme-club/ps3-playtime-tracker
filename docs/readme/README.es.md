@@ -134,7 +134,7 @@ PSID. El PSID en sí nunca se envía, y el IDPS no se lee. Hasta que la consola
 se vincula, solo se envía la solicitud de un código.
 
 **¿Cómo lo desinstalo?**
-Abre **gowithme.club**, pulsa R1 para ir a Settings y luego ✕ **Remove the tracker**.
+Abre **gowithme.club**, pulsa R1 para ir a Settings y luego elige **Remove the tracker**.
 Su línea desaparece de `autoexec.bat`; el resto del archivo se queda como está.
 Si el XMB no arranca después de reiniciar, consulta
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (en inglés).

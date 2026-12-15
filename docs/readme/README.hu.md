@@ -135,7 +135,7 @@ kívül semmit sem küld.
 
 **Hogyan távolíthatom el?**
 Nyisd meg a **gowithme.club** elemet, nyomd meg az R1 gombot a Settings
-megnyitásához, majd a ✕ gombot a **Remove the tracker** lehetőséghez. A plugin
+megnyitásához, majd válaszd a **Remove the tracker** lehetőséget. A plugin
 sora kikerül az `autoexec.bat` fájlból; a fájl többi része megmarad. Ha
 újraindítás után nem indul el az XMB, lásd:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (angolul).

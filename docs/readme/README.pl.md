@@ -133,8 +133,8 @@ wysyłany, a IDPS nie jest odczytywany. Dopóki konsola nie jest połączona,
 wysyłana jest tylko prośba o kod.
 
 **Jak go usunąć?**
-Otwórz **gowithme.club**, naciśnij R1, aby otworzyć Settings, a potem
-✕ **Remove the tracker**. Wiersz wtyczki znika z `autoexec.bat`; reszta pliku
+Otwórz **gowithme.club**, naciśnij R1, aby otworzyć Settings, a potem wybierz
+**Remove the tracker**. Wiersz wtyczki znika z `autoexec.bat`; reszta pliku
 zostaje bez zmian.
 Jeśli po restarcie XMB się nie uruchamia, zajrzyj do
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (po angielsku).
