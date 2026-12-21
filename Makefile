@@ -33,6 +33,8 @@ test-host:
 	@/tmp/gowithme_xreg_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_config_test tests/config_test.c
 	@/tmp/gowithme_config_test
+	@cc -std=gnu99 -Wall -Wextra -Iinstaller/app -o /tmp/gowithme_cfgedit_test tests/cfgedit_test.c
+	@/tmp/gowithme_cfgedit_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_autostart_test tests/autostart_test.c
 	@/tmp/gowithme_autostart_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_checkpoint_test tests/checkpoint_test.c

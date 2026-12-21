@@ -27,6 +27,9 @@
 
 #define GOWITHME_CONFIG_FILE "/dev_hdd0/plugins/gowithme.club.cfg"
 
+/* What the installer writes before it replaces the config (gowithme_config_recover). */
+#define GOWITHME_CONFIG_TMP  GOWITHME_CONFIG_FILE ".tmp"
+
 #define GOWITHME_TOKEN_MAX 128
 #define GOWITHME_ACCOUNT_MAX 64
 #define GOWITHME_HOST_MAX  96
@@ -165,6 +168,33 @@ static int gowithme_cfg_adopt(gowithme_config_t *held, const gowithme_config_t *
 #ifndef GOWITHME_HOST_TEST
 
 #include <cell/cell_fs.h>
+
+/* The installer replaces the config in three steps: it writes a temporary file,
+ * deletes the config and renames the temporary file into its place. Power lost
+ * between the last two leaves no config, and with it no token, while the
+ * temporary file is the config, complete: it takes the place. Complete means it
+ * ends with a line break, which the installer always writes last. A temporary
+ * file beside a config is a leftover and is not looked at.
+ *
+ * Called at a start only, the plugin's or the installer's: during a run the
+ * installer may be between those steps. */
+static void gowithme_config_recover(void)
+{
+	CellFsStat st;
+	int fd;
+	uint64_t pos = 0, got = 0;
+	char last = 0;
+
+	if(cellFsStat(GOWITHME_CONFIG_FILE, &st) == CELL_FS_SUCCEEDED) return;
+	if(cellFsStat(GOWITHME_CONFIG_TMP, &st) != CELL_FS_SUCCEEDED || st.st_size == 0) return;
+	if(cellFsOpen(GOWITHME_CONFIG_TMP, CELL_FS_O_RDONLY, &fd, NULL, 0) != CELL_FS_SUCCEEDED) return;
+
+	int whole = cellFsLseek(fd, (int64_t)st.st_size - 1, CELL_FS_SEEK_SET, &pos) == CELL_FS_SUCCEEDED &&
+	            cellFsRead(fd, &last, 1, &got) == CELL_FS_SUCCEEDED && got == 1 && last == '\n';
+	cellFsClose(fd);
+
+	if(whole) cellFsRename(GOWITHME_CONFIG_TMP, GOWITHME_CONFIG_FILE);
+}
 
 static int gowithme_config_load(gowithme_config_t *c)
 {

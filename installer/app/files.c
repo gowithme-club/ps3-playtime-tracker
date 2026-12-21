@@ -17,6 +17,7 @@ static void *getNIDfunc(const char *module, uint32_t nid) { (void)module; (void)
 #include "account.h"
 
 #include "files.h"
+#include "cfgedit.h"
 
 #define APP_DIR          "/dev_hdd0/game/" TITLE_ID
 #define OWN_DIR          APP_DIR "/USRDIR"
@@ -24,7 +25,6 @@ static void *getNIDfunc(const char *module, uint32_t nid) { (void)module; (void)
 #define PROFILE_FILE     OWN_DIR "/profile.txt"
 #define PLUGINS_DIR      "/dev_hdd0/plugins"
 #define PLUGIN_TMP       PLUGINS_DIR "/gowithme.club.tmp"
-#define CONFIG_TMP       PLUGINS_DIR "/gowithme.club.cfg.tmp"
 
 #define CONFIG_MAX 2048
 
@@ -84,6 +84,7 @@ void settings_read(settings_t *s)
 {
 	gowithme_config_t cfg;
 
+	gowithme_config_recover();
 	gowithme_config_load(&cfg);
 	snprintf(s->token, sizeof(s->token), "%s", cfg.token);
 	snprintf(s->host, sizeof(s->host), "%s", cfg.host);
@@ -115,67 +116,34 @@ int plugin_copy(int *changed)
 	return code;
 }
 
-/* The config line with the token key: this is how plugin/config.h reads it. */
-/* Whether a config line sets key: "key = ...", spaces allowed around. */
-static int is_key_line(const char *line, size_t len, const char *key)
-{
-	const size_t key_len = strlen(key);
-	size_t i = 0;
-	while(i < len && (line[i] == ' ' || line[i] == '\t')) i++;
-	if(len - i < key_len || strncmp(line + i, key, key_len) != 0) return 0;
-	for(i += key_len; i < len && (line[i] == ' ' || line[i] == '\t'); i++);
-	return i < len && line[i] == '=';
-}
-
 /* Rewrites the config with line (empty: none) in place of every line that sets
-  * key. The token goes first; any other key right after the token's line, or
-  * first where there is none: the plugin reads only the start of the file. */
+  * key (cfgedit.h). 0 or an error code. */
 static int config_put(const char *key, const char *line)
 {
 	static char out[CONFIG_MAX + 256];
-	size_t size, n = 0;
-	const int first = strcmp(key, "token") == 0;
-	int placed = !line[0];
+	CellFsStat st;
+	size_t size;
 
 	char *old = file_load(GOWITHME_CONFIG_FILE, CONFIG_MAX, &size);
 
-	if(first && !placed) { n = (size_t)snprintf(out, sizeof(out), "%s", line); placed = 1; }
+	/* The file is there but did not load: too large, or a read failed. Written
+	  * again from nothing it would lose every other line, the token among them.
+	  * Only the token itself may replace such a file: linking must not fail on it. */
+	if(!old && strcmp(key, "token") != 0 && cellFsStat(GOWITHME_CONFIG_FILE, &st) == CELL_FS_SUCCEEDED)
+		return -3;
 
-	for(size_t i = 0; old && i < size; )
-	{
-		size_t start = i;
-		while(i < size && old[i] != '\n') i++;
-		if(i < size) i++;
-
-		size_t len = i - start;
-		if(is_key_line(old + start, len, key)) continue;
-		if(n + len >= sizeof(out)) break;
-		memcpy(out + n, old + start, len);
-		n += len;
-		if(!placed && is_key_line(old + start, len, "token"))
-		{
-			if(out[n - 1] != '\n') n += (size_t)snprintf(out + n, sizeof(out) - n, "\r\n");
-			n += (size_t)snprintf(out + n, sizeof(out) - n, "%s", line);
-			placed = 1;
-		}
-	}
+	const size_t n = cfg_edit(old, size, key, line, out, sizeof(out));
 	free(old);
 
-	if(!placed)
-	{
-		/* No token line: the line goes first. */
-		const size_t length = strlen(line);
-		if(n + length < sizeof(out))
-		{
-			memmove(out + length, out, n);
-			memcpy(out, line, length);
-			n += length;
-		}
-	}
-
 	cellFsMkdir(PLUGINS_DIR, 0777);
-	if(n == 0) { cellFsUnlink(GOWITHME_CONFIG_FILE); return 0; }
-	return file_replace(GOWITHME_CONFIG_FILE, CONFIG_TMP, out, n);
+	if(n == 0)
+	{
+		/* No config at all: nor a leftover that would be taken for one (plugin/config.h). */
+		cellFsUnlink(GOWITHME_CONFIG_TMP);
+		cellFsUnlink(GOWITHME_CONFIG_FILE);
+		return 0;
+	}
+	return file_replace(GOWITHME_CONFIG_FILE, GOWITHME_CONFIG_TMP, out, n);
 }
 
 int token_write(const char *token)
@@ -269,6 +237,7 @@ void plugin_files_remove(void)
 {
 	autostart_drop();
 	cellFsUnlink(GOWITHME_PLUGIN_PATH);
+	cellFsUnlink(GOWITHME_CONFIG_TMP);
 	cellFsUnlink(GOWITHME_CONFIG_FILE);
 	cellFsUnlink(PROFILE_FILE);
 	data_dir_remove();
@@ -276,6 +245,9 @@ void plugin_files_remove(void)
 
 void legacy_adopt(void)
 {
+	/* First, as the plugin does: an old config must not take the place of one
+	  * cut off while it was being replaced (plugin/config.h). */
+	gowithme_config_recover();
 	gowithme_migrate_legacy();
 	cellFsUnlink(GOWITHME_LEGACY_PLUGIN_PATH);
 }
@@ -504,7 +476,7 @@ static char *config_without_token(void)
 	{
 		const char *nl = memchr(data + at, '\n', size - at);
 		const size_t len = nl ? (size_t)(nl - (data + at)) + 1 : size - at;
-		if(!is_key_line(data + at, len, "token")) { memmove(data + n, data + at, len); n += len; }
+		if(!cfg_is_key_line(data + at, len, "token")) { memmove(data + n, data + at, len); n += len; }
 		at += len;
 	}
 	data[n] = 0;
