@@ -1,0 +1,1812 @@
+/* The whole plugin on the workstation.
+ *
+ * plugin/main.c is compiled as it is, and this file plays the console around
+ * it: the disk, the clock, the network, vsh (which game runs, which profile is
+ * in, the notifications) and the server. Time is the simulator's own: a sleep
+ * moves the clock and nothing waits, so an evening of play runs in a moment.
+ *
+ * Each start of the console is a child process, so the plugin begins with
+ * nothing in memory, as on a console; the disk and the server sit in memory the
+ * children share, and so outlive a switch-off.
+ *
+ * It is here for what no single header's test can see: that a session and a
+ * trophy reach the server when the console is switched off from the game, that
+ * nothing touches the trophy files while a game runs, that the plugin works
+ * once a minute and no more often, and that a power cut at any disk write
+ * loses nothing.
+ *
+ *   make test
+ */
+
+#define GOWITHME_SIM 1
+
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <netdb.h>
+#include <sys/time.h>
+
+#include <cell/cell_fs.h>
+#include <cell/rtc.h>
+#include <sys/syscall.h>
+#include <sys/ppu_thread.h>
+#include <sys/timer.h>
+
+/* ---------- the world: what outlives a start of the console ---------- */
+
+#define FILES_MAX 200
+#define FILE_MAX  (12 * 1024)
+#define LOG_MAX   (1024 * 1024)
+#define KNOWN_MAX 8192
+#define BUSY_MAX  32768
+
+/* Seconds from 0001-01-01, where a console tick starts, to 1970-01-01. */
+#define EPOCH_SEC 62135596800LL
+
+typedef struct
+{
+	char     path[128];
+	int      used;
+	int64_t  mtime;
+	uint32_t size;
+	uint8_t  data[FILE_MAX];
+} file_t;
+
+enum { SERVER_OK, SERVER_DOWN, SERVER_ERROR };
+
+typedef struct
+{
+	int64_t now;                 /* the true time, seconds since 1970 */
+	int64_t skew;                /* the console's clock minus the true time */
+
+	char game_id[10];            /* what runs; empty: the XMB */
+	char game_title[64];
+	int  loading;                /* a game is on its way: no XMB, and vsh does not name it yet */
+	int  user;                   /* the profile that is in */
+
+	/* A bad place on the disk: reads of this set's file from here on fail. */
+	char     bad_set[20];
+	uint32_t bad_from;
+
+	/* The server. */
+	int  server;
+	int  resync;                 /* it asks for every trophy set again */
+	char refused[20];            /* a trophy set it answers 400 to */
+	struct { char account[32]; char set[20]; uint32_t id; } known[KNOWN_MAX];
+	uint32_t known_count;
+	char     seeded[8][32];      /* accounts whose first trophies have come */
+	uint32_t seeded_count;
+	struct { char title[10]; char started[24]; uint32_t seconds; } taken[256];
+	uint32_t taken_count;
+
+	/* A power cut: the console dies at this disk change, counted from the start. */
+	uint32_t dies_at;
+	uint32_t changes;
+
+	/* Every second in which the plugin touched the disk or the network. */
+	int64_t  busy[BUSY_MAX];
+	uint32_t busy_count;
+
+	uint32_t log_len;
+	char     log[LOG_MAX];
+
+	file_t   files[FILES_MAX];
+} world_t;
+
+static world_t *W;
+
+static const char *where(void) { return W->loading ? "loading" : W->game_id[0] ? W->game_id : "xmb"; }
+
+/* One line of what happened: the time, then the text. The checks read these. */
+static void note(const char *fmt, ...)
+{
+	va_list args;
+	char text[512];
+
+	va_start(args, fmt);
+	vsnprintf(text, sizeof(text), fmt, args);
+	va_end(args);
+
+	int n = snprintf(W->log + W->log_len, LOG_MAX - W->log_len, "%lld %s\n", (long long)W->now, text);
+	if(n > 0 && W->log_len + (uint32_t)n < LOG_MAX) W->log_len += (uint32_t)n;
+}
+
+static void busy(void)
+{
+	if(W->busy_count && W->busy[W->busy_count - 1] == W->now) return;
+	if(W->busy_count < BUSY_MAX) W->busy[W->busy_count++] = W->now;
+}
+
+static int64_t console_now(void) { return W->now + W->skew; }
+
+static void run_events(void);
+
+/* Time passes: the clock moves a second at a time and the script's events fire. */
+static void pass(unsigned seconds)
+{
+	while(seconds--)
+	{
+		W->now++;
+		run_events();
+	}
+}
+
+/* ---------- the SDK: sleep, threads, system calls ---------- */
+
+int sys_timer_sleep(unsigned seconds) { pass(seconds); return 0; }
+
+int sys_ppu_thread_create(sys_ppu_thread_t *id, void (*entry)(uint64_t), uint64_t arg,
+                          int prio, uint32_t stack, uint64_t flags, const char *name)
+{
+	(void)id; (void)entry; (void)arg; (void)prio; (void)stack; (void)flags; (void)name;
+	return -1;
+}
+
+int sys_ppu_thread_join(sys_ppu_thread_t id, uint64_t *exit_code) { (void)id; (void)exit_code; return 0; }
+
+/* The worker thread ends: the plugin has left on its own. */
+void sys_ppu_thread_exit(uint64_t exit_code)
+{
+	(void)exit_code;
+	note("LEFT");
+	_exit(0);
+}
+
+/* No Cobra, no firmware answer, no console id, no plugin from before 1.1.0. */
+uint64_t sim_syscall(int number) { (void)number; return (uint64_t)-1; }
+
+/* ---------- the SDK: the clock ---------- */
+
+int cellRtcGetCurrentTick(CellRtcTick *tick)
+{
+	tick->tick = (uint64_t)(console_now() + EPOCH_SEC) * 1000000ULL;
+	return 0;
+}
+
+int cellRtcSetTick(CellRtcDateTime *date, const CellRtcTick *tick)
+{
+	time_t seconds = (time_t)((int64_t)(tick->tick / 1000000ULL) - EPOCH_SEC);
+	struct tm t;
+
+	gmtime_r(&seconds, &t);
+	date->year = (unsigned short)(t.tm_year + 1900);
+	date->month = (unsigned short)(t.tm_mon + 1);
+	date->day = (unsigned short)t.tm_mday;
+	date->hour = (unsigned short)t.tm_hour;
+	date->minute = (unsigned short)t.tm_min;
+	date->second = (unsigned short)t.tm_sec;
+	date->microsecond = (unsigned int)(tick->tick % 1000000ULL);
+	return 0;
+}
+
+int cellRtcGetTick(const CellRtcDateTime *date, CellRtcTick *tick)
+{
+	struct tm t;
+
+	memset(&t, 0, sizeof(t));
+	t.tm_year = date->year - 1900;
+	t.tm_mon = date->month - 1;
+	t.tm_mday = date->day;
+	t.tm_hour = date->hour;
+	t.tm_min = date->minute;
+	t.tm_sec = date->second;
+
+	tick->tick = (uint64_t)((int64_t)timegm(&t) + EPOCH_SEC) * 1000000ULL + date->microsecond;
+	return 0;
+}
+
+/* ---------- the SDK: the disk ---------- */
+
+#define NO_ENTRY 0x80010006
+#define IO_ERROR 0x8001002B
+
+static file_t *file_find(const char *path)
+{
+	for(int i = 0; i < FILES_MAX; i++)
+		if(W->files[i].used && strcmp(W->files[i].path, path) == 0) return &W->files[i];
+	return NULL;
+}
+
+static file_t *file_make(const char *path)
+{
+	file_t *f = file_find(path);
+	if(f) return f;
+
+	for(int i = 0; i < FILES_MAX; i++)
+	{
+		f = &W->files[i];
+		if(f->used) continue;
+
+		snprintf(f->path, sizeof(f->path), "%s", path);
+		f->used = 1;
+		f->size = 0;
+		f->mtime = console_now();
+		return f;
+	}
+
+	fprintf(stderr, "the simulator's disk is full: %s\n", path);
+	exit(2);
+}
+
+/* Something on the disk is about to change: the moment a power cut is set for. */
+static void disk_change(void)
+{
+	busy();
+	W->changes++;
+	if(W->dies_at && W->changes == W->dies_at) { note("POWER CUT"); _exit(0); }
+}
+
+typedef struct { int open; file_t *file; uint32_t pos; int flags; char dir[128]; int next; } handle_t;
+static handle_t handles[16];
+
+static int handle_new(void)
+{
+	for(int i = 3; i < 16; i++) if(!handles[i].open) { memset(&handles[i], 0, sizeof(handles[i])); handles[i].open = 1; return i; }
+	fprintf(stderr, "the plugin leaks file handles\n");
+	exit(2);
+}
+
+/* The trophy set a path lies in, for the note about a read of it. */
+static const char *set_of(const char *path)
+{
+	static char set[20];
+	const char *at = strstr(path, "/trophy/");
+
+	if(!at) return NULL;
+	snprintf(set, sizeof(set), "%.12s", at + 8);
+	return set;
+}
+
+int cellFsOpen(const char *path, int flags, int *fd, const void *arg, uint64_t size)
+{
+	(void)arg; (void)size;
+	file_t *f = file_find(path);
+
+	busy();
+
+	if(flags & (CELL_FS_O_CREAT | CELL_FS_O_TRUNC | CELL_FS_O_APPEND | CELL_FS_O_WRONLY))
+	{
+		if(!f && !(flags & CELL_FS_O_CREAT)) return (int)NO_ENTRY;
+
+		disk_change();
+		f = file_make(path);
+		if(flags & CELL_FS_O_TRUNC) { f->size = 0; f->mtime = console_now(); }
+	}
+	else if(!f) return (int)NO_ENTRY;
+	else if(set_of(path)) note("READ %s at=%s", set_of(path), where());
+
+	int h = handle_new();
+	handles[h].file = f;
+	handles[h].flags = flags;
+	*fd = h;
+	return CELL_FS_SUCCEEDED;
+}
+
+int cellFsRead(int fd, void *buf, uint64_t size, uint64_t *got)
+{
+	handle_t *h = &handles[fd];
+	uint64_t left = h->pos < h->file->size ? h->file->size - h->pos : 0;
+
+	busy();
+	if(W->bad_set[0] && h->pos >= W->bad_from && strstr(h->file->path, W->bad_set)) return (int)IO_ERROR;
+	if(size > left) size = left;
+	memcpy(buf, h->file->data + h->pos, (size_t)size);
+	h->pos += (uint32_t)size;
+	if(got) *got = size;
+	return CELL_FS_SUCCEEDED;
+}
+
+int cellFsWrite(int fd, const void *buf, uint64_t size, uint64_t *put)
+{
+	handle_t *h = &handles[fd];
+
+	disk_change();
+	if(h->flags & CELL_FS_O_APPEND) h->pos = h->file->size;
+	if(h->pos + size > FILE_MAX) { fprintf(stderr, "a file outgrew the simulator: %s\n", h->file->path); exit(2); }
+
+	memcpy(h->file->data + h->pos, buf, (size_t)size);
+	h->pos += (uint32_t)size;
+	if(h->pos > h->file->size) h->file->size = h->pos;
+	h->file->mtime = console_now();
+	if(put) *put = size;
+	return CELL_FS_SUCCEEDED;
+}
+
+int cellFsLseek(int fd, int64_t offset, int whence, uint64_t *pos)
+{
+	(void)whence;
+	handles[fd].pos = (uint32_t)offset;
+	if(pos) *pos = (uint64_t)offset;
+	return CELL_FS_SUCCEEDED;
+}
+
+int cellFsClose(int fd) { handles[fd].open = 0; return CELL_FS_SUCCEEDED; }
+
+/* A directory is there when something lies in it. */
+static int dir_exists(const char *path)
+{
+	size_t n = strlen(path);
+
+	for(int i = 0; i < FILES_MAX; i++)
+		if(W->files[i].used && strncmp(W->files[i].path, path, n) == 0 && W->files[i].path[n] == '/') return 1;
+	return 0;
+}
+
+int cellFsStat(const char *path, CellFsStat *st)
+{
+	file_t *f = file_find(path);
+
+	busy();
+	memset(st, 0, sizeof(*st));
+	if(f) { st->st_size = f->size; st->st_mtime = f->mtime; return CELL_FS_SUCCEEDED; }
+	return dir_exists(path) ? CELL_FS_SUCCEEDED : (int)NO_ENTRY;
+}
+
+int cellFsUnlink(const char *path)
+{
+	file_t *f = file_find(path);
+
+	if(!f) return (int)NO_ENTRY;
+	disk_change();
+	f->used = 0;
+	return CELL_FS_SUCCEEDED;
+}
+
+int cellFsRename(const char *from, const char *to)
+{
+	file_t *f = file_find(from);
+	file_t *over = file_find(to);
+
+	if(!f) return (int)NO_ENTRY;
+	disk_change();
+	if(over) over->used = 0;
+	snprintf(f->path, sizeof(f->path), "%s", to);
+	return CELL_FS_SUCCEEDED;
+}
+
+int cellFsMkdir(const char *path, int mode) { (void)path; (void)mode; return CELL_FS_SUCCEEDED; }
+
+int cellFsOpendir(const char *path, int *fd)
+{
+	busy();
+	if(!dir_exists(path)) return (int)NO_ENTRY;
+
+	int h = handle_new();
+	snprintf(handles[h].dir, sizeof(handles[h].dir), "%s/", path);
+	*fd = h;
+	return CELL_FS_SUCCEEDED;
+}
+
+/* The next name right under the directory, each once, in the order they came. */
+int cellFsReaddir(int fd, CellFsDirent *entry, uint64_t *got)
+{
+	handle_t *h = &handles[fd];
+	size_t n = strlen(h->dir);
+
+	*got = 0;
+	for(; h->next < FILES_MAX; h->next++)
+	{
+		file_t *f = &W->files[h->next];
+		if(!f->used || strncmp(f->path, h->dir, n) != 0) continue;
+
+		size_t len = strcspn(f->path + n, "/");
+		int seen = 0;
+
+		for(int i = 0; i < h->next && !seen; i++)
+			seen = W->files[i].used && strncmp(W->files[i].path, f->path, n + len) == 0 &&
+			       (W->files[i].path[n + len] == '/' || W->files[i].path[n + len] == 0);
+		if(seen) continue;
+
+		snprintf(entry->d_name, sizeof(entry->d_name), "%.*s", (int)len, f->path + n);
+		entry->d_namlen = (uint8_t)len;
+		h->next++;
+		*got = 1;
+		return CELL_FS_SUCCEEDED;
+	}
+	return CELL_FS_SUCCEEDED;
+}
+
+int cellFsClosedir(int fd) { handles[fd].open = 0; return CELL_FS_SUCCEEDED; }
+
+/* ---------- the server ---------- */
+
+/* The text after "key":" up to the closing quote; NULL when the key is not there. */
+static const char *json_text(const char *from, const char *key, char *out, size_t size)
+{
+	char find[48];
+	snprintf(find, sizeof(find), "\"%s\":\"", key);
+
+	const char *p = from ? strstr(from, find) : NULL;
+	out[0] = 0;
+	if(!p) return NULL;
+
+	p += strlen(find);
+	size_t n = strcspn(p, "\"");
+	snprintf(out, size, "%.*s", (int)n, p);
+	return p + n;
+}
+
+static long json_number(const char *from, const char *key)
+{
+	char find[48];
+	snprintf(find, sizeof(find), "\"%s\":", key);
+
+	const char *p = strstr(from, find);
+	return p ? atol(p + strlen(find)) : -1;
+}
+
+/* "2026-12-20T10:00:00Z" as seconds since 1970. */
+static int64_t iso_seconds(const char *text)
+{
+	struct tm t;
+
+	memset(&t, 0, sizeof(t));
+	if(sscanf(text, "%d-%d-%dT%d:%d:%d", &t.tm_year, &t.tm_mon, &t.tm_mday, &t.tm_hour, &t.tm_min, &t.tm_sec) != 6) return 0;
+	t.tm_year -= 1900;
+	t.tm_mon--;
+	return (int64_t)timegm(&t);
+}
+
+static char   reply[8192];
+static size_t reply_len, reply_at;
+
+/* A response as production sends one: the date first, a kilobyte of headers,
+ * the body in chunks. */
+static void respond(int code, const char *json)
+{
+	char date[64];
+	time_t seconds = (time_t)W->now;
+	struct tm t;
+
+	gmtime_r(&seconds, &t);
+	strftime(date, sizeof(date), "%a, %d %b %Y %H:%M:%S GMT", &t);
+
+	reply_len = (size_t)snprintf(reply, sizeof(reply),
+		"HTTP/1.1 %d %s\r\n"
+		"Date: %s\r\n"
+		"Content-Type: application/json; charset=utf-8\r\n"
+		"Transfer-Encoding: chunked\r\n"
+		"Connection: close\r\n"
+		"Cache-Control: no-store\r\n"
+		"X-Content-Type-Options: nosniff\r\n"
+		"Referrer-Policy: same-origin\r\n"
+		"Permissions-Policy: camera=(), microphone=(), geolocation=()\r\n"
+		"Strict-Transport-Security: max-age=31536000; includeSubDomains\r\n"
+		"Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'\r\n"
+		"Report-To: {\"group\":\"edge\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://reports.example/report/v4?s=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}]}\r\n"
+		"NEL: {\"report_to\":\"edge\",\"success_fraction\":0.0,\"max_age\":604800}\r\n"
+		"Server-Timing: edge;dur=12, origin;dur=31, cache;desc=\"dynamic\", protocol;desc=\"HTTP/1.1\", worker;dur=3\r\n"
+		"Alt-Svc: h3=\":443\"; ma=86400\r\n"
+		"Vary: Accept-Encoding\r\n"
+		"X-Request-Id: 0123456789abcdef0123456789abcdef-SIM\r\n"
+		"Server: edge\r\n"
+		"\r\n"
+		"%zx\r\n%s\r\n0\r\n\r\n",
+		code, code == 200 ? "OK" : "Error", date, strlen(json), json);
+	reply_at = 0;
+}
+
+static void serve_heartbeat(const char *body)
+{
+	char game[16], json[256];
+
+	json_text(strstr(body, "\"current\":["), "titleId", game, sizeof(game));
+	note("HEARTBEAT %s", game[0] ? game : "xmb");
+
+	snprintf(json, sizeof(json),
+		"{\"sessionsWatermark\":\"2026-01-01T00:00:00.000Z\",\"resyncTrophies\":%s,"
+		"\"profile\":{\"name\":\"skyrunner\"},\"latestVersion\":\"1.4.0\"}",
+		W->resync ? "true" : "false");
+	respond(200, json);
+}
+
+static void serve_sessions(const char *body)
+{
+	static char json[4096];
+	int accepted = 0, duplicates = 0;
+	size_t n = 0;
+
+	n += (size_t)snprintf(json + n, sizeof(json) - n, "\"sessions\":[");
+
+	for(const char *p = strstr(body, "{\"account\":"); p; p = strstr(p + 1, "{\"account\":"))
+	{
+		char title[16], started[24], ended[24];
+		long seconds = json_number(p, "seconds");
+		uint32_t total = 0;
+		int duplicate = 0;
+
+		json_text(p, "titleId", title, sizeof(title));
+		json_text(p, "startedAt", started, sizeof(started));
+		json_text(p, "endedAt", ended, sizeof(ended));
+
+		for(uint32_t i = 0; i < W->taken_count; i++)
+		{
+			if(strcmp(W->taken[i].title, title) != 0) continue;
+			if(strcmp(W->taken[i].started, started) == 0) duplicate = 1;
+			total += W->taken[i].seconds;
+		}
+
+		if(duplicate) { duplicates++; note("DUPLICATE %s %ld", title, seconds); continue; }
+
+		snprintf(W->taken[W->taken_count].title, sizeof(W->taken[0].title), "%s", title);
+		snprintf(W->taken[W->taken_count].started, sizeof(W->taken[0].started), "%s", started);
+		W->taken[W->taken_count++].seconds = (uint32_t)seconds;
+		total += (uint32_t)seconds;
+
+		note("SESSION %s %ld from %s to %s", title, seconds, started, ended);
+		n += (size_t)snprintf(json + n, sizeof(json) - n,
+			"%s{\"titleId\":\"%s\",\"startedAt\":\"%s\",\"endedAt\":\"%s\",\"seconds\":%ld,\"totalSeconds\":%u}",
+			accepted ? "," : "", title, started, ended, seconds, total);
+		accepted++;
+	}
+
+	static char whole[4608];
+	snprintf(whole, sizeof(whole), "{\"accepted\":%d,\"duplicates\":%d,\"rejected\":[],"
+		"\"sessionsWatermark\":\"2026-01-01T00:00:00.000Z\",%s]}", accepted, duplicates, json);
+	respond(200, whole);
+}
+
+static void serve_trophies(const char *body)
+{
+	char account[32], set[20], earned[24], json[96];
+	int sent = 0, unseen = 0, skipped = 0, first = 1;
+
+	json_text(body, "account", account, sizeof(account));
+	json_text(body, "setId", set, sizeof(set));
+
+	if(strcmp(set, W->refused) == 0)
+	{
+		note("REFUSED %s", set);
+		respond(400, "{\"error\":\"Invalid trophies\"}");
+		return;
+	}
+
+	for(uint32_t i = 0; i < W->seeded_count; i++) if(strcmp(W->seeded[i], account) == 0) first = 0;
+	if(first) snprintf(W->seeded[W->seeded_count++], sizeof(W->seeded[0]), "%s", account);
+
+	for(const char *p = strstr(body, "{\"id\":"); p; p = strstr(p + 1, "{\"id\":"))
+	{
+		uint32_t id = (uint32_t)atol(p + 6);
+		int have = 0;
+
+		for(uint32_t i = 0; i < W->known_count && !have; i++)
+			have = W->known[i].id == id && strcmp(W->known[i].set, set) == 0 &&
+			       strcmp(W->known[i].account, account) == 0;
+
+		sent++;
+
+		/* As the server does: a time more than an hour ahead of its own is not
+		 * believed, and the trophy is passed over without a word. */
+		json_text(p, "earnedAt", earned, sizeof(earned));
+		if(iso_seconds(earned) > W->now + 3600) { skipped++; continue; }
+
+		if(have) continue;
+
+		snprintf(W->known[W->known_count].account, sizeof(W->known[0].account), "%s", account);
+		snprintf(W->known[W->known_count].set, sizeof(W->known[0].set), "%s", set);
+		W->known[W->known_count++].id = id;
+		unseen++;
+	}
+
+	/* As the server does: its request to send everything ends with the first set it takes. */
+	W->resync = 0;
+
+	note("TROPHIES %s as=%s sent=%d new=%d skipped=%d at=%s", set, account, sent, unseen, skipped, where());
+	snprintf(json, sizeof(json), "{\"new\":%d,\"known\":%d,\"firstSeed\":%s}", unseen, sent - skipped - unseen,
+	         first ? "true" : "false");
+	respond(200, json);
+}
+
+static char   request[16384];
+static size_t request_len;
+
+static void serve(void)
+{
+	request[request_len] = 0;
+
+	const char *body = strstr(request, "\r\n\r\n");
+	body = body ? body + 4 : "";
+
+	if(W->server == SERVER_ERROR)
+	{
+		note("ERROR 500 %.*s", (int)strcspn(request, " \r") + (int)strcspn(request + strcspn(request, " \r") + 1, " \r") + 1, request);
+		respond(500, "{\"error\":\"Internal error\"}");
+	}
+	else if(strncmp(request, "POST /ingest/v1/heartbeat ", 26) == 0) serve_heartbeat(body);
+	else if(strncmp(request, "POST /ingest/v1/sessions ", 25) == 0) serve_sessions(body);
+	else if(strncmp(request, "POST /ingest/v1/trophies ", 25) == 0) serve_trophies(body);
+	else respond(404, "{\"error\":\"Not found\"}");
+}
+
+/* ---------- the network: one request, one response, then the socket closes ---------- */
+
+static int sim_socket(int family, int type, int protocol)
+{
+	(void)family; (void)type; (void)protocol;
+	request_len = reply_len = reply_at = 0;
+	return 3;
+}
+
+/* Reaching the server takes a second. */
+static int sim_connect(int s, const struct sockaddr *address, socklen_t size)
+{
+	(void)s; (void)address; (void)size;
+	busy();
+	pass(1);
+	if(W->server == SERVER_DOWN) { note("NO NETWORK"); return -1; }
+	return 0;
+}
+
+static ssize_t sim_send(int s, const void *data, size_t size, int flags)
+{
+	(void)s; (void)flags;
+	if(request_len + size >= sizeof(request)) { fprintf(stderr, "a request outgrew the simulator\n"); exit(2); }
+	memcpy(request + request_len, data, size);
+	request_len += size;
+	return (ssize_t)size;
+}
+
+/* The response comes in pieces, as it does through a real network. */
+static ssize_t sim_recv(int s, void *buf, size_t size, int flags)
+{
+	(void)s; (void)flags;
+	if(!reply_len) serve();
+
+	size_t n = reply_len - reply_at;
+	if(n > 500) n = 500;
+	if(n > size) n = size;
+
+	memcpy(buf, reply + reply_at, n);
+	reply_at += n;
+	busy();
+	return (ssize_t)n;
+}
+
+static int sim_setsockopt(int s, int level, int name, const void *value, socklen_t size)
+{
+	(void)s; (void)level; (void)name; (void)value; (void)size;
+	return 0;
+}
+
+static int sim_socketclose(int s) { (void)s; return 0; }
+
+static struct hostent *sim_gethostbyname(const char *name)
+{
+	static char address[4] = { 10, 0, 0, 1 };
+	static char *list[2] = { address, NULL };
+	static struct hostent host;
+
+	(void)name;
+	host.h_addrtype = AF_INET;
+	host.h_length = 4;
+	host.h_addr_list = list;
+	return &host;
+}
+
+/* ---------- vsh: the running game, the profile, the notifications ---------- */
+
+static int vsh_notify(int unused, const char *text)
+{
+	char line[300];
+	size_t n = 0;
+
+	(void)unused;
+	for(; *text && n < sizeof(line) - 2; text++) line[n++] = *text == '\n' ? '|' : *text;
+	line[n] = 0;
+	note("TOAST %s", line);
+	return 0;
+}
+
+static int vsh_running_mode(void) { return W->game_id[0] || W->loading ? 1 : 0; }
+static int vsh_view_find(const char *name) { (void)name; return !W->loading; }
+
+static int32_t vsh_game_info(void *info)
+{
+	snprintf((char *)info + 0x04, 10, "%s", W->game_id);
+	snprintf((char *)info + 0x14, 64, "%s", W->game_title);
+	return 0;
+}
+
+static void *vsh_game_interface(int view, int number)
+{
+	static void *table[16];
+
+	(void)view; (void)number;
+	table[8] = (void *)vsh_game_info;
+	return table;
+}
+
+static int32_t vsh_current_user(void) { return W->user; }
+
+static void **vsh_users(void)
+{
+	static void *table[16];
+
+	table[12] = (void *)vsh_current_user;
+	return table;
+}
+
+static void *getNIDfunc(const char *module, uint32_t nid)
+{
+	if(strcmp(module, "vshtask") == 0 && nid == 0xA02D46E7) return (void *)vsh_notify;
+	if(strcmp(module, "vshmain") == 0 && nid == 0xEB757101) return (void *)vsh_running_mode;
+	if(strcmp(module, "paf") == 0 && nid == 0xF21655F3) return (void *)vsh_view_find;
+	if(strcmp(module, "paf") == 0 && nid == 0x23AFB290) return (void *)vsh_game_interface;
+	if(strcmp(module, "xsetting") == 0 && nid == 0xCC56EB2D) return (void *)vsh_users;
+	return NULL; /* the language and the console's name: the plugin goes on without */
+}
+
+/* ---------- the plugin itself ---------- */
+
+#define socket        sim_socket
+#define connect       sim_connect
+#define send          sim_send
+#define recv          sim_recv
+#define setsockopt    sim_setsockopt
+#define socketclose   sim_socketclose
+#define gethostbyname sim_gethostbyname
+
+#include "main.c"
+
+#undef socket
+#undef connect
+#undef send
+#undef recv
+#undef setsockopt
+#undef gethostbyname
+
+/* ---------- a start of the console and what happens during it ---------- */
+
+enum { GAME = 1, QUIT, EARN, OFF, UNLOAD, SERVER, RESYNC, CONFIG_EDIT, LOADING };
+
+/* at: seconds since the console came on. */
+typedef struct { int at; int what; const char *a; const char *b; int n; } event_t;
+
+static const event_t *script;
+static int script_len, script_at;
+static int64_t boot_time;
+
+static void put32(uint8_t *p, uint32_t v)
+{
+	p[0] = (uint8_t)(v >> 24); p[1] = (uint8_t)(v >> 16); p[2] = (uint8_t)(v >> 8); p[3] = (uint8_t)v;
+}
+
+static void put64(uint8_t *p, uint64_t v) { put32(p, (uint32_t)(v >> 32)); put32(p + 4, (uint32_t)v); }
+
+#define SET_TROPHIES 30
+#define SET_BLOCKS   (GOWITHME_TROP_HEADER_SIZE + GOWITHME_TROP_RECORD_SIZE)
+
+/* The profile's TROPUSR.DAT of a set, made empty if it is not there. */
+static file_t *trophy_file(int user, const char *set)
+{
+	char path[128];
+
+	snprintf(path, sizeof(path), "/dev_hdd0/home/%08d/trophy/%s/TROPUSR.DAT", user, set);
+
+	file_t *f = file_find(path);
+	if(f) return f;
+
+	f = file_make(path);
+	f->size = SET_BLOCKS + SET_TROPHIES * GOWITHME_TROP_ENTRY_SIZE;
+	memset(f->data, 0, f->size);
+
+	put64(f->data, 0x818F54AD00010000ULL);
+	put32(f->data + 8, 1);
+
+	uint8_t *record = f->data + GOWITHME_TROP_HEADER_SIZE;
+	put32(record, GOWITHME_TROP_TIME_BLOCK_ID);
+	put32(record + 4, GOWITHME_TROP_ENTRY_PAYLOAD);
+	put32(record + 12, SET_TROPHIES);
+	put64(record + 16, SET_BLOCKS);
+
+	for(uint32_t i = 0; i < SET_TROPHIES; i++)
+	{
+		uint8_t *e = f->data + SET_BLOCKS + i * GOWITHME_TROP_ENTRY_SIZE;
+		put32(e, GOWITHME_TROP_TIME_BLOCK_ID);
+		put32(e + 4, GOWITHME_TROP_ENTRY_PAYLOAD);
+		put32(e + 8, i);
+		put32(e + 16, i);
+	}
+	return f;
+}
+
+/* The system writes an earned trophy into the set's file: when is by the console's clock. */
+static void earn_at(int user, const char *set, uint32_t id, int64_t when)
+{
+	file_t *f = trophy_file(user, set);
+	uint8_t *e = f->data + SET_BLOCKS + id * GOWITHME_TROP_ENTRY_SIZE;
+
+	put32(e + 20, 1);
+	put32(e + 24, 0x2000);
+	put64(e + 32, (uint64_t)(when + EPOCH_SEC) * 1000000ULL);
+	f->mtime = when;
+}
+
+static void put_text(const char *path, const char *text)
+{
+	file_t *f = file_make(path);
+	f->size = (uint32_t)strlen(text);
+	memcpy(f->data, text, f->size);
+	f->mtime = console_now();
+}
+
+static void run_events(void)
+{
+	while(script_at < script_len && script[script_at].at <= W->now - boot_time)
+	{
+		const event_t *e = &script[script_at++];
+
+		switch(e->what)
+		{
+		case LOADING: W->loading = 1; note("LOADING"); break;
+		case GAME:
+			W->loading = 0;
+			snprintf(W->game_id, sizeof(W->game_id), "%s", e->a);
+			snprintf(W->game_title, sizeof(W->game_title), "%s", e->b);
+			note("GAME %s", e->a);
+			break;
+		case QUIT:   W->game_id[0] = 0; note("QUIT"); break;
+		case EARN:   earn_at(W->user, e->a, (uint32_t)e->n, console_now()); note("EARN %s %d", e->a, e->n); break;
+		case OFF:    note("OFF"); _exit(0);
+		case UNLOAD: note("UNLOAD"); gowithme_running = 0; break;
+		case SERVER: W->server = e->n; break;
+		case RESYNC: W->resync = 1; break;
+		case CONFIG_EDIT: put_text("/dev_hdd0/plugins/gowithme.club.cfg", e->a); note("CONFIG"); break;
+		}
+	}
+
+	if(W->now - boot_time > 24 * 3600) { note("NEVER ENDED"); _exit(4); }
+}
+
+static int failures;
+
+/* The console comes on, the plugin loads, the script plays; it ends with the
+ * console switched off, the plugin unloaded, or a power cut. */
+static void boot_with(const event_t *events, int count)
+{
+	fflush(stdout);
+	W->game_id[0] = 0;
+	W->loading = 0;
+	W->changes = 0;
+	note("ON");
+
+	pid_t child = fork();
+	if(child == 0)
+	{
+		script = events;
+		script_len = count;
+		script_at = 0;
+		boot_time = W->now;
+
+		gowithme_running = 1;
+		gowithme_thread(0);
+		_exit(3);
+	}
+
+	int status = 0;
+	waitpid(child, &status, 0);
+	if(!WIFEXITED(status) || WEXITSTATUS(status) != 0)
+	{
+		printf("  FAIL the plugin did not survive the run (status %d)\n", status);
+		failures++;
+	}
+}
+
+#define boot(events) boot_with(events, (int)(sizeof(events) / sizeof(events[0])))
+
+/* ---------- reading what happened ---------- */
+
+/* The nth line with the text, n from 1; its time goes to *at. */
+static const char *line(const char *text, int nth, int64_t *at)
+{
+	for(const char *p = W->log; p < W->log + W->log_len; p = strchr(p, '\n') + 1)
+	{
+		const char *end = strchr(p, '\n');
+		const char *hit = strstr(p, text);
+
+		if(!hit || hit > end || --nth) continue;
+		if(at) *at = atoll(p);
+		return strchr(p, ' ') + 1;
+	}
+	if(at) *at = -1;
+	return NULL;
+}
+
+static int count(const char *text)
+{
+	int n = 0;
+	while(line(text, n + 1, NULL)) n++;
+	return n;
+}
+
+static int64_t when(const char *text, int nth)
+{
+	int64_t at;
+	line(text, nth, &at);
+	return at;
+}
+
+/* The number after a word of a line: "new=3" gives 3. */
+static long number(const char *from, const char *word)
+{
+	const char *p = from ? strstr(from, word) : NULL;
+	return p ? atol(p + strlen(word)) : -1;
+}
+
+static void check(const char *what, long got, long want)
+{
+	if(got == want) { printf("  ok   %s\n", what); return; }
+	printf("  FAIL %s: got %ld, expected %ld\n", what, got, want);
+	failures++;
+}
+
+static void check_within(const char *what, long got, long from, long to)
+{
+	if(got >= from && got <= to) { printf("  ok   %s\n", what); return; }
+	printf("  FAIL %s: got %ld, expected %ld to %ld\n", what, got, from, to);
+	failures++;
+}
+
+/* The shortest time between two bursts of the plugin's work in a stretch: a
+ * burst is seconds of disk or network use less than ten seconds apart. */
+static long shortest_rest(int64_t from, int64_t to)
+{
+	long shortest = 1 << 30;
+	int64_t burst = -1, last = -1;
+
+	for(uint32_t i = 0; i < W->busy_count; i++)
+	{
+		int64_t at = W->busy[i];
+		if(at < from || at > to) continue;
+
+		if(last < 0 || at - last >= 10)
+		{
+			if(burst >= 0 && at - burst < shortest) shortest = (long)(at - burst);
+			burst = at;
+		}
+		last = at;
+	}
+	return shortest;
+}
+
+/* ---------- the consoles the stories start from ---------- */
+
+#define CONFIG "/dev_hdd0/plugins/gowithme.club.cfg"
+
+/* A console with the tracker just linked: a token, a profile, the line in autoexec.bat. */
+static void new_console(void)
+{
+	memset(W, 0, sizeof(*W));
+	W->now = 1797000000; /* a day in December 2026 */
+	W->user = 1;
+
+	put_text(CONFIG, "token = simulated-token\r\n");
+	put_text("/dev_hdd0/home/00000001/localusername", "skyrunner");
+	put_text("/dev_hdd0/autoexec.bat", "wait xmb\r\nwait 5\r\nloadprx /dev_hdd0/plugins/gowithme.club.sprx\r\n");
+}
+
+/* sets sets with five trophies each, earned long before the tracker came. */
+static void history(int sets)
+{
+	char set[20];
+
+	for(int s = 1; s <= sets; s++)
+	{
+		snprintf(set, sizeof(set), "NPWR%05d_00", s);
+		for(uint32_t id = 0; id < 5; id++)
+			earn_at(1, set, id, console_now() - 400 * 86400 + s * 3600 + id * 60);
+	}
+}
+
+static void forget_the_log(void) { W->log_len = 0; W->busy_count = 0; }
+
+/* SIM_LOG=1 prints what happened in every story, for reading a failure. */
+static void story(const char *title)
+{
+	if(getenv("SIM_LOG") && W->log_len) fwrite(W->log, 1, W->log_len, stdout);
+	printf("%s:\n", title);
+}
+
+static void night_passes(void) { W->now += 9 * 3600; }
+
+/* A console that has had the tracker for a while: its sets have all gone. */
+static void settled_console(int sets)
+{
+	const event_t idle[] = { { sets * 61 + 120, OFF, 0, 0, 0 } };
+
+	new_console();
+	history(sets);
+	boot(idle);
+	night_passes();
+	forget_the_log();
+}
+
+/* ---------- the stories ---------- */
+
+static void an_evening(void)
+{
+	story("an evening: play, earn a trophy, quit to the XMB");
+	settled_console(3);
+
+	const int64_t on = W->now;
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 640, EARN, "NPWR00002_00", 0, 7 },
+		{ 1840, QUIT, 0, 0, 0 },
+		{ 2140, OFF, 0, 0, 0 },
+	};
+	boot(evening);
+
+	const int64_t quit = on + 1840;
+	const char *session = line("SESSION BLUS30001", 1, NULL);
+
+	check("one session reaches the server", count("SESSION "), 1);
+	check("and is not sent twice", count("DUPLICATE "), 0);
+	check_within("it is half an hour long, as measured", number(session, "BLUS30001 "), 1740, 1860);
+
+	check("the trophy set goes once", count("TROPHIES "), 1);
+	check("it is the set of the trophy earned", count("TROPHIES NPWR00002_00"), 1);
+	check("with one trophy new to the server", number(line("TROPHIES ", 1, NULL), "new="), 1);
+	check_within("after the game was quit", when("TROPHIES ", 1) - quit, 0, 62);
+	check("no trophy file is read while the game runs", count("at=BLUS30001"), 0);
+
+	check("the session's notification shows once", count("TOAST Road Game"), 1);
+	check_within("a little after the XMB is back", when("TOAST Road Game", 1) - quit, 11, 75);
+	check("one notification for the trophy", count("TOAST New trophies: 1"), 1);
+	check("and no other about trophies", count("TOAST New trophies"), 1);
+	check_within("a cycle after the session's", when("TOAST New trophies", 1) - when("TOAST Road Game", 1), 40, 62);
+
+	check_within("a heartbeat a minute, with the game in it", count("HEARTBEAT BLUS30001"), 28, 31);
+	check_within("the plugin rests a minute between its cycles in a game", shortest_rest(on + 120, quit - 60), 60, 64);
+	check_within("and on the XMB, from the start to the switch-off", shortest_rest(on, on + 2140), 60, 64);
+
+	/* The same evening, with another game started while the notification waits
+	 * for the XMB to be drawn. */
+	const int cycle = (int)(when("SESSION ", 1) - on);
+
+	settled_console(3);
+	const event_t hurried[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 1840, QUIT, 0, 0, 0 },
+		{ cycle + 6, GAME, "BLES40002", "Sky Game", 0 },
+		{ cycle + 600, OFF, 0, 0, 0 },
+	};
+	boot(hurried);
+
+	check("a game started before the notification is due: the session still goes", count("SESSION BLUS30001"), 1);
+	check("and its notification is not shown over that game, then or later", count("TOAST Road Game"), 0);
+}
+
+static void switched_off_from_the_game(void)
+{
+	story("the console is switched off from the game");
+	settled_console(3);
+
+	const event_t played[] = {
+		{ 30, GAME, "BLUS30001", "Road Game", 0 },
+		{ 630, EARN, "NPWR00003_00", 0, 9 },
+		{ 1230, OFF, 0, 0, 0 },
+	};
+	boot(played);
+
+	check("nothing of the session has gone yet", count("SESSION "), 0);
+	check("nor of the trophy", count("TROPHIES "), 0);
+
+	night_passes();
+	const int64_t on = W->now;
+	const event_t next_day[] = { { 300, OFF, 0, 0, 0 } };
+	boot(next_day);
+
+	check("the session reaches the server after the next start", count("SESSION BLUS30001"), 1);
+	check("and is not sent twice", count("DUPLICATE "), 0);
+	check_within("twenty minutes, to the last snapshot", number(line("SESSION ", 1, NULL), "BLUS30001 "), 1080, 1200);
+	check("its notification shows", count("TOAST Road Game"), 1);
+	check_within("after the one about the start", when("TOAST Road Game", 1) - when("TOAST gowithme.club started", 2), 10, 20);
+
+	check("the trophy's set goes", count("TROPHIES NPWR00003_00"), 1);
+	check("and nothing else is sent again", count("TROPHIES "), 1);
+	check_within("in the first cycle", when("TROPHIES ", 1) - on, 10, 20);
+	check("one notification for the trophy", count("TOAST New trophies: 1"), 1);
+	check("and no other about trophies", count("TOAST New trophies"), 1);
+}
+
+static void a_newly_linked_console(void)
+{
+	story("a newly linked console with forty sets of history");
+	new_console();
+	history(40);
+
+	const int64_t on = W->now;
+	const event_t first_day[] = {
+		{ 600, GAME, "BLUS30001", "Road Game", 0 },
+		{ 900, EARN, "NPWR00035_00", 0, 20 },
+		{ 1200, QUIT, 0, 0, 0 },
+		{ 1500, OFF, 0, 0, 0 },
+	};
+	boot(first_day);
+
+	const int before_the_game = count("TROPHIES ");
+	int64_t at;
+	const char *after_quit = NULL;
+
+	for(int n = 1; (after_quit = line("TROPHIES ", n, &at)) && at < on + 1200; n++);
+
+	check_within("history goes a set a minute", before_the_game, 13, 16);
+	check("the set with the new trophy goes first after the game",
+	      after_quit && strncmp(after_quit, "TROPHIES NPWR00035_00", 21) == 0, 1);
+	check("with its history: six trophies", number(after_quit, "sent="), 6);
+	check("the notification counts the one earned, not the history", count("TOAST New trophies: 1"), 1);
+	check("and there is no other about trophies", count("TOAST New trophies"), 1);
+
+	night_passes();
+	const event_t second_day[] = { { 40 * 61, OFF, 0, 0, 0 } };
+	boot(second_day);
+
+	check("every set has gone, each once", count("TROPHIES "), 40);
+	check("the server has all of it", W->known_count, 40 * 5 + 1);
+	check("the rest of the history brings no notification", count("TOAST New trophies"), 1);
+
+	night_passes();
+	forget_the_log();
+	const event_t third_day[] = { { 300, OFF, 0, 0, 0 } };
+	boot(third_day);
+
+	check("a later start sends no set again", count("TROPHIES "), 0);
+	check("and reads none", count("READ "), 0);
+}
+
+static void three_sets_in_one_game(void)
+{
+	story("trophies of three sets earned before the XMB is seen again");
+	settled_console(4);
+
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 300, EARN, "NPWR00002_00", 0, 7 },
+		{ 400, EARN, "NPWR00002_00", 0, 8 },
+		{ 500, EARN, "NPWR00004_00", 0, 7 },
+		{ 600, EARN, "NPWR00001_00", 0, 7 },
+		{ 900, QUIT, 0, 0, 0 },
+		{ 1400, OFF, 0, 0, 0 },
+	};
+	boot(evening);
+
+	check("the three sets go, a cycle apart", count("TROPHIES "), 3);
+	check_within("the newest first", when("TROPHIES NPWR00004_00", 1) - when("TROPHIES NPWR00001_00", 1), 55, 65);
+	check_within("the oldest last", when("TROPHIES NPWR00002_00", 1) - when("TROPHIES NPWR00004_00", 1), 55, 65);
+	check("one notification with the sum, when all of them have gone", count("TOAST New trophies: 4"), 1);
+	check("and no other about trophies", count("TOAST New trophies"), 1);
+}
+
+static void a_game_started_as_the_console_comes_on(void)
+{
+	story("a newly linked console goes straight into a game and is switched off from it");
+	new_console();
+	history(6);
+
+	const event_t straight_in[] = {
+		{ 5, GAME, "BLUS30001", "Road Game", 0 },
+		{ 600, EARN, "NPWR00005_00", 0, 9 },
+		{ 1200, OFF, 0, 0, 0 },
+	};
+	boot(straight_in);
+	check("the plugin never saw the XMB: no trophy set has gone", count("TROPHIES "), 0);
+
+	night_passes();
+	const event_t next_day[] = { { 300, OFF, 0, 0, 0 } };
+	boot(next_day);
+
+	check("at the next start the set of the trophy goes first, ahead of the history",
+	      line("TROPHIES ", 1, NULL) && strncmp(line("TROPHIES ", 1, NULL), "TROPHIES NPWR00005_00", 21) == 0, 1);
+	check("and the trophy is counted", count("TOAST New trophies: 1"), 1);
+	check("alone", count("TOAST New trophies"), 1);
+}
+
+static void the_profile_is_renamed(void)
+{
+	story("the profile gets another name");
+	settled_console(3);
+
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 300, EARN, "NPWR00001_00", 0, 11 },
+		{ 600, QUIT, 0, 0, 0 },
+		{ 800, OFF, 0, 0, 0 },
+	};
+	boot(evening);
+	check("a trophy is earned and counted under the old name", count("TOAST New trophies: 1"), 1);
+
+	night_passes();
+	forget_the_log();
+	put_text("/dev_hdd0/home/00000001/localusername", "nightowl");
+	const event_t renamed[] = { { 400, OFF, 0, 0, 0 } };
+	boot(renamed);
+
+	check("every set goes again, under the new name", count("as=nightowl"), 3);
+	check("none under the old one", count("as=skyrunner"), 0);
+	check("all of it is new to the server", count("new=0"), 0);
+	check("and none of it is called new", count("TOAST New trophies"), 0);
+
+	night_passes();
+	forget_the_log();
+	const event_t another[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 300, EARN, "NPWR00001_00", 0, 12 },
+		{ 600, QUIT, 0, 0, 0 },
+		{ 800, OFF, 0, 0, 0 },
+	};
+	boot(another);
+	check("the next trophy earned is counted, alone", count("TOAST New trophies: 1"), 1);
+	check("with no other count", count("TOAST New trophies"), 1);
+}
+
+static void an_update_from_a_build_without_marks(void)
+{
+	story("the first start of a build that keeps marks, on a console the server knows");
+	settled_console(3);
+	file_find("/dev_hdd0/tmp/gowithme.club/trophies.bin")->used = 0;
+
+	const event_t run[] = {
+		{ 300, GAME, "BLUS30001", "Road Game", 0 },
+		{ 400, EARN, "NPWR00003_00", 0, 14 },
+		{ 500, EARN, "NPWR00003_00", 0, 15 },
+		{ 700, QUIT, 0, 0, 0 },
+		{ 900, OFF, 0, 0, 0 },
+	};
+	boot(run);
+
+	check("the sets go once more", count("TROPHIES "), 4);
+	check("the two trophies earned are counted", count("TOAST New trophies: 2"), 1);
+	check("and nothing else", count("TOAST New trophies"), 1);
+}
+
+static void the_token_arrives_later(void)
+{
+	story("the config gets its token while the plugin runs");
+	new_console();
+	history(2);
+	put_text(CONFIG, "popups = true\r\n");
+
+	const event_t run[] = {
+		{ 200, CONFIG_EDIT, "token = simulated-token\r\n", 0, 0 },
+		{ 600, OFF, 0, 0, 0 },
+	};
+	boot(run);
+
+	check("nothing is sent without a token", when("HEARTBEAT ", 1) > when("CONFIG", 1), 1);
+	check_within("the token is taken up within a cycle", when("HEARTBEAT ", 1) - when("CONFIG", 1), 0, 62);
+	check("the trophy sets go", count("TROPHIES "), 2);
+
+	night_passes();
+	forget_the_log();
+	const event_t relinked[] = {
+		{ 100, CONFIG_EDIT, "token = another-token\r\n", 0, 0 },
+		{ 500, OFF, 0, 0, 0 },
+	};
+	boot(relinked);
+
+	check("with another token the sets go again", count("TROPHIES "), 2);
+	check("and nothing is called new", count("TOAST New trophies"), 0);
+}
+
+static void more_sets_than_the_table_holds(void)
+{
+	story("a profile with more trophy sets than the marks table holds");
+	new_console();
+	history(GOWITHME_TROPHY_CACHE_MAX + 6);
+
+	const event_t first[] = { { (GOWITHME_TROPHY_CACHE_MAX + 12) * 61, OFF, 0, 0, 0 } };
+	boot(first);
+
+	check("every set reaches the server", W->known_count, (GOWITHME_TROPHY_CACHE_MAX + 6) * 5);
+	check("and nothing is called new", count("TOAST New trophies"), 0);
+
+	night_passes();
+	forget_the_log();
+	const int64_t on = W->now;
+	const event_t later[] = {
+		{ 100, GAME, "BLUS30001", "Road Game", 0 },
+		{ 300, EARN, "NPWR00133_00", 0, 9 },
+		{ 600, QUIT, 0, 0, 0 },
+		{ 1200, OFF, 0, 0, 0 },
+	};
+	boot(later);
+
+	check("a trophy in a set without a mark is still sent", count("TROPHIES NPWR00133_00") > 0, 1);
+	check("and counted once", count("TOAST New trophies: 1"), 1);
+	check("with no other count", count("TOAST New trophies"), 1);
+	check_within("still one cycle a minute", shortest_rest(on, on + 1200), 60, 64);
+}
+
+static void the_server_is_away(void)
+{
+	story("the server is away during the game and comes back");
+	settled_console(3);
+
+	const int64_t on = W->now;
+	const event_t evening[] = {
+		{ 20, SERVER, 0, 0, SERVER_DOWN },
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 400, EARN, "NPWR00001_00", 0, 11 },
+		{ 700, QUIT, 0, 0, 0 },
+		{ 1000, SERVER, 0, 0, SERVER_OK },
+		{ 1400, OFF, 0, 0, 0 },
+	};
+	boot(evening);
+
+	check("the session arrives once the server is back", count("SESSION BLUS30001"), 1);
+	check_within("not before", when("SESSION ", 1) - on, 1000, 1070);
+	check("the trophy arrives too", count("TROPHIES NPWR00001_00"), 1);
+	check("and is counted once", count("TOAST New trophies: 1"), 1);
+	check("with no other count", count("TOAST New trophies"), 1);
+
+	story("the server answers with errors");
+	settled_console(3);
+
+	const event_t broken[] = {
+		{ 5, SERVER, 0, 0, SERVER_ERROR },
+		{ 30, EARN, "NPWR00001_00", 0, 11 },
+		{ 630, SERVER, 0, 0, SERVER_OK },
+		{ 900, OFF, 0, 0, 0 },
+	};
+	boot(broken);
+
+	check_within("a set that fails is tried every other minute", count("ERROR 500 POST /ingest/v1/trophies"), 4, 6);
+	check("and goes when the server recovers", count("TROPHIES NPWR00001_00"), 1);
+	check("counted once", count("TOAST New trophies: 1"), 1);
+}
+
+static void the_server_asks_again(void)
+{
+	story("the server asks for every trophy set again");
+	settled_console(5);
+
+	const event_t asked[] = { { 5, RESYNC, 0, 0, 0 }, { 150, OFF, 0, 0, 0 } };
+	boot(asked);
+
+	const int first_run = count("TROPHIES ");
+	check_within("the sets start going again", first_run, 1, 3);
+
+	night_passes();
+	const event_t rest[] = { { 500, OFF, 0, 0, 0 } };
+	boot(rest);
+
+	check("each set goes once more, and once only, across a restart", count("TROPHIES "), 5);
+	check("nothing in them is new", count("new=0"), 5);
+	check("so there is no notification", count("TOAST New trophies"), 0);
+}
+
+static void a_set_the_server_refuses(void)
+{
+	story("the server refuses one trophy set");
+	new_console();
+	history(3);
+	snprintf(W->refused, sizeof(W->refused), "NPWR00002_00");
+
+	const event_t run[] = { { 600, OFF, 0, 0, 0 } };
+	boot(run);
+
+	check("it is tried once in a run", count("REFUSED NPWR00002_00"), 1);
+	check("the other sets go", count("TROPHIES "), 2);
+
+	night_passes();
+	boot(run);
+	check("the next start tries it once more", count("REFUSED NPWR00002_00"), 2);
+
+	W->refused[0] = 0;
+	night_passes();
+	boot(run);
+	check("and it goes when the server takes it", count("TROPHIES NPWR00002_00"), 1);
+	check("the others are not sent again", count("TROPHIES "), 3);
+}
+
+static void two_games_in_a_row(void)
+{
+	story("a game is quit and another started within the minute");
+	settled_console(3);
+
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 700, QUIT, 0, 0, 0 },
+		{ 720, GAME, "BLES40002", "Sky Game", 0 },
+		{ 1400, QUIT, 0, 0, 0 },
+		{ 1700, OFF, 0, 0, 0 },
+	};
+	boot(evening);
+
+	check("both sessions reach the server", count("SESSION "), 2);
+	check("the first game's notification is not shown over the second", count("TOAST Road Game"), 0);
+	check("the second game's shows on the XMB", count("TOAST Sky Game"), 1);
+	check("no notification appears while a game runs",
+	      when("TOAST Sky Game", 1) > when("QUIT", 2), 1);
+}
+
+static void a_clock_that_runs_behind(void)
+{
+	story("the console's clock is twenty years behind its trophies");
+	new_console();
+	history(3);
+	W->skew = -20LL * 365 * 86400;
+
+	const event_t run[] = {
+		{ 300, GAME, "BLUS30001", "Road Game", 0 },
+		{ 600, EARN, "NPWR00002_00", 0, 12 },
+		{ 900, QUIT, 0, 0, 0 },
+		{ 1300, OFF, 0, 0, 0 },
+	};
+	boot(run);
+
+	check("the history goes", count("TROPHIES ") >= 3, 1);
+	check("and is not called new", count("TOAST New trophies: 1"), count("TOAST New trophies"));
+	check("the trophy earned now is counted", count("TOAST New trophies: 1"), 1);
+	check("the session goes with the server's time, not the console's",
+	      line("SESSION BLUS30001", 1, NULL) && strstr(line("SESSION BLUS30001", 1, NULL), "from 2026-") != NULL, 1);
+}
+
+static void a_config_cut_by_a_power_failure(void)
+{
+	story("the power failed while the installer was replacing the config");
+	new_console();
+	cellFsRename(CONFIG, CONFIG ".tmp");
+
+	const event_t run[] = { { 100, OFF, 0, 0, 0 } };
+	boot(run);
+	check("a whole temporary file becomes the config", file_find(CONFIG) != NULL, 1);
+	check("and the console is still linked", count("HEARTBEAT ") > 0, 1);
+
+	new_console();
+	file_find(CONFIG)->used = 0;
+	put_text(CONFIG ".tmp", "token = simulated-tok");
+	boot(run);
+	check("a cut one is left alone", file_find(CONFIG) == NULL, 1);
+	check("and nothing is sent with half a token", count("HEARTBEAT "), 0);
+}
+
+/* The first line with the text that is not earlier than from; its time, or -1. */
+static int64_t first_after(const char *text, int64_t from)
+{
+	int64_t at;
+
+	for(int n = 1; line(text, n, &at); n++) if(at >= from) return at;
+	return -1;
+}
+
+static void a_game_that_loads(void)
+{
+	story("a game loads for minutes on a console with history still to send");
+	new_console();
+	history(20);
+
+	const int64_t on = W->now;
+	const event_t run[] = {
+		{ 200, LOADING, 0, 0, 0 },
+		{ 400, GAME, "BLUS30001", "Road Game", 0 },
+		{ 900, QUIT, 0, 0, 0 },
+		{ 1300, OFF, 0, 0, 0 },
+	};
+	boot(run);
+
+	check("history goes before it", count("TROPHIES ") > 0 && when("TROPHIES ", 1) < on + 200, 1);
+	check("no trophy file is read while it loads", count("at=loading"), 0);
+	check("nor while it runs", count("at=BLUS30001"), 0);
+	check("history goes on after it", first_after("TROPHIES ", on + 900) > 0, 1);
+	check("the session is measured from the game's own start", number(line("SESSION ", 1, NULL), "BLUS30001 ") <= 560, 1);
+}
+
+static void a_game_started_during_a_cycle(void)
+{
+	story("a game is started while the plugin talks to the server");
+
+	/* First without it, to learn when the cycles come. */
+	const event_t quiet[] = { { 600, OFF, 0, 0, 0 } };
+	new_console();
+	history(20);
+	const int64_t on = W->now;
+	boot(quiet);
+	const int during = (int)(when("HEARTBEAT xmb", 4) - on);
+
+	new_console();
+	history(20);
+	const event_t started[] = {
+		{ during, GAME, "BLUS30001", "Road Game", 0 },
+		{ during + 300, OFF, 0, 0, 0 },
+	};
+	boot(started);
+	check("that cycle finds the XMB and then the game", when("GAME ", 1) == when("HEARTBEAT ", 4), 1);
+	check("and no longer reads a trophy file", count("at=BLUS30001"), 0);
+
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 640, EARN, "NPWR00002_00", 0, 7 },
+		{ 1240, QUIT, 0, 0, 0 },
+		{ 1600, OFF, 0, 0, 0 },
+	};
+	settled_console(3);
+	const int64_t evening_on = W->now;
+	boot(evening);
+	const int toast = (int)(when("TOAST New trophies: 1", 1) - evening_on);
+
+	settled_console(3);
+	const event_t hurried[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 640, EARN, "NPWR00002_00", 0, 7 },
+		{ 1240, QUIT, 0, 0, 0 },
+		{ toast, GAME, "BLES40002", "Sky Game", 0 },
+		{ toast + 600, QUIT, 0, 0, 0 },
+		{ toast + 1000, OFF, 0, 0, 0 },
+	};
+	boot(hurried);
+	check("the count of new trophies is not shown over the game", first_after("TOAST New trophies", 0) > when("QUIT", 2), 1);
+	check("but after it, once", count("TOAST New trophies: 1"), 1);
+}
+
+static void a_disk_that_does_not_read(void)
+{
+	story("a trophy file cannot be read to the end");
+	new_console();
+	history(3);
+	snprintf(W->bad_set, sizeof(W->bad_set), "NPWR00002_00");
+	W->bad_from = SET_BLOCKS + 2 * GOWITHME_TROP_ENTRY_SIZE;
+
+	const event_t run[] = { { 600, OFF, 0, 0, 0 } };
+	boot(run);
+	check("a part of the set does not go for the whole", count("TROPHIES NPWR00002_00"), 0);
+	check("the bad place is read once in a run", count("READ NPWR00002_00"), 1);
+	check("the other sets go", count("TROPHIES "), 2);
+
+	W->bad_set[0] = 0;
+	night_passes();
+	boot(run);
+	check("the next start sends it whole", number(line("TROPHIES NPWR00002_00", 1, NULL), "sent="), 5);
+	check("and nothing else again", count("TROPHIES "), 3);
+}
+
+static void a_file_the_plugin_does_not_know(void)
+{
+	story("a trophy file of a form the plugin does not know");
+	new_console();
+	history(3);
+	put32(trophy_file(1, "NPWR00002_00")->data + 8, 0);
+
+	const event_t run[] = { { 600, OFF, 0, 0, 0 } };
+	boot(run);
+	check("it is opened once in a run", count("READ NPWR00002_00"), 1);
+	check("the other sets go", count("TROPHIES "), 2);
+
+	/* What a later version would do with it: the file is the same, and it parses. */
+	put32(trophy_file(1, "NPWR00002_00")->data + 8, 1);
+	night_passes();
+	boot(run);
+	check("a later start tries it again", count("TROPHIES NPWR00002_00"), 1);
+	check("and only it", count("TROPHIES "), 3);
+}
+
+static void a_clock_reset_after_its_trophies(void)
+{
+	story("the clock was reset by a dead battery after the trophies were earned");
+	new_console();
+	history(3);
+	W->skew = -20LL * 365 * 86400;
+
+	const event_t run[] = { { 400, OFF, 0, 0, 0 } };
+	boot(run);
+	check("the server passes them over: by the correction they are in the future", W->known_count, 0);
+	check("each set goes once in a run", count("TROPHIES "), 3);
+
+	W->skew = 0;
+	night_passes();
+	boot(run);
+	check("with the clock set right the next start brings them all", W->known_count, 15);
+
+	night_passes();
+	forget_the_log();
+	boot(run);
+	check("and then they are done", count("TROPHIES "), 0);
+}
+
+static void a_config_that_comes_back(void)
+{
+	story("the config is missing at the start and comes back with the same token");
+	settled_console(3);
+	file_find(CONFIG)->used = 0;
+
+	const event_t run[] = {
+		{ 100, CONFIG_EDIT, "token = simulated-token\r\n", 0, 0 },
+		{ 130, EARN, "NPWR00002_00", 0, 9 },
+		{ 600, OFF, 0, 0, 0 },
+	};
+	boot(run);
+	check("the console is linked again", count("HEARTBEAT ") > 0, 1);
+	check("only the set with the new trophy goes", count("TROPHIES "), 1);
+	check("and it is the right one", count("TROPHIES NPWR00002_00"), 1);
+}
+
+static void notifications_off(void)
+{
+	story("notifications are switched off in Settings");
+	settled_console(3);
+	put_text(CONFIG, "token = simulated-token\r\npopups = false\r\n");
+
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 400, EARN, "NPWR00001_00", 0, 11 },
+		{ 700, QUIT, 0, 0, 0 },
+		{ 1000, OFF, 0, 0, 0 },
+	};
+	boot(evening);
+
+	check("nothing is shown", count("TOAST "), 0);
+	check("the session still goes", count("SESSION "), 1);
+	check("and the trophy", count("TROPHIES NPWR00001_00"), 1);
+}
+
+static void the_plugin_is_unloaded(void)
+{
+	story("the plugin is unloaded during a game");
+	settled_console(3);
+
+	const event_t run[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 500, UNLOAD, 0, 0, 0 },
+		{ 600, OFF, 0, 0, 0 },
+	};
+	boot(run);
+
+	check("it leaves by itself", count("LEFT"), 1);
+	check_within("within the five seconds the unload waits", when("LEFT", 1) - when("UNLOAD", 1), 0, 5);
+
+	night_passes();
+	const event_t next[] = { { 200, OFF, 0, 0, 0 } };
+	boot(next);
+	check("what was played reaches the server after the next start", count("SESSION BLUS30001"), 1);
+}
+
+/* What the server has of the evening the power-cut stories play. */
+static int sessions_taken(void)
+{
+	int n = 0;
+	for(uint32_t i = 0; i < W->taken_count; i++) n += strcmp(W->taken[i].title, "BLUS30001") == 0;
+	return n;
+}
+
+static int trophy_taken(void)
+{
+	for(uint32_t i = 0; i < W->known_count; i++)
+		if(W->known[i].id == 9 && strcmp(W->known[i].set, "NPWR00003_00") == 0) return 1;
+	return 0;
+}
+
+/* An evening with a trophy, and the power cut at every single disk change of it
+ * in turn: first during the evening itself, then during the start that picks up
+ * after a switch-off from the game. Whatever the moment, two quiet starts later
+ * the server must have the session, once, and the trophy, and the console its
+ * link. */
+static void a_power_cut_at_every_write(void)
+{
+	story("a power cut at every disk write");
+
+	static world_t before;
+	const event_t evening[] = {
+		{ 30, GAME, "BLUS30001", "Road Game", 0 },
+		{ 330, EARN, "NPWR00003_00", 0, 9 },
+		{ 700, QUIT, 0, 0, 0 },
+		{ 900, OFF, 0, 0, 0 },
+	};
+	const event_t off_from_the_game[] = {
+		{ 30, GAME, "BLUS30001", "Road Game", 0 },
+		{ 330, EARN, "NPWR00003_00", 0, 9 },
+		{ 700, OFF, 0, 0, 0 },
+	};
+	const event_t quiet[] = { { 400, OFF, 0, 0, 0 } };
+	int lost_sessions = 0, doubled_sessions = 0, lost_trophies = 0, lost_configs = 0, lost_marks = 0;
+	int cuts = 0, cuts_in_play = 0;
+
+	settled_console(3);
+	memcpy(&before, W, sizeof(before));
+	boot(evening);
+
+	for(uint32_t cut = 1, changes = W->changes; cut <= changes; cut++)
+	{
+		memcpy(W, &before, sizeof(before));
+		W->dies_at = cut;
+		boot(evening);
+		W->dies_at = 0;
+
+		/* Before the session's first snapshot there is nothing of it to lose. */
+		const int played = count("GAME ") > 0 && when("POWER CUT", 1) - when("GAME ", 1) > 130;
+		const int earned = count("EARN ") > 0;
+
+		night_passes();
+		boot(quiet);
+		night_passes();
+		boot(quiet);
+
+		if(played && sessions_taken() == 0) lost_sessions++;
+		if(sessions_taken() > 1) doubled_sessions++;
+		if(earned && !trophy_taken()) lost_trophies++;
+		if(!file_find(CONFIG)) lost_configs++;
+		if(count("TROPHIES NPWR00001_00") || count("TROPHIES NPWR00002_00")) lost_marks++;
+		cuts++;
+		cuts_in_play += played;
+	}
+
+	memcpy(W, &before, sizeof(before));
+	boot(off_from_the_game);
+	night_passes();
+	memcpy(&before, W, sizeof(before));
+	boot(quiet);
+
+	for(uint32_t cut = 1, changes = W->changes; cut <= changes; cut++)
+	{
+		memcpy(W, &before, sizeof(before));
+		W->dies_at = cut;
+		boot(quiet);
+		W->dies_at = 0;
+
+		night_passes();
+		boot(quiet);
+		night_passes();
+		boot(quiet);
+
+		if(sessions_taken() == 0) lost_sessions++;
+		if(sessions_taken() > 1) doubled_sessions++;
+		if(!trophy_taken()) lost_trophies++;
+		if(!file_find(CONFIG)) lost_configs++;
+		if(count("TROPHIES NPWR00001_00") || count("TROPHIES NPWR00002_00")) lost_marks++;
+		cuts++;
+		cuts_in_play++;
+	}
+
+	check("the power is cut at many moments", cuts > 60 && cuts_in_play > 40, 1);
+	check("no cut loses the session", lost_sessions, 0);
+	check("none doubles it on the server", doubled_sessions, 0);
+	check("none loses the trophy", lost_trophies, 0);
+	check("none loses the console's link", lost_configs, 0);
+	check("none makes the sets already sent go again", lost_marks, 0);
+}
+
+int main(void)
+{
+	W = mmap(NULL, sizeof(world_t), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON, -1, 0);
+	if(W == MAP_FAILED) { perror("mmap"); return 2; }
+
+	an_evening();
+	switched_off_from_the_game();
+	a_newly_linked_console();
+	three_sets_in_one_game();
+	a_game_started_as_the_console_comes_on();
+	the_profile_is_renamed();
+	an_update_from_a_build_without_marks();
+	the_token_arrives_later();
+	more_sets_than_the_table_holds();
+	the_server_is_away();
+	the_server_asks_again();
+	a_set_the_server_refuses();
+	two_games_in_a_row();
+	a_clock_that_runs_behind();
+	a_config_cut_by_a_power_failure();
+	a_game_that_loads();
+	a_game_started_during_a_cycle();
+	a_disk_that_does_not_read();
+	a_file_the_plugin_does_not_know();
+	a_clock_reset_after_its_trophies();
+	a_config_that_comes_back();
+	notifications_off();
+	the_plugin_is_unloaded();
+	a_power_cut_at_every_write();
+
+	story("the end");
+
+	if(failures) { printf("failed: %d\n", failures); return 1; }
+	printf("the plugin's loop: OK\n");
+	return 0;
+}

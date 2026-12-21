@@ -23,6 +23,9 @@ test-host:
 	@/tmp/gowithme_trophy_cache_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_trophy_pick_test tests/trophy_pick_test.c
 	@/tmp/gowithme_trophy_pick_test
+	@cc -std=gnu99 -Wall -Wextra -Wno-unused-function -Wno-unused-parameter -Wno-unused-variable \
+		-Itests/sim -Iplugin -o /tmp/gowithme_loop_sim tests/loop_sim.c
+	@/tmp/gowithme_loop_sim
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_offline_time_test tests/offline_time_test.c
 	@/tmp/gowithme_offline_time_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -o /tmp/gowithme_msg_test tests/msg_test.c
