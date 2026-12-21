@@ -123,24 +123,70 @@ static int gowithme_reply_outcome(const char *reply, size_t len, uint32_t *total
 }
 
 /* Response to POST /ingest/v1/trophies: {"new":2,"known":17,"firstSeed":false}.
- * Returns how many trophies the server saw for the first time, for the summary
- * notification. 0 on the account's first sync (firstSeed): that is the whole
- * history arriving, not trophies just earned. 0 too if the reply did not parse. */
+ * Returns how many trophies the server saw for the first time, 0 if the reply
+ * did not parse. That alone is not "just earned": a newly linked console's whole
+ * history is new to the server, so the caller bounds it by when the trophies
+ * were earned (trophy_upload.h). */
 static uint32_t gowithme_reply_trophies_new(const char *reply, size_t len)
 {
 	static const char new_key[] = "\"new\":";
-	static const char seed_key[] = "\"firstSeed\":true";
 	const char *end = reply + len;
 	const char *body = gowithme_reply_find(reply, end, "\r\n\r\n");
 	uint64_t n = 0;
 
 	if(!body) return 0;
-	if(gowithme_reply_find(body, end, seed_key)) return 0;
 
 	const char *p = gowithme_reply_find(body, end, new_key);
 	if(!p || !gowithme_reply_number(p + sizeof(new_key) - 1, end, &n)) return 0;
 
 	return n > 0xFFFFu ? 0xFFFFu : (uint32_t)n;
+}
+
+/* How many trophies of the set the server took: new and known together. It
+ * skips a trophy whose time it does not believe (later than its own clock) and
+ * still answers 200, so fewer than were sent means that some did not arrive.
+ * -1 if the reply did not parse: by the contract the code is then enough. */
+static int gowithme_reply_trophies_taken(const char *reply, size_t len)
+{
+	static const char new_key[] = "\"new\":", known_key[] = "\"known\":";
+	const char *end = reply + len;
+	const char *body = gowithme_reply_find(reply, end, "\r\n\r\n");
+	uint64_t unseen = 0, known = 0;
+
+	if(!body) return -1;
+
+	const char *p = gowithme_reply_find(body, end, new_key);
+	if(!p || !gowithme_reply_number(p + sizeof(new_key) - 1, end, &unseen)) return -1;
+
+	p = gowithme_reply_find(body, end, known_key);
+	if(!p || !gowithme_reply_number(p + sizeof(known_key) - 1, end, &known)) return -1;
+
+	if(unseen > 0xFFFFu || known > 0xFFFFu) return -1;
+	return (int)(unseen + known);
+}
+
+/* Response to POST /ingest/v1/heartbeat, whose body starts
+ * {"sessionsWatermark":"…","resyncTrophies":false,…}: whether the server asks
+ * for every trophy set again. 1 yes, 0 no, -1 while what has been read does not
+ * hold the answer yet. */
+static int gowithme_reply_resync(const char *reply, size_t len)
+{
+	static const char key[] = "\"resyncTrophies\":";
+	const char *end = reply + len;
+	const char *body = gowithme_reply_find(reply, end, "\r\n\r\n");
+
+	if(!body) return -1;
+
+	const char *p = gowithme_reply_find(body, end, key);
+	if(!p) return -1;
+
+	p += sizeof(key) - 1;
+	while(p < end && *p == ' ') p++;
+
+	if(p + 4 <= end && gowithme_strncmp(p, "true", 4) == 0) return 1;
+	if(p + 5 <= end && gowithme_strncmp(p, "false", 5) == 0) return 0;
+
+	return -1;
 }
 
 #endif /* GOWITHME_REPLY_H */

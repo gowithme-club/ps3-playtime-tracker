@@ -54,6 +54,7 @@ The notifications speak the console's system language; here they are in English.
 | "Game / 47 min recorded / 12 h total" | the server accepted the session |
 | "Game / 47 min, will send later" | the session is saved on the console and goes out when the connection is back; the queue survives power-off too |
 | "Game / 47 min not recorded" | the server did not accept the session, retrying is pointless. Send us this notification |
+| "New trophies: 3" | the trophies you earned reached the site: this many it had not seen |
 | "gowithme.club isn't running / Delete the old gwm.sprx …" | a version before 1.1.0 is running alongside: open the installer, it moves the installation over |
 
 The reason is on a separate line with the code in brackets; it is also added to
@@ -99,7 +100,8 @@ while a game is running, [send a report](#send-a-report) and write to us.
 ## Trophies do not appear on the server
 
 Trophies are sent after you quit a game, not while it runs. They go one set a
-minute while the console is on the XMB, the set you just played first. After
+minute while the console is on the XMB, the set you just played first. If you
+switch the console off from the game, they go after the next start. After
 linking, every set is sent once; on a console with four dozen games that takes
 most of an hour on the XMB.
 When the trophies went out is shown in the `trophies` line of `status.txt`.

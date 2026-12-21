@@ -53,9 +53,12 @@ int gowithme_stop(void);
  * during a game competes with it, an ISO game reading the same disk above all. */
 #define GOWITHME_POLL_SEC 60
 
-/* After a session closes, the next cycle comes this soon, to show its
- * notification once the game to XMB transition has drawn the XMB. */
-#define GOWITHME_NOTIFY_DELAY_SEC 10
+/* A closed session's notification is shown this long into the pause after the
+ * cycle that closed it, once the game to XMB transition has drawn the XMB: ten
+ * seconds are not always enough for it, and a toast that lands in the splash
+ * is lost entirely. It is the one thing done between cycles, and it touches
+ * neither the disk nor the network. */
+#define GOWITHME_NOTIFY_DELAY_SEC 11
 
 /* This constant is not in the SDK headers, vsh_menu defines it itself. */
 #define GOWITHME_THREAD_NONE ((sys_ppu_thread_t)-1)
@@ -85,7 +88,9 @@ static inline sys_prx_id_t prx_get_module_id_by_address(void *addr)
 }
 
 /* The vsh export table lies at a fixed address inside the vsh.self process.
- * We walk it, find the module by name and the function by its NID. */
+ * We walk it, find the module by name and the function by its NID. On the
+ * workstation tests/loop_sim.c stands in for vsh, with a table of its own. */
+#ifndef GOWITHME_SIM
 static void *getNIDfunc(const char *vsh_module, uint32_t fnid)
 {
 	uint32_t table = (*(uint32_t *)0x1008C) + 0x984;
@@ -113,6 +118,7 @@ static void *getNIDfunc(const char *vsh_module, uint32_t fnid)
 	}
 	return NULL;
 }
+#endif
 
 /* Whether to show notifications. Set from the config; until it is read
  * we assume yes: a plugin that is silent by default looks like one that does not work. */
@@ -209,10 +215,42 @@ static void gowithme_sleep(unsigned seconds)
 	for(unsigned i = 0; i < seconds && gowithme_running; i++) sys_timer_sleep(1);
 }
 
-/* A deferred notification about a closed session: the text is ready, it must be shown
- * on the next cycle, when the XMB is already drawn. */
+/* A deferred notification about a closed session: the text is ready, and the
+ * pause after the cycle shows it, when the XMB is already drawn. */
 static int  gowithme_notify_pending = 0;
 static char gowithme_notify_msg[GOWITHME_MSG_MAX];
+
+/* Whether the XMB is there at this very moment. Asked again right before
+ * anything that must not meet a game: the requests of a cycle can take most of a
+ * minute on a bad network, and a game may have started since the cycle looked. */
+static int gowithme_on_xmb_now(void)
+{
+	gowithme_game_t game;
+
+	return gowithme_get_game(&game) == GOWITHME_ON_XMB;
+}
+
+/* The pause between two cycles, a minute in all. A session's notification
+ * waits for the XMB to be drawn. If a game is running by then (started in these
+ * seconds, or the very game whose start closed the session), the player has
+ * moved on: over that game the notification would only get in the way, and after
+ * it it would be stale, so it is dropped. */
+static void gowithme_pause(void)
+{
+	unsigned left = GOWITHME_POLL_SEC;
+
+	if(gowithme_notify_pending)
+	{
+		gowithme_sleep(GOWITHME_NOTIFY_DELAY_SEC);
+		left -= GOWITHME_NOTIFY_DELAY_SEC;
+
+		if(gowithme_running && gowithme_on_xmb_now()) show_msg(gowithme_notify_msg);
+
+		gowithme_notify_pending = 0;
+	}
+
+	gowithme_sleep(left);
+}
 
 /* Registering in the autostart happens on the very first successful server response, at whatever
  * moment it comes. Not only at startup: the network on the console may come up
@@ -260,10 +298,6 @@ static void gowithme_thread(uint64_t arg)
 
 	gowithme_sleep(GOWITHME_BOOT_DELAY_SEC);
 
-	/* Before any game can start: a trophy set written after this moment is
-	 * fresh and goes out first (trophy_pick.h). */
-	gowithme_trophy_started = gowithme_fs_now_sec();
-
 	gowithme_config_t cfg;
 	gowithme_session_t session;
 	char account[GOWITHME_ACCOUNT_MAX];
@@ -285,6 +319,10 @@ static void gowithme_thread(uint64_t arg)
 		gowithme_thread_done = 1;
 		sys_ppu_thread_exit(0);
 	}
+
+	/* A config the installer was replacing when the power went (config.h): before
+	 * the old names are looked at, or an old config would take its place. */
+	gowithme_config_recover();
 
 	/* Config and queue under the old names, before the first read (migrate.h). */
 	gowithme_migrate_legacy();
@@ -366,28 +404,14 @@ static void gowithme_thread(uint64_t arg)
 	/* The first heartbeat has just gone: the next is due a cycle from now. */
 	int heartbeat_due = 0;
 
-	/* A recovered session's notification waits, so it does not cover "started". */
-	if(gowithme_notify_pending) gowithme_sleep(GOWITHME_NOTIFY_DELAY_SEC);
+	/* Whether the cycle before this one found the XMB: it is drawn by now. */
+	int xmb_before = 0;
 
 	while(gowithme_running)
 	{
 		gowithme_game_t game;
-		int playing = gowithme_get_game(&game);
-
-		/* A session's notification waits for the XMB: over the start of the next
-		 * game it would only get in the way. One extra second on top of the short
-		 * pause: ten seconds are not always enough for the game to XMB transition,
-		 * and a toast that lands in the splash is lost entirely. */
-		int toasted = 0;
-
-		if(gowithme_notify_pending && !playing)
-		{
-			sys_timer_sleep(1);
-			show_msg(gowithme_notify_msg);
-			gowithme_notify_pending = 0;
-			toasted = 1;
-		}
-
+		const int screen = gowithme_get_game(&game);
+		const int playing = screen == GOWITHME_IN_GAME;
 		int heartbeat_sent = 0;
 
 		if(gowithme_session_update(&session, &game, playing, cfg.account))
@@ -414,8 +438,8 @@ static void gowithme_thread(uint64_t arg)
 				if(code == 200 && gowithme_queue_size()) code = 0;
 			}
 
-			/* The notification is not shown here but deferred to the
-			 * next cycle: showing at the moment a session closes loses the
+			/* The notification is not shown here but left to the pause after
+			 * this cycle: showing at the moment a session closes loses the
 			 * race with the black splash of the game to XMB transition, and the toast vanishes
 			 * unnoticed.
 			 *
@@ -453,16 +477,22 @@ static void gowithme_thread(uint64_t arg)
 		/* Trophies are checked every cycle, but only on the XMB. During a game the
 		 * system has just written TROPUSR.DAT and shows its own popup, and reading the
 		 * file and sending it at that moment compete with the game. A set
-		 * changed in a game stays changed by (size, mtime) and, being fresh, goes
-		 * out first after quitting, ahead of the pass every load makes
+		 * changed in a game stays changed by (size, mtime) and, being news, goes
+		 * out first after quitting, ahead of a newly linked console's history
 		 * (trophy_pick.h). A round over unchanged sets is one cellFsStat per set;
-		 * the expensive part is one set per cycle. */
-		if(net_ready && gowithme_running && !playing) gowithme_trophy_scan(&cfg);
+		 * the expensive part is one set per cycle. A game still loading is not the
+		 * XMB (game.h). */
+		if(net_ready && gowithme_running && screen == GOWITHME_ON_XMB && gowithme_on_xmb_now())
+			gowithme_trophy_scan(&cfg);
 
 		/* Everything earned has gone: one notification for all of it, and only
-		 * for trophies the site had not seen. On the XMB only, like the scan, and
-		 * never right on top of a session's notification: then a cycle later. */
-		if(gowithme_trophy_idle && gowithme_trophy_new && !playing && !toasted && !gowithme_notify_pending)
+		 * for trophies the site had not seen. On an XMB that has been there for a
+		 * cycle: one a game has just left may still be drawing, and a toast shown
+		 * then is lost. Never together with a session's notification: then a
+		 * cycle later. Never over a game that has just started: the count waits
+		 * for the next XMB. */
+		if(gowithme_trophy_settled && gowithme_trophy_new && screen == GOWITHME_ON_XMB && xmb_before &&
+		   !gowithme_notify_pending && gowithme_on_xmb_now())
 		{
 			char msg[GOWITHME_MSG_MAX];
 			gowithme_msg_trophies_new(msg, sizeof(msg), gowithme_trophy_new);
@@ -496,15 +526,15 @@ static void gowithme_thread(uint64_t arg)
 			show_msg(gowithme_msg_token_found());
 
 			/* With a new token the server may see a different device: trophies
-			 * go to it again, and the site learns of the console at once. */
-			gowithme_trophy_restart();
+			 * go to it again (trophy_upload.h), and the site learns of the
+			 * console at once. */
+			gowithme_trophy_restart(cfg.token);
 			gowithme_first_heartbeat(&cfg, &session);
 		}
 
-		/* The short pause before a notification is no cycle: no heartbeat after it. */
-		const int short_pause = gowithme_notify_pending && !playing;
-		heartbeat_due = !short_pause && !adopted;
-		gowithme_sleep(short_pause ? GOWITHME_NOTIFY_DELAY_SEC : GOWITHME_POLL_SEC);
+		heartbeat_due = 1;
+		xmb_before = screen == GOWITHME_ON_XMB;
+		gowithme_pause();
 	}
 
 	gowithme_thread_done = 1;

@@ -4,8 +4,9 @@
  *   - POST /ingest/v1/sessions: a batch of closed sessions from the queue;
  *   - POST /ingest/v1/heartbeat: "who is playing right now", once in ~60 seconds.
  *
- * By the contract the response code is enough; the body is read only when sending
- * sessions, for the game total in the notification (reply.h). GET /sync and
+ * By the contract the response code is enough. The body is read for what it
+ * adds (reply.h): the game total for the notification after sessions, and after a
+ * heartbeat the server's request to send every trophy set again. GET /sync and
  * catch-up by watermark are deliberately not implemented: our source of truth is
  * the queue file on the HDD, and the server is idempotent.
  */
@@ -90,7 +91,7 @@ static int gowithme_upload_sessions(const gowithme_config_t *cfg, int *outcome_o
 
 	int code = gowithme_http_exchange(cfg, GOWITHME_PATH_SESSIONS, gowithme_batch_body, body_len,
 	                             gowithme_batch_lines, sizeof(gowithme_batch_lines),
-	                             &reply_len, 1);
+	                             &reply_len, NULL);
 
 	gowithme_status_sessions(code);
 
@@ -106,6 +107,16 @@ static int gowithme_upload_sessions(const gowithme_config_t *cfg, int *outcome_o
 	if(code == 200 || code == 400 || code == 413) gowithme_queue_consume(len);
 
 	return code;
+}
+
+/* 1 once a heartbeat's response has asked for every trophy set again
+ * (resyncTrophies, reply.h). trophy_upload.h acts on it, once per run. */
+static int gowithme_resync_asked = 0;
+
+/* The heartbeat's response has been read far enough. */
+static int gowithme_heartbeat_enough(const char *reply, size_t len)
+{
+	return gowithme_reply_resync(reply, len) >= 0;
 }
 
 static int gowithme_send_heartbeat(const gowithme_config_t *cfg, const gowithme_session_t *s)
@@ -125,9 +136,16 @@ static int gowithme_send_heartbeat(const gowithme_config_t *cfg, const gowithme_
 	                          started_at, gowithme_sys_firmware, gowithme_sys_cfw,
 	                          gowithme_console_id);
 
-	int code = gowithme_http_post(cfg, GOWITHME_PATH_HEARTBEAT, gowithme_hb_body, len);
+	/* The batch's buffer takes the response: it is free between uploads. */
+	size_t reply_len = 0;
+	int code = gowithme_http_exchange(cfg, GOWITHME_PATH_HEARTBEAT, gowithme_hb_body, len,
+	                             gowithme_batch_lines, sizeof(gowithme_batch_lines),
+	                             &reply_len, gowithme_heartbeat_enough);
 
 	gowithme_status_hb(code);
+
+	if(code == 200 && gowithme_reply_resync(gowithme_batch_lines, reply_len) == 1)
+		gowithme_resync_asked = 1;
 
 	return code;
 }

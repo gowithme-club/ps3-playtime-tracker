@@ -28,21 +28,17 @@
 #include "http.h"
 #include "account.h"
 #include "reply.h"
+#include "upload.h"
 
-/* Trophies new to the server, summed over the sets sent since the last summary
- * notification. main.c shows it once nothing is left to send, and clears it. */
+/* Trophies the player earned and the site had not seen, summed over the sets
+ * sent since the last summary notification. main.c shows it once no set written
+ * since the table's start waits to go, and clears it. */
 static uint32_t gowithme_trophy_new = 0;
 
-/* 1 after a scan that found nothing left to send: the moment for that summary. */
-static int gowithme_trophy_idle = 0;
-
-/* Whether new trophies are counted. Not during a pass that started without
- * marks (a newly linked console, the first start of a build that keeps them):
- * the server's firstSeed covers only the account's first request, so the rest
- * of that history would come back as "new". Counting starts once such a pass
- * has sent everything. */
-static int gowithme_trophy_counting = 0;
-
+/* 1 after a scan that left no such set waiting: the moment for that summary.
+ * The history of a newly linked console, which goes for many cycles more, does
+ * not hold it back. */
+static int gowithme_trophy_settled = 0;
 
 #define GOWITHME_PATH_TROPHIES "/ingest/v1/trophies"
 
@@ -54,13 +50,18 @@ static int gowithme_trophy_counting = 0;
 
 static char gowithme_trophy_body[GOWITHME_TROPHY_BODY_MAX];
 
-/* The raw console clock in seconds: exactly the one in which the file system gives
- * mtime. The server correction must not be applied here: the file time
- * and the console time are compared, and they lie the same way. */
+/* A console tick in seconds since 1970, the scale the file system gives mtime in.
+ * The server correction must not be applied here: the file time, a trophy's
+ * time and the console time are compared, and they lie the same way. */
+static int64_t gowithme_tick_fs_sec(uint64_t tick)
+{
+	return (int64_t)(tick / GOWITHME_USEC_PER_SEC) -
+	       (int64_t)GOWITHME_DAYS_0001_TO_1970 * (int64_t)GOWITHME_SEC_PER_DAY;
+}
+
 static int64_t gowithme_fs_now_sec(void)
 {
-	return (int64_t)(gowithme_tick_raw() / GOWITHME_USEC_PER_SEC) -
-	       (int64_t)GOWITHME_DAYS_0001_TO_1970 * (int64_t)GOWITHME_SEC_PER_DAY;
+	return gowithme_tick_fs_sec(gowithme_tick_raw());
 }
 
 static void gowithme_trophy_path(char *out, size_t out_size, const char *user_dir,
@@ -99,10 +100,12 @@ static int gowithme_trophy_stable(const char *path, uint64_t *size, int64_t *mti
  *
  * The mark is set not only on a successful send but also when there turned out to be
  * nothing to send: the file is parsed in this state, and until it changes
- * there is no need to open it again. But on open and read errors it is not
- * set: they are transient, and the set will need re-reading. */
+ * there is no need to open it again. But when the file does not open it is not
+ * set: that is transient, and the set will need re-reading. A set that was not
+ * read, parsed or taken whole is marked as refused: the next start tries it
+ * again (trophy_cache.h). */
 static int gowithme_upload_trophy_set(const gowithme_config_t *cfg, const char *account,
-                                 int user, const char *user_dir,
+                                 uint32_t account_print, int user, const char *user_dir,
                                  const char *set_id, const char *title)
 {
 	char path[192];
@@ -111,6 +114,15 @@ static int gowithme_upload_trophy_set(const gowithme_config_t *cfg, const char *
 	int fd;
 	uint64_t got = 0, fsize = 0;
 	int64_t mtime = 0;
+
+	/* What the server already has of this set was earned up to news_from; what
+	 * was earned later, and not after this very moment, is news. The upper bound
+	 * is for a console whose clock runs behind its own history (a dead battery):
+	 * without it every old trophy would be "later" than the table's start. */
+	const int64_t news_from = gowithme_trophy_cache_news_from(&gowithme_trophy_cache, user, set_id);
+	const int64_t news_to = gowithme_fs_now_sec();
+	int64_t newest = 0;
+	uint32_t recent = 0;
 
 	gowithme_trophy_path(path, sizeof(path), user_dir, set_id);
 
@@ -125,18 +137,19 @@ static int gowithme_upload_trophy_set(const gowithme_config_t *cfg, const char *
 	}
 
 	/* Parsing failed: that is a property of the content, not chance:
-	 * we mark it, or a broken file would be re-read every cycle. */
+	 * we mark it, or a broken file would be re-read every cycle. As refused: a
+	 * later version may know this content. */
 	if(!gowithme_trophy_find_block(head, (size_t)got, &blk))
 	{
 		cellFsClose(fd);
-		gowithme_trophy_cache_mark(&gowithme_trophy_cache, user, set_id, fsize, mtime,
-		                      gowithme_fs_now_sec());
+		gowithme_trophy_cache_mark(&gowithme_trophy_cache, user, account_print, set_id, fsize, mtime,
+		                      gowithme_fs_now_sec(), GOWITHME_MARK_REFUSED);
 		return 0;
 	}
 
 	size_t len = gowithme_trophies_begin(gowithme_trophy_body, sizeof(gowithme_trophy_body),
 	                                account, set_id, title);
-	int count = 0;
+	int count = 0, unread = 0;
 
 	for(uint32_t i = 0; i < blk.count; i++)
 	{
@@ -147,10 +160,11 @@ static int gowithme_upload_trophy_set(const gowithme_config_t *cfg, const char *
 		char earned[GOWITHME_ISO_LEN];
 
 		if(cellFsLseek(fd, (int64_t)(blk.offset + (uint64_t)i * GOWITHME_TROP_ENTRY_SIZE),
-		               CELL_FS_SEEK_SET, &pos) != CELL_FS_SUCCEEDED) break;
+		               CELL_FS_SEEK_SET, &pos) != CELL_FS_SUCCEEDED ||
+		   cellFsRead(fd, entry, sizeof(entry), &n) != CELL_FS_SUCCEEDED) { unread = 1; break; }
 
-		if(cellFsRead(fd, entry, sizeof(entry), &n) != CELL_FS_SUCCEEDED ||
-		   n != sizeof(entry)) break;
+		/* The file ends here: that is its content, not an error. */
+		if(n != sizeof(entry)) break;
 
 		if(!gowithme_trophy_decode(entry, &id, &tick)) continue;
 
@@ -165,38 +179,76 @@ static int gowithme_upload_trophy_set(const gowithme_config_t *cfg, const char *
 		len = gowithme_trophies_add(gowithme_trophy_body, sizeof(gowithme_trophy_body), len,
 		                       count == 0, id, earned);
 		count++;
+
+		/* By the console's own clock on both sides, uncorrected. */
+		const int64_t when = gowithme_tick_fs_sec(tick);
+		if(when > news_from && when <= news_to) recent++;
+		if(when > newest && when <= news_to) newest = when;
 	}
 
 	cellFsClose(fd);
 
+	/* The disk gave only a part: sent as it is, that part would pass for the
+	 * whole set. Not tried again every cycle: a bad sector stalls the disk. */
+	if(unread)
+	{
+		gowithme_trophy_cache_mark(&gowithme_trophy_cache, user, account_print, set_id, fsize, mtime,
+		                      gowithme_fs_now_sec(), GOWITHME_MARK_REFUSED);
+		return 0;
+	}
+
 	if(!count)
 	{
-		gowithme_trophy_cache_mark(&gowithme_trophy_cache, user, set_id, fsize, mtime,
-		                      gowithme_fs_now_sec());
+		gowithme_trophy_cache_mark(&gowithme_trophy_cache, user, account_print, set_id, fsize, mtime,
+		                      gowithme_fs_now_sec(), 0);
 		return 0;
 	}
 
 	len = gowithme_trophies_end(gowithme_trophy_body, sizeof(gowithme_trophy_body), len);
 
 	/* The whole reply: it says how many of these trophies are new to the server.
-	 * Production's headers alone are about 1.2 KB (measured 2026-12-15). */
-	static char reply[3072];
+	 * Production's headers alone are about 1.2 KB (measured 2026-12-15); the
+	 * buffer is the session batch's, free between uploads. */
 	size_t reply_len = 0;
 	int code = gowithme_http_exchange(cfg, GOWITHME_PATH_TROPHIES, gowithme_trophy_body, len,
-	                                  reply, sizeof(reply), &reply_len, 1);
+	                                  gowithme_batch_lines, sizeof(gowithme_batch_lines), &reply_len, NULL);
 
 	gowithme_status_trophies(code, set_id);
 
-	if(code == 200 && gowithme_trophy_counting) gowithme_trophy_new += gowithme_reply_trophies_new(reply, reply_len);
+	/* New for the summary: new to the server and earned after what it accepted
+	 * of this set before, or after the table was started. The server's count
+	 * alone would call a newly linked console's history new, and so would a set
+	 * sent again under another name or at the server's request. The times are
+	 * the console clock's: one set back makes this undercount; one set far
+	 * forward while a newly linked console's history is still going counts the
+	 * rest of that history. */
+	if(code == 200)
+	{
+		const uint32_t unseen = gowithme_reply_trophies_new(gowithme_batch_lines, reply_len);
+
+		gowithme_trophy_new += unseen < recent ? unseen : recent;
+	}
+
+	/* A clock reset by a dead battery: its correction moves trophies earned under
+	 * the right clock into the future, and the server skips them (reply.h). */
+	const int taken = code == 200 ? gowithme_reply_trophies_taken(gowithme_batch_lines, reply_len) : -1;
+	const int whole = code == 200 && (taken < 0 || taken >= count);
 
 	/* The same codes as for the session queue (upload.h): 200 is accepted, retrying 400 and 413
 	 * is pointless, the body will not get better. The difference is that here
-	 * "drop" means marking the set as parsed: otherwise a set that
-	 * the server consistently does not accept would be re-read forever.
+	 * "drop" means marking the set as refused: otherwise a set that
+	 * the server consistently does not accept would be re-read every cycle; the
+	 * next start tries it once more (trophy_cache.h).
 	 * The rest (401, 429, 5xx, network) we leave unmarked, and it goes later. */
 	if(code == 200 || code == 400 || code == 413)
-		gowithme_trophy_cache_mark(&gowithme_trophy_cache, user, set_id, fsize, mtime,
-		                      gowithme_fs_now_sec());
+	{
+		const int marked = gowithme_trophy_cache_mark(&gowithme_trophy_cache, user, account_print, set_id,
+		                                         fsize, mtime, gowithme_fs_now_sec(),
+		                                         whole ? 0 : GOWITHME_MARK_REFUSED);
+
+		if(marked && whole)
+			gowithme_trophy_cache_accepted(&gowithme_trophy_cache, user, set_id, newest);
+	}
 
 	return code;
 }
@@ -217,46 +269,14 @@ static uint32_t gowithme_trophy_scan_pos = 0;
 
 static uint32_t gowithme_trophy_retry_wait = 0;
 
-/* When the plugin started, by the disk's clock: a set written after it is
- * fresh and goes first (trophy_pick.h). Set by main.c after the boot delay. */
-static int64_t gowithme_trophy_started = 0;
+/* 0 right after a news pick that left no mark: the next pick is the cursor's (trophy_pick.h). */
+static int gowithme_trophy_allow_news = 1;
 
-/* 0 right after a fresh pick that did not end in 200: the next pick is the cursor's (trophy_pick.h). */
-static int gowithme_trophy_allow_fresh = 1;
+/* 1 once this run has acted on the server's request to send every set again. */
+static int gowithme_trophy_resynced = 0;
 
-/* A sweep from a clean slate, when the token changed on the fly (main.c). With a new
- * token the server may see a different device, and the "set sent" marks
- * belong to the previous one. */
 #define GOWITHME_TROPHY_STORE_FILE GOWITHME_QUEUE_DIR "/trophies.bin"
 #define GOWITHME_TROPHY_STORE_TMP  GOWITHME_QUEUE_DIR "/trophies.tmp"
-
-/* The marks saved by an earlier run, if they were made for this token. Read
- * straight into the table: no copy, libc is not linked. Anything wrong with the
- * file leaves the table empty, and the sets are sent again, as before. */
-static void gowithme_trophy_store_load(const char *token)
-{
-	gowithme_trophy_store_head_t head;
-	CellFsStat st;
-	int fd;
-	uint64_t got = 0;
-
-	gowithme_trophy_cache.count = 0;
-	if(!token[0] || cellFsStat(GOWITHME_TROPHY_STORE_FILE, &st) != CELL_FS_SUCCEEDED) return;
-	if(cellFsOpen(GOWITHME_TROPHY_STORE_FILE, CELL_FS_O_RDONLY, &fd, NULL, 0) != CELL_FS_SUCCEEDED) return;
-
-	if(cellFsRead(fd, &head, sizeof(head), &got) == CELL_FS_SUCCEEDED && got == sizeof(head) &&
-	   gowithme_trophy_store_ok(&head, gowithme_token_print(token), (uint64_t)st.st_size))
-	{
-		const uint64_t want = (uint64_t)head.count * sizeof(gowithme_trophy_mark_t);
-		got = 0;
-		if(!want || (cellFsRead(fd, gowithme_trophy_cache.marks, want, &got) == CELL_FS_SUCCEEDED && got == want))
-			gowithme_trophy_cache.count = head.count;
-	}
-
-	gowithme_trophy_counting = gowithme_trophy_cache.count > 0;
-
-	cellFsClose(fd);
-}
 
 /* Written whole through a temporary file, so a power-off mid-write leaves the
  * previous table, never half of one. */
@@ -268,9 +288,10 @@ static void gowithme_trophy_store_save(const char *token)
 	const uint64_t body = (uint64_t)gowithme_trophy_cache.count * sizeof(gowithme_trophy_mark_t);
 
 	head.magic = GOWITHME_TROPHY_STORE_MAGIC;
-	head.token = gowithme_token_print(token);
+	head.token = gowithme_fingerprint(token);
 	head.count = gowithme_trophy_cache.count;
 	head.mark_size = sizeof(gowithme_trophy_mark_t);
+	head.since = gowithme_trophy_cache.since;
 
 	cellFsMkdir(GOWITHME_QUEUE_DIR, 0777);
 	if(cellFsOpen(GOWITHME_TROPHY_STORE_TMP, CELL_FS_O_CREAT | CELL_FS_O_WRONLY | CELL_FS_O_TRUNC,
@@ -286,27 +307,73 @@ static void gowithme_trophy_store_save(const char *token)
 	cellFsRename(GOWITHME_TROPHY_STORE_TMP, GOWITHME_TROPHY_STORE_FILE);
 }
 
-static void gowithme_trophy_restart(void)
+/* The marks saved by an earlier run, if they were made for this token. Read
+ * straight into the table: no copy, libc is not linked. Anything wrong with the
+ * file starts the table now, and the sets are sent again; that moment is saved
+ * at once, so a trophy earned before the first mark is still news after a
+ * restart. */
+static void gowithme_trophy_store_load(const char *token)
 {
-	cellFsUnlink(GOWITHME_TROPHY_STORE_FILE);
+	gowithme_trophy_store_head_t head;
+	CellFsStat st;
+	int fd;
+	uint64_t got = 0;
+	int loaded = 0;
+
 	gowithme_trophy_cache.count = 0;
+	gowithme_trophy_cache.since = gowithme_fs_now_sec();
+	if(!token[0]) return;
+
+	/* Power lost between the last two steps of a save: the temporary file is the
+	 * table. One cut short is told by its size below. */
+	if(cellFsStat(GOWITHME_TROPHY_STORE_FILE, &st) != CELL_FS_SUCCEEDED)
+		cellFsRename(GOWITHME_TROPHY_STORE_TMP, GOWITHME_TROPHY_STORE_FILE);
+
+	if(cellFsStat(GOWITHME_TROPHY_STORE_FILE, &st) == CELL_FS_SUCCEEDED &&
+	   cellFsOpen(GOWITHME_TROPHY_STORE_FILE, CELL_FS_O_RDONLY, &fd, NULL, 0) == CELL_FS_SUCCEEDED)
+	{
+		if(cellFsRead(fd, &head, sizeof(head), &got) == CELL_FS_SUCCEEDED && got == sizeof(head) &&
+		   gowithme_trophy_store_ok(&head, gowithme_fingerprint(token), (uint64_t)st.st_size))
+		{
+			const uint64_t want = (uint64_t)head.count * sizeof(gowithme_trophy_mark_t);
+			got = 0;
+			if(!want || (cellFsRead(fd, gowithme_trophy_cache.marks, want, &got) == CELL_FS_SUCCEEDED && got == want))
+			{
+				gowithme_trophy_cache.count = head.count;
+				gowithme_trophy_cache.since = head.since;
+				loaded = 1;
+			}
+		}
+
+		cellFsClose(fd);
+	}
+
+	if(loaded) gowithme_trophy_cache_drop_refused(&gowithme_trophy_cache);
+	else gowithme_trophy_store_save(token);
+}
+
+/* A sweep from the start, when a token was taken up on the fly (main.c). With a
+ * new token the server may see a different device, and the "set sent" marks
+ * belong to the previous one: the table starts over. The token the saved marks
+ * were made for keeps them: the config was only missing when the plugin loaded. */
+static void gowithme_trophy_restart(const char *token)
+{
+	gowithme_trophy_store_load(token);
 	gowithme_trophy_new = 0;
-	gowithme_trophy_counting = 0;
+	gowithme_trophy_settled = 0;
 	gowithme_trophy_scan_pos = 0;
 	gowithme_trophy_retry_wait = 0;
-	gowithme_trophy_allow_fresh = 1;
+	gowithme_trophy_allow_news = 1;
 }
 
 /* One pass over the current profile's trophy directory.
  *
  * Each set is checked with one cellFsStat, and exactly one is processed:
- * a set written during this run first, otherwise the first changed one from
- * the cursor (trophy_pick.h). A full parse of four dozen
+ * a set written since the table was started first, otherwise the first changed
+ * one from the cursor (trophy_pick.h). A full parse of four dozen
  * sets is tens of seconds with file-stability checks and requests;
  * doing it all in the poll thread is not allowed, or for that time the plugin
- * would stop noticing a game change. Before, the sweep itself went one set per cycle,
- * so a full round took minutes; now a round of
- * stats goes per cycle, and the expensive part is still one.
+ * would stop noticing a game change.
  *
  * The profile name is taken here too, from the very directory the
  * trophies are read from. It used to arrive as a snapshot taken once when the
@@ -330,9 +397,19 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 	static gowithme_trophy_pick_t pick;
 	uint32_t waiting = 0;
 
-	if(!gowithme_trophy_started) gowithme_trophy_started = gowithme_fs_now_sec();
+	gowithme_trophy_settled = 0;
 
-	gowithme_trophy_idle = 0;
+	/* The server lost or doubts what it has (reply.h): every marked set goes
+	 * once more. Once per run: the server drops its request after the first set
+	 * it accepts, and the flags on the marks carry the rest across a restart. */
+	if(gowithme_resync_asked && !gowithme_trophy_resynced)
+	{
+		const uint32_t before = gowithme_trophy_cache.changes;
+
+		gowithme_trophy_resynced = 1;
+		gowithme_trophy_cache_resend_all(&gowithme_trophy_cache);
+		if(gowithme_trophy_cache.changes != before) gowithme_trophy_store_save(cfg->token);
+	}
 
 	if(gowithme_trophy_retry_wait) { gowithme_trophy_retry_wait--; return 0; }
 
@@ -347,13 +424,16 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 	else if(!gowithme_read_localusername(user_dir, account, sizeof(account)))
 		return 0; /* whose trophies these are is unknown: cannot send */
 
+	const uint32_t account_print = gowithme_fingerprint(account);
+
 	char *p = gowithme_lit(dir, dir + sizeof(dir), GOWITHME_HOME_DIR "/");
 	p = gowithme_lit(p, dir + sizeof(dir), user_dir);
 	gowithme_lit(p, dir + sizeof(dir), "/trophy");
 
 	if(cellFsOpendir(dir, &fd) != CELL_FS_SUCCEEDED) return 0;
 
-	gowithme_trophy_pick_begin(&pick, gowithme_trophy_scan_pos, gowithme_trophy_started, gowithme_trophy_allow_fresh);
+	gowithme_trophy_pick_begin(&pick, gowithme_trophy_scan_pos, gowithme_trophy_cache.since,
+	                           gowithme_trophy_allow_news);
 
 	while(cellFsReaddir(fd, &ent, &nread) == CELL_FS_SUCCEEDED && nread)
 	{
@@ -369,7 +449,7 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 
 		if(cellFsStat(path, &st) != CELL_FS_SUCCEEDED) continue;
 
-		if(gowithme_trophy_cache_seen(&gowithme_trophy_cache, user, ent.d_name,
+		if(gowithme_trophy_cache_seen(&gowithme_trophy_cache, user, account_print, ent.d_name,
 		                         (uint64_t)st.st_size, (int64_t)st.st_mtime))
 			continue;
 
@@ -380,28 +460,36 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 	cellFsClosedir(fd);
 	gowithme_trophy_waiting = waiting;
 
-	int fresh = 0;
+	int news = 0;
 	uint32_t next_cursor = 0;
-	const char *chosen = gowithme_trophy_pick_end(&pick, &fresh, &next_cursor);
+	const char *chosen = gowithme_trophy_pick_end(&pick, &news, &next_cursor);
+	uint32_t news_left = pick.news_count;
 
 	gowithme_trophy_scan_pos = next_cursor;
-	if(!chosen) { gowithme_trophy_idle = 1; gowithme_trophy_counting = 1; return 0; }
+	if(!chosen) { gowithme_trophy_settled = 1; return 0; }
 	gowithme_copy_str(set_id, sizeof(set_id), chosen);
 
 	/* We do not substitute the game title: the match of a set to a game is unknown to us,
 	 * and labeling with the current game would mark other sets wrongly. The server
 	 * enriches the data through PSN by setId. */
 	const uint32_t changes = gowithme_trophy_cache.changes;
-	int code = gowithme_upload_trophy_set(cfg, account, user, user_dir, set_id, NULL);
+	int code = gowithme_upload_trophy_set(cfg, account, account_print, user, user_dir, set_id, NULL);
+	const int marked = gowithme_trophy_cache.changes != changes;
 
-	if(gowithme_trophy_cache.changes != changes) gowithme_trophy_store_save(cfg->token);
+	if(marked) gowithme_trophy_store_save(cfg->token);
 
 	/* 0 means there was nothing to send, it is not a failure. */
 	if(code && code != 200) gowithme_trophy_retry_wait = GOWITHME_TROPHY_RETRY_POLLS;
 
-	/* A fresh set that was not sent (unreadable, still being written, refused)
-	 * gives the next turn to the cursor, so it cannot hold the others back. */
-	gowithme_trophy_allow_fresh = !fresh || code == 200;
+	/* A news set that left no mark (unreadable, still being written, not sent,
+	 * no room in the table) gives the next turn to the cursor, so it cannot
+	 * hold the others back. */
+	gowithme_trophy_allow_news = !news || marked;
+
+	/* The chosen set no longer waits if it went or was marked, whichever turn
+	 * picked it. */
+	if(pick.chosen_news && (code == 200 || marked) && news_left) news_left--;
+	gowithme_trophy_settled = news_left == 0;
 
 	return 1;
 }

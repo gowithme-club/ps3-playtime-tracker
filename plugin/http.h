@@ -47,9 +47,6 @@
  * close and is silent, there is nothing more to wait for. */
 #define GOWITHME_HTTP_TAIL_TIMEOUT_SEC 2
 
-/* How much is read for a request that needs only the code and Date from the response. */
-#define GOWITHME_HTTP_HEAD_READ 256
-
 /* Negative codes are ours, not the server's. */
 #define GOWITHME_HTTP_ERR_SOCKET  (-1)
 #define GOWITHME_HTTP_ERR_RESOLVE (-2)
@@ -134,14 +131,15 @@ static int gowithme_http_reply_done(const char *reply, size_t len)
 
 /* Sends the body and returns the HTTP code of the response or GOWITHME_HTTP_ERR_*.
  *
- * The response goes into resp (with a terminator), its length into *resp_len. whole == 0:
- * only the beginning is read, with one recv: the code and the Date header; this is how
- * heartbeat and trophies go. whole != 0: the response is read to the end until the server closes
- * the connection, or the body or the buffer ends: sending sessions needs the body
- * (reply.h). */
+ * The response goes into resp (with a terminator), its length into *resp_len. It is
+ * read until the server closes the connection, or the body or the buffer ends:
+ * every request reads something from the body (reply.h). enough, if given, is
+ * asked after each read and ends the reading early: the heartbeat needs one
+ * field near the start of its response. */
 static int gowithme_http_exchange(const gowithme_config_t *cfg, const char *path,
                              const char *body, size_t body_len,
-                             char *resp, size_t resp_size, size_t *resp_len, int whole)
+                             char *resp, size_t resp_size, size_t *resp_len,
+                             int (*enough)(const char *, size_t))
 {
 	struct sockaddr_in sin;
 	struct timeval tv;
@@ -213,37 +211,25 @@ static int gowithme_http_exchange(const gowithme_config_t *cfg, const char *path
 
 	int code = gowithme_parse_status(resp, total);
 
-	if(whole)
+	tv.tv_sec = GOWITHME_HTTP_TAIL_TIMEOUT_SEC;
+	setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+
+	while(total < resp_size - 1 && !gowithme_http_reply_done(resp, total) &&
+	      !(enough && enough(resp, total)))
 	{
-		tv.tv_sec = GOWITHME_HTTP_TAIL_TIMEOUT_SEC;
-		setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+		got = recv(s, resp + total, resp_size - 1 - total, 0);
+		if(got <= 0) break;
 
-		while(total < resp_size - 1 && !gowithme_http_reply_done(resp, total))
-		{
-			got = recv(s, resp + total, resp_size - 1 - total, 0);
-			if(got <= 0) break;
-
-			total += (size_t)got;
-		}
-
-		resp[total] = 0;
+		total += (size_t)got;
 	}
+
+	resp[total] = 0;
 
 	socketclose(s);
 
 	*resp_len = total;
 
 	return code;
-}
-
-/* A request that needs only the code from the response: by the contract it is enough. */
-static int gowithme_http_post(const gowithme_config_t *cfg, const char *path,
-                         const char *body, size_t body_len)
-{
-	char resp[GOWITHME_HTTP_HEAD_READ];
-	size_t resp_len;
-
-	return gowithme_http_exchange(cfg, path, body, body_len, resp, sizeof(resp), &resp_len, 0);
 }
 
 #endif /* GOWITHME_HOST_TEST */

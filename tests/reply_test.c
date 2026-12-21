@@ -178,10 +178,30 @@ int main(void)
 	printf("new trophies from the server reply:\n");
 	check("new ones counted", gowithme_reply_trophies_new(HEAD "{\"new\":2,\"known\":17,\"firstSeed\":false}",
 	      strlen(HEAD "{\"new\":2,\"known\":17,\"firstSeed\":false}")), 2);
-	check("the account's first sync is history, not news",
+	check("the account's first sync: the server's count as it is, the caller bounds it",
 	      gowithme_reply_trophies_new(HEAD "{\"new\":318,\"known\":0,\"firstSeed\":true}",
-	      strlen(HEAD "{\"new\":318,\"known\":0,\"firstSeed\":true}")), 0);
+	      strlen(HEAD "{\"new\":318,\"known\":0,\"firstSeed\":true}")), 318);
 	check("a cut reply gives nothing", gowithme_reply_trophies_new(HEAD "{\"new\":2", strlen(HEAD "{\"new\":2")), 0);
+
+	printf("how many trophies of a set the server took:\n");
+#define TAKEN(json) gowithme_reply_trophies_taken(HEAD json, strlen(HEAD json))
+	check("new and known together", TAKEN("{\"new\":2,\"known\":17,\"firstSeed\":false}"), 19);
+	check("all of them skipped", TAKEN("{\"new\":0,\"known\":0,\"firstSeed\":true}"), 0);
+	check("a reply without the counts says nothing", TAKEN("{\"ok\":true}"), -1);
+	check("nor does a cut one", TAKEN("{\"new\":2,\"known\":1"), -1);
+
+	printf("the server asks for every trophy set again:\n");
+#define BEAT(flag) HEAD "{\"sessionsWatermark\":\"2026-12-20T10:00:00.000Z\",\"resyncTrophies\":" flag ",\"current\":[]}"
+	check("asked", gowithme_reply_resync(BEAT("true"), strlen(BEAT("true"))), 1);
+	check("not asked", gowithme_reply_resync(BEAT("false"), strlen(BEAT("false"))), 0);
+	check("headers only so far: not known yet", gowithme_reply_resync(HEAD, strlen(HEAD)), -1);
+	check("cut inside the value: not known yet",
+	      gowithme_reply_resync(BEAT("true"), strlen(HEAD "{\"sessionsWatermark\":\"2026-12-20T10:00:00.000Z\",\"resyncTrophies\":tr")), -1);
+	check("a reply without the field", gowithme_reply_resync(HEAD "{\"error\":\"unauthorized\"}",
+	      strlen(HEAD "{\"error\":\"unauthorized\"}")), -1);
+	check("the word in a header is not the field",
+	      gowithme_reply_resync("HTTP/1.1 200 OK\r\nX-Note: \"resyncTrophies\":true\r\n\r\n{\"resyncTrophies\":false}",
+	      strlen("HTTP/1.1 200 OK\r\nX-Note: \"resyncTrophies\":true\r\n\r\n{\"resyncTrophies\":false}")), 0);
 
 	if(failures) { printf("failed: %d\n", failures); return 1; }
 	printf("all checks passed\n");

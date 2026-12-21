@@ -46,7 +46,14 @@ typedef struct
 #define GOWITHME_OWN_TITLE_ID       "GWMSTATS0"
 #define GOWITHME_INSTALLER_TITLE_ID "GOWITHME0"
 
-/* Returns 1 if a game is running, and fills out. */
+/* What is on the screen. "Unknown" is something running that vsh does not name:
+ * a game still loading or already closing, a film, a PS1 disc. It is no session,
+ * and it is not the XMB either: the disk may be busy with it. */
+#define GOWITHME_ON_XMB     0
+#define GOWITHME_IN_GAME    1
+#define GOWITHME_IN_UNKNOWN (-1)
+
+/* Returns GOWITHME_IN_GAME and fills out, or one of the other two. */
 static int gowithme_get_game(gowithme_game_t *out)
 {
 	int (*GetCurrentRunningMode)(void);
@@ -56,29 +63,29 @@ static int gowithme_get_game(gowithme_game_t *out)
 	out->title_id[0] = out->title[0] = 0;
 
 	GetCurrentRunningMode = getNIDfunc("vshmain", 0xEB757101);
-	if(!GetCurrentRunningMode) return 0;
+	if(!GetCurrentRunningMode) return GOWITHME_ON_XMB;
 
 	/* 0 means we are on the XMB. The check is required: while a PKG is being installed
 	 * game_plugin is also found, and without it detection gives a false positive. */
-	if(GetCurrentRunningMode() == 0) return 0;
+	if(GetCurrentRunningMode() == 0) return GOWITHME_ON_XMB;
 
 	View_Find = getNIDfunc("paf", 0xF21655F3);
 	plugin_GetInterface = getNIDfunc("paf", 0x23AFB290);
-	if(!View_Find || !plugin_GetInterface) return 0;
+	if(!View_Find || !plugin_GetInterface) return GOWITHME_IN_UNKNOWN;
 
 	int view = View_Find("game_plugin");
-	if(!view) return 0;
+	if(!view) return GOWITHME_IN_UNKNOWN;
 
 	void **iface = (void **)plugin_GetInterface(view, 1);
-	if(!iface) return 0;
+	if(!iface) return GOWITHME_IN_UNKNOWN;
 
 	int32_t (*gameInfo)(void *) = (int32_t (*)(void *))iface[GOWITHME_GAMEINFO_VTABLE_INDEX];
-	if(!gameInfo) return 0;
+	if(!gameInfo) return GOWITHME_IN_UNKNOWN;
 
 	char info[GOWITHME_GAMEINFO_SIZE];
 	for(size_t i = 0; i < sizeof(info); i++) info[i] = 0;
 
-	if(gameInfo(info) < 0) return 0;
+	if(gameInfo(info) < 0) return GOWITHME_IN_UNKNOWN;
 
 	gowithme_copy_str(out->title_id, sizeof(out->title_id), info + GOWITHME_GAMEINFO_ID_OFF);
 	gowithme_copy_str(out->title,    sizeof(out->title),    info + GOWITHME_GAMEINFO_TT_OFF);
@@ -92,10 +99,10 @@ static int gowithme_get_game(gowithme_game_t *out)
 	   gowithme_strcmp(out->title_id, GOWITHME_INSTALLER_TITLE_ID) == 0)
 	{
 		out->title_id[0] = out->title[0] = 0;
-		return 0;
+		return GOWITHME_ON_XMB;
 	}
 
-	return out->title_id[0] ? 1 : 0;
+	return out->title_id[0] ? GOWITHME_IN_GAME : GOWITHME_IN_UNKNOWN;
 }
 
 #endif /* GOWITHME_GAME_H */

@@ -20,7 +20,13 @@
  * account are not taken for another.
  *
  * The key is the profile and the set together: the same setId may belong to different profiles,
- * and a shared mark would pass off someone else's set as sent.
+ * and a shared mark would pass off someone else's set as sent. The mark also
+ * remembers the account name the set went under: the server files trophies by
+ * that name, so a set sent as one name is not sent as another.
+ *
+ * A mark that outlives the run must not outlive its reason. A set the server
+ * refused is tried again after the next start, and the server can ask for
+ * every set again (resyncTrophies): both are flags on the mark.
  */
 
 #ifndef GOWITHME_TROPHY_CACHE_H
@@ -47,40 +53,61 @@
 /* "NPWR00331_00" is twelve characters, the rest is margin. */
 #define GOWITHME_TROPHY_SET_ID_MAX 20
 
+/* The set did not go, or not whole, and asking again in a minute would change
+ * nothing: the server answered 400 or 413 or skipped some of its trophies, or
+ * the file could not be read to the end or parsed. It is left alone for this run
+ * and tried again after the next start, when the server, the clock or the
+ * plugin's version may be another. */
+#define GOWITHME_MARK_REFUSED 1u
+
+/* The server asked for every set again: the set goes out once more as it is. */
+#define GOWITHME_MARK_RESEND  2u
+
 typedef struct
 {
 	int      user;                          /* console profile number */
+	uint32_t account;                       /* gowithme_fingerprint of the name the set went under */
 	char     set_id[GOWITHME_TROPHY_SET_ID_MAX];
+	uint32_t flags;                         /* GOWITHME_MARK_* */
 	uint64_t size;
 	int64_t  mtime;
+	int64_t  newest;                        /* when the latest trophy the server accepted was earned */
 } gowithme_trophy_mark_t;
 
 typedef struct
 {
 	gowithme_trophy_mark_t marks[GOWITHME_TROPHY_CACHE_MAX];
 	uint32_t count;
-	uint32_t changes;   /* bumped by every new or moved mark: the scan saves the table then */
+	uint32_t changes;   /* bumped by every new or changed mark: the scan saves the table then */
+
+	/* When this table was started, by the console's clock in seconds: the console
+	 * was linked, or a build that keeps marks ran for the first time. What a set
+	 * held before that is history; what was written after is news
+	 * (trophy_pick.h), and only trophies earned after it are counted as new
+	 * (trophy_upload.h). */
+	int64_t  since;
 } gowithme_trophy_cache_t;
 
 /* The file: this head, then count marks as they lie in memory. The magic names
- * the layout; a change to gowithme_trophy_mark_t takes a new one, and an old file
- * is then simply not read. */
-#define GOWITHME_TROPHY_STORE_MAGIC 0x47544d31u /* "GTM1" */
+ * the layout; a change to gowithme_trophy_mark_t or to the head takes a new one,
+ * and an old file is then simply not read. */
+#define GOWITHME_TROPHY_STORE_MAGIC 0x47544d32u /* "GTM2" */
 
 typedef struct
 {
 	uint32_t magic;
-	uint32_t token;     /* gowithme_token_print of the token the marks were made for */
+	uint32_t token;     /* gowithme_fingerprint of the token the marks were made for */
 	uint32_t count;
 	uint32_t mark_size; /* sizeof(gowithme_trophy_mark_t) at the time of writing */
+	int64_t  since;
 } gowithme_trophy_store_head_t;
 
-/* FNV-1a over the token: a fingerprint, not a secret, and the token itself is
- * never written next to the trophies. */
-static uint32_t gowithme_token_print(const char *token)
+/* FNV-1a over a string: a fingerprint, not a secret. The token itself is never
+ * written next to the trophies, nor is the account name. */
+static uint32_t gowithme_fingerprint(const char *text)
 {
 	uint32_t h = 2166136261u;
-	for(; *token; token++) { h ^= (uint8_t)*token; h *= 16777619u; }
+	for(; *text; text++) { h ^= (uint8_t)*text; h *= 16777619u; }
 	return h;
 }
 
@@ -110,17 +137,44 @@ static gowithme_trophy_mark_t *gowithme_trophy_cache_find(gowithme_trophy_cache_
 	return NULL;
 }
 
-/* 1 means the set in this same state is already parsed, no need to open the file. */
-static int gowithme_trophy_cache_seen(gowithme_trophy_cache_t *c, int user,
+/* 1 means the set in this same state has already gone under this name, no need
+ * to open the file. A refused set counts as seen until the next start. */
+static int gowithme_trophy_cache_seen(gowithme_trophy_cache_t *c, int user, uint32_t account,
                                  const char *set_id, uint64_t size, int64_t mtime)
 {
 	gowithme_trophy_mark_t *m = gowithme_trophy_cache_find(c, user, set_id);
 
-	return m && m->size == size && m->mtime == mtime;
+	return m && m->account == account && !(m->flags & GOWITHME_MARK_RESEND) &&
+	       m->size == size && m->mtime == mtime;
+}
+
+/* The moment after which a trophy of this set is one the site has not been
+ * sent, by the console's clock in seconds: when the latest trophy the server
+ * accepted was earned, and never earlier than the table's start. Trophy times
+ * are compared with trophy times: the file's mtime is not mixed in. */
+static int64_t gowithme_trophy_cache_news_from(gowithme_trophy_cache_t *c, int user, const char *set_id)
+{
+	gowithme_trophy_mark_t *m = gowithme_trophy_cache_find(c, user, set_id);
+
+	return m && m->newest > c->since ? m->newest : c->since;
+}
+
+/* The server accepted the set with these trophies: newest is when the latest of
+ * them was earned. Called after the mark is set; it never moves back, so a
+ * console clock set back cannot make old trophies news again. */
+static void gowithme_trophy_cache_accepted(gowithme_trophy_cache_t *c, int user, const char *set_id,
+                                      int64_t newest)
+{
+	gowithme_trophy_mark_t *m = gowithme_trophy_cache_find(c, user, set_id);
+
+	if(!m || newest <= m->newest) return;
+
+	m->newest = newest;
+	c->changes++;
 }
 
 /* Marks a set as parsed. now is the raw console clock in seconds, the same one
- * in which the file system gives mtime.
+ * in which the file system gives mtime. flags is 0 or GOWITHME_MARK_REFUSED.
  *
  * Returns 1 if the mark was set. 0 means the file is too fresh (we will come back
  * to it later) or the table is full. Fresh means just written;
@@ -129,9 +183,9 @@ static int gowithme_trophy_cache_seen(gowithme_trophy_cache_t *c, int user,
  * and without a mark such a set would be parsed and sent every cycle, forever. Overflow does not evict old
  * entries: the extra set just keeps being parsed on every pass, as before
  * the cache appeared, and the sets already marked do not suffer. */
-static int gowithme_trophy_cache_mark(gowithme_trophy_cache_t *c, int user,
+static int gowithme_trophy_cache_mark(gowithme_trophy_cache_t *c, int user, uint32_t account,
                                  const char *set_id, uint64_t size,
-                                 int64_t mtime, int64_t now)
+                                 int64_t mtime, int64_t now, uint32_t flags)
 {
 	if(now >= mtime && now - mtime < GOWITHME_TROPHY_SETTLE_SEC) return 0;
 
@@ -144,13 +198,59 @@ static int gowithme_trophy_cache_mark(gowithme_trophy_cache_t *c, int user,
 		m = &c->marks[c->count++];
 		m->user = user;
 		gowithme_copy_str(m->set_id, sizeof(m->set_id), set_id);
+		m->newest = 0;
 		c->changes++;
 	}
-	else if(m->size != size || m->mtime != mtime) c->changes++;
+	else if(m->size != size || m->mtime != mtime || m->account != account || m->flags != flags) c->changes++;
+
+	m->account = account;
+	m->flags = flags;
 	m->size = size;
 	m->mtime = mtime;
 
 	return 1;
+}
+
+/* Forgets the refused sets, so that this run tries them once more.
+ * Called on the table just read from disk. Field by field: a struct assignment
+ * becomes memcpy, and libc is not linked into the plugin. */
+static void gowithme_trophy_cache_drop_refused(gowithme_trophy_cache_t *c)
+{
+	uint32_t kept = 0;
+
+	for(uint32_t i = 0; i < c->count; i++)
+	{
+		const gowithme_trophy_mark_t *from = &c->marks[i];
+		gowithme_trophy_mark_t *to = &c->marks[kept];
+
+		if(from->flags & GOWITHME_MARK_REFUSED) continue;
+
+		if(kept != i)
+		{
+			to->user = from->user;
+			to->account = from->account;
+			gowithme_copy_str(to->set_id, sizeof(to->set_id), from->set_id);
+			to->flags = from->flags;
+			to->size = from->size;
+			to->mtime = from->mtime;
+			to->newest = from->newest;
+		}
+		kept++;
+	}
+
+	c->count = kept;
+}
+
+/* The server asked for every set again: each marked set goes out once more. */
+static void gowithme_trophy_cache_resend_all(gowithme_trophy_cache_t *c)
+{
+	for(uint32_t i = 0; i < c->count; i++)
+	{
+		if(c->marks[i].flags & GOWITHME_MARK_RESEND) continue;
+
+		c->marks[i].flags |= GOWITHME_MARK_RESEND;
+		c->changes++;
+	}
 }
 
 #endif /* GOWITHME_TROPHY_CACHE_H */
