@@ -80,7 +80,11 @@ typedef struct
 	char game_id[10];            /* what runs; empty: the XMB */
 	char game_title[64];
 	int  loading;                /* a game is on its way: no XMB, and vsh does not name it yet */
-	int64_t started;             /* since when a game has been on the screen instead of the XMB or of another one */
+	uint32_t process;            /* the process it runs in, as vsh gives it: 0 until it has one */
+	uint32_t processes;          /* how many there have been */
+	int  no_process;             /* vsh does not give it */
+	int64_t started;             /* since when this program has been on the screen */
+	int  crowded;                /* more games start one after another than the plugin waits for */
 	int  user;                   /* the profile that is in */
 	uint32_t free_memory;        /* what vsh has left, KB */
 	int  no_threads;             /* the system does not give a thread */
@@ -144,7 +148,7 @@ static void broken(const char *what, int status) { note("%s", what); _exit(statu
 
 static void busy(void)
 {
-	if(W->started && work_began > W->started && W->now - W->started < 60) broken("BUSY IN A GAME'S FIRST MINUTE", 6);
+	if(W->started && !W->crowded && work_began > W->started && W->now - W->started < 60) broken("BUSY IN A GAME'S FIRST MINUTE", 6);
 
 	if(W->busy_count && W->busy[W->busy_count - 1] == W->now) return;
 	if(W->busy_count < BUSY_MAX) W->busy[W->busy_count++] = W->now;
@@ -803,6 +807,7 @@ static int vsh_notify(int unused, const char *text)
 }
 
 static int vsh_running_mode(void) { return W->game_id[0] || W->loading ? 1 : 0; }
+static uint32_t vsh_game_process(void) { return W->process; }
 static int vsh_view_find(const char *name) { (void)name; return !W->loading; }
 
 static int32_t vsh_game_info(void *info)
@@ -835,6 +840,7 @@ static void *getNIDfunc(const char *module, uint32_t nid)
 {
 	if(strcmp(module, "vshtask") == 0 && nid == 0xA02D46E7) return (void *)vsh_notify;
 	if(strcmp(module, "vshmain") == 0 && nid == 0xEB757101) return (void *)vsh_running_mode;
+	if(strcmp(module, "vshmain") == 0 && nid == 0x0624D3AE) return W->no_process ? NULL : (void *)vsh_game_process;
 	if(strcmp(module, "paf") == 0 && nid == 0xF21655F3) return (void *)vsh_view_find;
 	if(strcmp(module, "paf") == 0 && nid == 0x23AFB290) return (void *)vsh_game_interface;
 	if(strcmp(module, "xsetting") == 0 && nid == 0xCC56EB2D) return (void *)vsh_users;
@@ -936,6 +942,10 @@ static void put_text(const char *path, const char *text)
 	f->mtime = console_now();
 }
 
+enum { SAME_PROCESS = 1, WITH_PROCESS };
+
+static uint32_t new_process(void) { return 0x1000000 + (++W->processes << 8); }
+
 static void run_events(void)
 {
 	while(script_at < script_len && script[script_at].at <= W->now - boot_time)
@@ -944,19 +954,26 @@ static void run_events(void)
 
 		switch(e->what)
 		{
+		/* From the XMB, or in the middle of a game: its next part, a program of its
+		 * own, which only the process tells from the first. vsh gives the process
+		 * with the name or, with WITH_PROCESS, before it. With SAME_PROCESS nothing
+		 * starts: what runs has no name for a while. */
 		case LOADING:
-			if(!W->game_id[0] && !W->loading) W->started = W->now;
 			W->loading = 1;
 			note("LOADING");
+			if(e->n == SAME_PROCESS) break;
+			if(!W->no_process || !W->started) W->started = W->now;
+			W->process = e->n == WITH_PROCESS ? new_process() : 0;
 			break;
 		case GAME:
 			if(!W->loading && strcmp(W->game_id, e->a) != 0) W->started = W->now;
+			if(!W->process || (!W->loading && strcmp(W->game_id, e->a) != 0)) W->process = new_process();
 			W->loading = 0;
 			snprintf(W->game_id, sizeof(W->game_id), "%s", e->a);
 			snprintf(W->game_title, sizeof(W->game_title), "%s", e->b);
 			note("GAME %s", e->a);
 			break;
-		case QUIT:   W->game_id[0] = 0; W->loading = 0; W->started = 0; note("QUIT"); break;
+		case QUIT:   W->game_id[0] = 0; W->loading = 0; W->process = 0; W->started = 0; note("QUIT"); break;
 		case EARN:   earn_at(W->user, e->a, (uint32_t)e->n, console_now()); note("EARN %s %d", e->a, e->n); break;
 		case OFF:    note("OFF"); _exit(0);
 		case UNLOAD: note("UNLOAD"); gowithme_running = 0; break;
@@ -983,6 +1000,7 @@ static void boot_with(const event_t *events, int count)
 	fflush(stdout);
 	W->game_id[0] = 0;
 	W->loading = 0;
+	W->process = 0;
 	W->started = 0;
 	W->changes = 0;
 	note("ON");
@@ -1108,23 +1126,54 @@ static int busy_seconds(int64_t from, int64_t to)
 	return n;
 }
 
-/* How far the start the server has for the nth session is from the time of an event. */
-static long start_off(int nth, int64_t started)
+/* How far the start the server has for a session, the nth line with the text, is
+ * from the time of an event. A second more or less is the clocks' rounding. */
+static long start_off_of(const char *text, int nth, int64_t started)
 {
-	const char *session = line("SESSION ", nth, NULL);
+	const char *session = line(text, nth, NULL);
 	const char *from = session ? strstr(session, "from ") : NULL;
 
 	return from ? (long)(iso_seconds(from + 5) - started) : 1 << 30;
+}
+
+static long start_off(int nth, int64_t started) { return start_off_of("SESSION ", nth, started); }
+
+/* The seconds of all the sessions of a game that the server has. */
+static long played(const char *id)
+{
+	char text[32];
+	const char *l;
+	long sum = 0;
+
+	snprintf(text, sizeof(text), "SESSION %s ", id);
+	for(int nth = 1; (l = line(text, nth, NULL)); nth++) sum += number(l, text + 8);
+	return sum;
+}
+
+/* The longest time without a heartbeat. */
+static long longest_silence(void)
+{
+	long longest = 0;
+	for(int nth = 2; when("HEARTBEAT ", nth) >= 0; nth++)
+	{
+		long gap = (long)(when("HEARTBEAT ", nth) - when("HEARTBEAT ", nth - 1));
+		if(gap > longest) longest = gap;
+	}
+	return longest;
 }
 
 /* ---------- the consoles the stories start from ---------- */
 
 #define CONFIG "/dev_hdd0/plugins/gowithme.club.cfg"
 
+/* Whether vsh gives a program's process on the consoles made from here on. */
+static int says_process = 1;
+
 /* A console with the tracker just linked: a token, a profile, the line in autoexec.bat. */
 static void new_console(void)
 {
 	memset(W, 0, sizeof(*W));
+	W->no_process = !says_process;
 	W->now = 1797000000; /* a day in December 2026 */
 	W->now_us = 700000;
 	W->skew_us = 600000;
@@ -1663,21 +1712,198 @@ static void a_game_that_changes_its_part(void)
 	settled_console(3);
 	memcpy(&before, W, sizeof(before));
 
+	for(int how = 0; how <= WITH_PROCESS; how++)
+		for(int moment = 0; moment < EVERY_MOMENT; moment++)
+		{
+			const event_t evening[] = {
+				{ 40, GAME, "BLUS30001", "Road Game", 0 },
+				{ 300 + moment, LOADING, 0, 0, how },
+				{ 320 + moment, GAME, "BLUS30001", "Road Game", 0 },
+				{ 640, QUIT, 0, 0, 0 },
+				{ 800, OFF, 0, 0, 0 },
+			};
+
+			memcpy(W, &before, sizeof(before));
+			boot(evening);
+			one += count("SESSION ") == 1 && played("BLUS30001") >= 600 - 64;
+		}
+	check("it stays one session, whenever that happens", one, 3 * EVERY_MOMENT);
+
+	story("and in its first two minutes, when the plugin has hardly seen it");
+	int runs = 0;
+	one = 0;
+	for(int into = 20; into <= 110; into += 30)
+		for(int moment = 0; moment < EVERY_MOMENT; moment++, runs++)
+		{
+			const int start = 200 + moment;
+			const event_t evening[] = {
+				{ start, GAME, "BLUS30001", "Road Game", 0 },
+				{ start + into, LOADING, 0, 0, 0 },
+				{ start + into + 15, GAME, "BLUS30001", "Road Game", 0 },
+				{ start + 400, QUIT, 0, 0, 0 },
+				{ start + 550, OFF, 0, 0, 0 },
+			};
+
+			memcpy(W, &before, sizeof(before));
+			boot(evening);
+			one += count("SESSION ") == 1 && played("BLUS30001") >= 400 - 2 * 64 && played("BLUS30001") <= 400 + 64;
+		}
+	check("one session, from the first look that finds its name", one, runs);
+}
+
+static void several_starts_in_a_row(void)
+{
+	story("a program is opened for less than a minute and a game started after it");
+
+	static world_t before;
+	int sent = 0, on_time = 0, runs = 0;
+
+	settled_console(3);
+	memcpy(&before, W, sizeof(before));
+
+	for(int stay = 20; stay <= 60; stay += 20)
+		for(int moment = 0; moment < EVERY_MOMENT; moment++, runs++)
+		{
+			const int start = 200 + moment + stay + 8;
+			const event_t evening[] = {
+				{ 200 + moment, GAME, "BLES50003", "Some Program", 0 },
+				{ 200 + moment + stay, QUIT, 0, 0, 0 },
+				{ start, GAME, "BLUS30001", "Road Game", 0 },
+				{ start + 300, QUIT, 0, 0, 0 },
+				{ start + 450, OFF, 0, 0, 0 },
+			};
+
+			memcpy(W, &before, sizeof(before));
+			boot(evening);
+
+			const long off = start_off_of("SESSION BLUS30001", 1, before.now + start);
+			sent += count("SESSION BLUS30001") == 1;
+			on_time += off >= 0 && off <= 64;
+		}
+	check("the game's session goes every time", sent, runs);
+	check("dated by the cycle that found the game", on_time, runs);
+
+	story("two programs and a game, each found by a cycle of its own");
+	int whole = 0, heard = 0;
+
 	for(int moment = 0; moment < EVERY_MOMENT; moment++)
 	{
 		const event_t evening[] = {
-			{ 40, GAME, "BLUS30001", "Road Game", 0 },
-			{ 600 + moment, LOADING, 0, 0, 0 },
-			{ 620 + moment, GAME, "BLUS30001", "Road Game", 0 },
-			{ 1240, QUIT, 0, 0, 0 },
-			{ 1500, OFF, 0, 0, 0 },
+			{ 200 + moment, GAME, "BLES50003", "Some Program", 0 },
+			{ 263 + moment, GAME, "BLES50004", "Other Program", 0 },
+			{ 326 + moment, GAME, "BLUS30001", "Road Game", 0 },
+			{ 626 + moment, QUIT, 0, 0, 0 },
+			{ 800 + moment, OFF, 0, 0, 0 },
 		};
 
 		memcpy(W, &before, sizeof(before));
 		boot(evening);
-		one += count("SESSION ") == 1 && number(line("SESSION ", 1, NULL), "BLUS30001 ") >= 1136;
+
+		const long all = played("BLES50003") + played("BLES50004") + played("BLUS30001");
+		whole += count("SESSION ") == 3 && all >= 426 - 64 && all <= 426 + 64;
+		heard += longest_silence() < 300;
 	}
-	check("it stays one session, whenever that happens", one, EVERY_MOMENT);
+	check("all three sessions go, and no minute between them is lost", whole, EVERY_MOMENT);
+	check("the site does not take the console for switched off meanwhile", heard, EVERY_MOMENT);
+
+	if(says_process)
+	{
+		story("two programs without a name, each found by a cycle of its own");
+		int nothing = 0;
+
+		for(int moment = 0; moment < EVERY_MOMENT; moment++)
+		{
+			const event_t evening[] = {
+				{ 200 + moment, LOADING, 0, 0, WITH_PROCESS },
+				{ 240 + moment, QUIT, 0, 0, 0 },
+				{ 263 + moment, LOADING, 0, 0, WITH_PROCESS },
+				{ 500 + moment, QUIT, 0, 0, 0 },
+				{ 600 + moment, OFF, 0, 0, 0 },
+			};
+
+			memcpy(W, &before, sizeof(before));
+			boot(evening);
+			nothing += count("SESSION ") == 0;
+		}
+		check("each is left alone, and neither makes a session", nothing, EVERY_MOMENT);
+	}
+
+	story("one more of them, from the console's start");
+	const event_t from_the_start[] = {
+		{ 5, GAME, "BLES50003", "Some Program", 0 },
+		{ 65, GAME, "BLES50004", "Other Program", 0 },
+		{ 125, GAME, "BLES50005", "Third Program", 0 },
+		{ 185, GAME, "BLUS30001", "Road Game", 0 },
+		{ 600, QUIT, 0, 0, 0 },
+		{ 800, OFF, 0, 0, 0 },
+	};
+	memcpy(W, &before, sizeof(before));
+	W->crowded = 1;
+	boot(from_the_start);
+	check("all four sessions go", count("SESSION "), 4);
+	check_within("the first is dated by the first look", start_off_of("SESSION BLES50003", 1, before.now + 5), 0, 10);
+	check_within("the last by its own", start_off_of("SESSION BLUS30001", 1, before.now + 185), 0, 64);
+	check("and nothing between them is lost",
+	      played("BLES50003") + played("BLES50004") + played("BLES50005") + played("BLUS30001") >= 595 - 10, 1);
+}
+
+static void a_game_started_again(void)
+{
+	story("a game is quit and started again within the minute");
+
+	static world_t before;
+	int whole = 0;
+
+	settled_console(3);
+	memcpy(&before, W, sizeof(before));
+
+	for(int moment = 0; moment < EVERY_MOMENT; moment++)
+	{
+		const event_t evening[] = {
+			{ 200 + moment, GAME, "BLUS30001", "Road Game", 0 },
+			{ 500 + moment, QUIT, 0, 0, 0 },
+			{ 525 + moment, GAME, "BLUS30001", "Road Game", 0 },
+			{ 825 + moment, QUIT, 0, 0, 0 },
+			{ 1000 + moment, OFF, 0, 0, 0 },
+		};
+
+		memcpy(W, &before, sizeof(before));
+		boot(evening);
+		whole += count("SESSION ") <= 2 && played("BLUS30001") >= 625 - 2 * 64 && played("BLUS30001") <= 625 + 64;
+	}
+	check("both plays are recorded", whole, EVERY_MOMENT);
+}
+
+static void the_profile_is_switched(void)
+{
+	story("a game is quit and started again under another profile within the minute");
+
+	static world_t before;
+	int apart = 0;
+
+	settled_console(3);
+	put_text("/dev_hdd0/home/00000002/localusername", "nightowl");
+	memcpy(&before, W, sizeof(before));
+
+	for(int moment = 0; moment < EVERY_MOMENT; moment++)
+	{
+		const event_t evening[] = {
+			{ 200 + moment, GAME, "BLUS30001", "Road Game", 0 },
+			{ 500 + moment, QUIT, 0, 0, 0 },
+			{ 520 + moment, USER, 0, 0, 2 },
+			{ 530 + moment, GAME, "BLUS30001", "Road Game", 0 },
+			{ 1130 + moment, QUIT, 0, 0, 0 },
+			{ 1300 + moment, OFF, 0, 0, 0 },
+		};
+
+		memcpy(W, &before, sizeof(before));
+		boot(evening);
+
+		const char *first = line("SESSION ", 1, NULL), *second = line("SESSION ", 2, NULL);
+		apart += count("SESSION ") == 2 && count("as=skyrunner") == 1 && count("as=nightowl") == 1 &&
+		         number(first, "BLUS30001 ") <= 330 + 64 && number(second, "BLUS30001 ") >= 600 - 64;
+	}
+	check("each profile has its own session", apart, EVERY_MOMENT);
 }
 
 static void a_game_quit_at_once(void)
@@ -1713,6 +1939,7 @@ static void a_screen_that_keeps_changing(void)
 {
 	story("something else is on the screen at every look");
 	settled_console(3);
+	W->crowded = 1;
 
 	/* A minute and a few seconds is how far apart the looks are. */
 	event_t events[21];
@@ -1722,8 +1949,8 @@ static void a_screen_that_keeps_changing(void)
 
 	const int64_t on = W->now;
 	boot(events);
-	check("the plugin works every other minute at least", count("HEARTBEAT ") >= 10, 1);
-	check_within("to the end", when("HEARTBEAT ", count("HEARTBEAT ")) - on, 100 + 18 * 63, 100 + 20 * 63);
+	check_within("the site does not take the console for switched off", longest_silence(), 120, 299);
+	check_within("to the end", when("HEARTBEAT ", count("HEARTBEAT ")) - on, 100 + 16 * 63, 100 + 20 * 63);
 
 	story("trophies wait to be told of, and something nameless comes and goes");
 	settled_console(3);
@@ -1839,6 +2066,27 @@ static void a_console_short_of_memory(void)
 	};
 	boot(late);
 	check("the session goes once there is", count("SESSION ") == 1 && when("SESSION ", 1) - again > 760, 1);
+
+	story("there is little memory for as long as the game runs");
+	static world_t before;
+	int whole = 0;
+
+	settled_console(3);
+	memcpy(&before, W, sizeof(before));
+	for(int moment = 0; moment < EVERY_MOMENT; moment++)
+	{
+		const event_t starved[] = {
+			{ 40, GAME, "BLUS30001", "Road Game", 0 },
+			{ 110 + moment, MEMORY, 0, 0, 100 },
+			{ 1240, QUIT, 0, 0, 0 },
+			{ 1242, MEMORY, 0, 0, 1500 },
+			{ 1500, OFF, 0, 0, 0 },
+		};
+		memcpy(W, &before, sizeof(before));
+		boot(starved);
+		whole += count("SESSION ") == 1 && played("BLUS30001") >= 1200 - 64 && played("BLUS30001") <= 1200 + 64;
+	}
+	check("the session goes whole when the game gives it back", whole, EVERY_MOMENT);
 
 	story("the system gives no thread at the console's start");
 	settled_console(3);
@@ -2392,6 +2640,45 @@ static void a_clock_that_moves(void)
 	check("its page was seen during the game", count("GATEWAY") > 3, 1);
 	check("the session goes", count("SESSION "), 1);
 	check_within("with the time it was played", start_off(1, again + 132), 0, 62);
+
+	story("the same without a network until the game is over");
+	settled_console(3);
+
+	const int64_t alone = W->now;
+	const event_t unplugged[] = {
+		{ 130, CLOCK, 0, 0, 2 * 365 * 86400 },
+		{ 131, SERVER, 0, 0, SERVER_DOWN },
+		{ 132, GAME, "BLUS30001", "Road Game", 0 },
+		{ 1840, QUIT, 0, 0, 0 },
+		{ 1960, SERVER, 0, 0, SERVER_OK },
+		{ 2400, OFF, 0, 0, 0 },
+	};
+	boot(unplugged);
+	check("the session goes", count("SESSION "), 1);
+	check_within("with the time it was played", start_off(1, alone + 132), -1, 62);
+
+	story("the same with a game the plugin sees only once");
+
+	static world_t before;
+	int sent = 0, right = 0;
+
+	settled_console(3);
+	memcpy(&before, W, sizeof(before));
+	for(int moment = 0; moment < EVERY_MOMENT; moment++)
+	{
+		const event_t tried[] = {
+			{ 130 + moment, CLOCK, 0, 0, 2 * 365 * 86400 },
+			{ 135 + moment, GAME, "BLUS30001", "Road Game", 0 },
+			{ 185 + moment, QUIT, 0, 0, 0 },
+			{ 600, OFF, 0, 0, 0 },
+		};
+		memcpy(W, &before, sizeof(before));
+		boot(tried);
+		sent += count("SESSION ");
+		right += count("SESSION ") && start_off(1, before.now + 135 + moment) >= -1 && start_off(1, before.now + 135 + moment) <= 62;
+	}
+	check_within("it goes when a cycle has seen it", sent, 40, 60);
+	check("with the time it was played", right, sent);
 }
 
 static void no_network_all_evening(void)
@@ -2486,17 +2773,45 @@ static void a_full_disk(void)
 		{ 40, GAME, "BLUS30001", "Road Game", 0 },
 		{ 1200, DISK_FULL, 0, 0, 1 },
 		{ 1210, QUIT, 0, 0, 0 },
-		{ 1500, DISK_FULL, 0, 0, 0 },
-		{ 1700, OFF, 0, 0, 0 },
+		{ 1500, OFF, 0, 0, 0 },
 	};
 	boot(evening);
 	check("the queue does not take the session", count("SESSION "), 0);
 
 	night_passes();
+	W->disk_full = 0;
 	const event_t next_day[] = { { 300, OFF, 0, 0, 0 } };
 	boot(next_day);
 	check("its snapshot goes after the next start", count("SESSION BLUS30001"), 1);
 	check_within("nineteen minutes of twenty", number(line("SESSION ", 1, NULL), "BLUS30001 "), 1080, 1170);
+
+	story("and has room again while another game runs, or as it is quit");
+	static world_t before;
+	int both = 0, again = 0;
+
+	settled_console(3);
+	memcpy(&before, W, sizeof(before));
+	for(int quit = 0; quit < 2; quit++)
+	{
+		const event_t another[] = {
+			{ 40, GAME, "BLUS30001", "Road Game", 0 },
+			{ 1200, DISK_FULL, 0, 0, 1 },
+			{ 1210, QUIT, 0, 0, 0 },
+			{ 1300, GAME, "BLES40002", "Sky Game", 0 },
+			{ quit ? 2500 : 1700, DISK_FULL, 0, 0, 0 },
+			{ 2500, QUIT, 0, 0, 0 },
+			{ 2800, OFF, 0, 0, 0 },
+		};
+		memcpy(W, &before, sizeof(before));
+		boot(another);
+		both += count("SESSION BLUS30001") == 1 && count("SESSION BLES40002") == 1;
+
+		night_passes();
+		boot(next_day);
+		again += count("SESSION ") != 2 || count("DUPLICATE ") != 0;
+	}
+	check("the first game's snapshot goes that evening, and the second game's session", both, 2);
+	check("neither goes again", again, 0);
 
 	story("the disk is full at the start after a switch-off from the game");
 	settled_console(3);
@@ -2511,11 +2826,50 @@ static void a_full_disk(void)
 	W->disk_full = 1;
 	const event_t full[] = { { 300, DISK_FULL, 0, 0, 0 }, { 400, OFF, 0, 0, 0 } };
 	boot(full);
-	check("the queue does not take the snapshot", count("SESSION "), 0);
+	check("the snapshot goes when there is room", count("SESSION BLUS30001"), 1);
+
+	story("and has room again while another game runs");
+	settled_console(3);
+	boot(cut_short);
 
 	night_passes();
+	W->disk_full = 1;
+	const event_t played_on[] = {
+		{ 200, GAME, "BLES40002", "Sky Game", 0 },
+		{ 600, DISK_FULL, 0, 0, 0 },
+		{ 1300, QUIT, 0, 0, 0 },
+		{ 1600, OFF, 0, 0, 0 },
+	};
+	boot(played_on);
+	check("both go", count("SESSION BLUS30001") == 1 && count("SESSION BLES40002") == 1, 1);
+}
+
+static void a_damaged_queue(void)
+{
+	story("the queue on the disk is damaged, with a session behind the damage");
+	settled_console(3);
+	W->server = SERVER_DOWN;
+
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 700, QUIT, 0, 0, 0 },
+		{ 900, OFF, 0, 0, 0 },
+	};
+	boot(evening);
+
+	file_t *queue = file_find(GOWITHME_QUEUE_FILE);
+	const uint32_t damage = 2 * GOWITHME_BATCH_READ + 100;
+	memmove(queue->data + damage + 1, queue->data, queue->size);
+	memset(queue->data, 'x', damage);
+	queue->data[damage] = '\n';
+	queue->size += damage + 1;
+
+	night_passes();
+	W->server = SERVER_OK;
+	const event_t next_day[] = { { 600, OFF, 0, 0, 0 } };
 	boot(next_day);
-	check("it waits for the start after that", count("SESSION BLUS30001"), 1);
+	check("the session goes", count("SESSION BLUS30001"), 1);
+	check("and the queue is empty", file_find(GOWITHME_QUEUE_FILE) == NULL, 1);
 }
 
 /* What the server has of the evening the power-cut stories play. */
@@ -2651,6 +3005,9 @@ int main(void)
 	two_games_in_a_row();
 	a_game_started_at_any_moment();
 	a_game_that_changes_its_part();
+	several_starts_in_a_row();
+	a_game_started_again();
+	the_profile_is_switched();
 	a_game_quit_at_once();
 	a_screen_that_keeps_changing();
 	a_slow_network();
@@ -2673,7 +3030,17 @@ int main(void)
 	no_network_all_evening();
 	the_router_answers();
 	a_full_disk();
+	a_damaged_queue();
 	a_power_cut_at_every_write();
+
+	story("the same on a console whose vsh does not give a game's process");
+	says_process = 0;
+	an_evening();
+	a_game_started_at_any_moment();
+	a_game_that_changes_its_part();
+	several_starts_in_a_row();
+	the_profile_is_switched();
+	a_screen_that_keeps_changing();
 
 	story("the end");
 

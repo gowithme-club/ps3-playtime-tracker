@@ -270,66 +270,90 @@ typedef struct
 	uint64_t tick;
 } gowithme_look_t;
 
-static gowithme_look_t gowithme_now;
+/* How many cycles in a row may end with their look at the screen. After five
+ * minutes without a heartbeat the site takes a console for switched off. */
+#define GOWITHME_LOOKS_LEFT 3
 
-/* A game the last cycle found and left alone; tick is 0 when there is none. */
-static gowithme_look_t gowithme_found;
+/* The last look the sessions have followed and, after it, those that wait: the ones
+ * cycles ended with and the present cycle's, which are two in a cycle that starts
+ * the plugin. */
+#define GOWITHME_LOOKS (1 + GOWITHME_LOOKS_LEFT + 2)
+
+static gowithme_look_t gowithme_looks[GOWITHME_LOOKS];
+static unsigned gowithme_look_first = 0;
+static unsigned gowithme_look_waiting = 0;
+
+/* The nth of those that wait, from 1; 0 is the one before them. */
+static gowithme_look_t *gowithme_look_at(unsigned n)
+{
+	return &gowithme_looks[(gowithme_look_first + n) % GOWITHME_LOOKS];
+}
+
+/* The latest one, whether it waits or not. */
+static const gowithme_look_t *gowithme_look_now(void)
+{
+	return gowithme_look_at(gowithme_look_waiting);
+}
+
+/* Whether what a look found has started since the look before it. Something nameless
+ * after a game counts too: only the look after it tells what that is. */
+static int gowithme_look_new(const gowithme_look_t *look, const gowithme_look_t *before)
+{
+	if(look->screen == GOWITHME_ON_XMB) return 0;
+
+	if(look->game.process && before->game.process)
+	{
+		if(look->game.process != before->game.process) return 1;
+		if(look->screen == GOWITHME_IN_GAME) return 0;
+	}
+
+	return look->screen != before->screen || look->user != before->user ||
+	       gowithme_strcmp(look->game.title_id, before->game.title_id) != 0;
+}
 
 /* Looks at the screen. Returns 0 when this cycle has to end with that.
  *
  * A game that was not there a cycle ago may still be loading: that is when vsh
  * has the least memory to spare (memory.h) and the game reads the disk the most.
- * So the cycle that finds one touches neither the disk nor the network: it
- * remembers what it found and since when, and the next one does the work of
- * both, as of those moments. Two in a row never end this way, whatever the
- * second one finds. */
+ * So the cycle that finds one touches neither the disk nor the network: what it
+ * saw waits, and the next one does the work of both, as of those moments. */
 static int gowithme_look(void)
 {
-	char id_before[GOWITHME_TITLE_ID_LEN];
-	const int screen_before = gowithme_now.screen;
+	const gowithme_look_t *before = gowithme_look_now();
+	gowithme_look_t *look = gowithme_look_at(++gowithme_look_waiting);
 
-	gowithme_copy_str(id_before, sizeof(id_before), gowithme_now.game.title_id);
+	look->screen = gowithme_get_game(&look->game);
+	look->user = gowithme_current_user_number();
+	look->tick = gowithme_tick_raw();
 
-	gowithme_now.screen = gowithme_get_game(&gowithme_now.game);
-	gowithme_now.user = gowithme_current_user_number();
-	gowithme_now.tick = gowithme_tick_raw();
-
-	if(gowithme_now.screen == GOWITHME_ON_XMB || gowithme_found.tick) return 1;
-	if(gowithme_now.screen == screen_before &&
-	   gowithme_strcmp(gowithme_now.game.title_id, id_before) == 0) return 1;
-
-	gowithme_copy_str(gowithme_found.game.title_id, sizeof(gowithme_found.game.title_id), gowithme_now.game.title_id);
-	gowithme_copy_str(gowithme_found.game.title, sizeof(gowithme_found.game.title), gowithme_now.game.title);
-	gowithme_found.screen = gowithme_now.screen;
-	gowithme_found.user = gowithme_now.user;
-	gowithme_found.tick = gowithme_now.tick;
+	if(!gowithme_look_new(look, before) || gowithme_look_waiting > GOWITHME_LOOKS_LEFT) return 1;
 
 	gowithme_xmb_before = 0;
 	return 0;
 }
 
-/* Opens and closes sessions by one look. */
-static int gowithme_follow_look(const gowithme_look_t *look)
-{
-	return gowithme_session_update(&gowithme_session, &look->game, look->screen == GOWITHME_IN_GAME,
-	                               look->user, look->tick, gowithme_cfg.account);
-}
-
-/* The same for the look the last cycle left, if it did, and then for this one's.
- * Returns 1 if a session was opened or closed. */
+/* Opens and closes sessions by the looks that wait. Returns 1 if it did. */
 static int gowithme_follow_screen(void)
 {
 	int changed = 0;
 
-	/* Something nameless between two looks at one game is that game loading its
-	 * next part: the session goes on. */
-	if(gowithme_found.tick &&
-	   !(gowithme_found.screen == GOWITHME_IN_UNKNOWN && gowithme_session_is(&gowithme_session, &gowithme_now.game)))
-		changed = gowithme_follow_look(&gowithme_found);
+	for(; gowithme_look_waiting; gowithme_look_waiting--)
+	{
+		gowithme_look_first = (gowithme_look_first + 1) % GOWITHME_LOOKS;
 
-	gowithme_found.tick = 0;
+		const gowithme_look_t *look = gowithme_look_at(0), *next = gowithme_look_at(1);
 
-	return gowithme_follow_look(&gowithme_now) || changed;
+		/* Something nameless between two looks at one game is that game loading its
+		 * next part: the session goes on. */
+		if(look->screen == GOWITHME_IN_UNKNOWN && gowithme_look_waiting > 1 &&
+		   gowithme_session_is(&gowithme_session, &next->game, next->user)) continue;
+
+		if(gowithme_session_update(&gowithme_session, &look->game, look->screen == GOWITHME_IN_GAME,
+		                           look->user, look->tick, gowithme_cfg.account))
+			changed = 1;
+	}
+
+	return changed;
 }
 
 /* Registering in the autostart happens on the very first successful server response, at whatever
@@ -515,6 +539,8 @@ static void gowithme_cycle(void)
 {
 	int heartbeat_sent = 0;
 
+	gowithme_clock_fresh = 0;
+
 	if(!gowithme_look()) return;
 
 	if(!gowithme_begun)
@@ -526,7 +552,7 @@ static void gowithme_cycle(void)
 		if(!gowithme_running || !gowithme_look()) return;
 	}
 
-	const int on_xmb = gowithme_now.screen == GOWITHME_ON_XMB;
+	const int on_xmb = gowithme_look_now()->screen == GOWITHME_ON_XMB;
 
 	if(gowithme_follow_screen())
 	{
@@ -536,20 +562,16 @@ static void gowithme_cycle(void)
 
 		if(gowithme_net_ready && gowithme_running)
 		{
-			/* No answer in this run yet, and nothing to date the session by
-			 * (upload.h): the heartbeat goes first, for the correction or for
-			 * the reason why the session has to wait. */
-			const int asked = gowithme_clock_synced ? 0 : gowithme_send_heartbeat(&gowithme_cfg, &gowithme_session);
+			/* The heartbeat goes first: the site learns of the change, and the answer
+			 * brings what the session is dated by (upload.h), or the reason why it
+			 * has to wait. */
+			const int asked = gowithme_send_heartbeat(&gowithme_cfg, &gowithme_session);
+			heartbeat_sent = 1;
 
 			/* The closed session is already in the queue: we send at once. The response
 			 * brings the game total for the notification. */
 			code = gowithme_upload_sessions(&gowithme_cfg, &outcome, &total);
-			if(!code && !gowithme_clock_synced) code = asked;
-
-			/* And a heartbeat right away: otherwise the dashboard learns of a game change
-			 * only a minute later. A technique from the Switch client. */
-			if(!asked) gowithme_send_heartbeat(&gowithme_cfg, &gowithme_session);
-			heartbeat_sent = 1;
+			if(!code && asked != 200) code = asked;
 
 			/* "Sent" only if the queue is empty after that.
 			 * The batch is limited to four kilobytes (upload.h), and with
@@ -710,10 +732,9 @@ static void gowithme_thread(uint64_t arg)
 	sys_ppu_thread_exit(0);
 }
 
-static void gowithme_stop_thread(uint64_t arg)
+/* Tells the plugin's thread to leave and waits until it has. */
+static void gowithme_stop_wait(void)
 {
-	(void)arg;
-
 	gowithme_running = 0;
 
 	uint64_t exit_code;
@@ -724,7 +745,13 @@ static void gowithme_stop_thread(uint64_t arg)
 	 * as everything else. */
 	for(int i = 0; i < GOWITHME_STOP_WAIT_SEC && !gowithme_thread_done; i++)
 		sys_timer_sleep(1);
+}
 
+static void gowithme_stop_thread(uint64_t arg)
+{
+	(void)arg;
+
+	gowithme_stop_wait();
 	sys_ppu_thread_exit(0);
 }
 
@@ -759,9 +786,13 @@ int gowithme_stop(void)
 	sys_ppu_thread_t t;
 	uint64_t exit_code;
 
-	int ret = sys_ppu_thread_create(&t, gowithme_stop_thread, 0,
-	                                0, GOWITHME_STOP_STACK, 1, GOWITHME_STOP_THREAD_NAME);
-	if(ret == 0) sys_ppu_thread_join(t, &exit_code);
+	/* Without memory for one more thread the wait is done here: freeing the module
+	 * under its running thread would take vsh down. */
+	if(sys_ppu_thread_create(&t, gowithme_stop_thread, 0,
+	                         0, GOWITHME_STOP_STACK, 1, GOWITHME_STOP_THREAD_NAME) == 0)
+		sys_ppu_thread_join(t, &exit_code);
+	else
+		gowithme_stop_wait();
 
 	/* Between the thread's sys_ppu_thread_exit and the actual freeing of
 	 * its stack a non-zero time passes, and finalize_module gives back the module's

@@ -29,6 +29,9 @@ typedef struct
 {
 	char title_id[GOWITHME_TITLE_ID_LEN];
 	char title[GOWITHME_TITLE_LEN];
+	/* Its process, 0 when vsh does not say: a game started again, and one that
+	 * runs its next part as another program, keep the title and change this. */
+	uint32_t process;
 } gowithme_game_t;
 
 /* Index of gameInfo in the game_plugin_interface method table. */
@@ -57,10 +60,12 @@ typedef struct
 static int gowithme_get_game(gowithme_game_t *out)
 {
 	int (*GetCurrentRunningMode)(void);
+	uint32_t (*GetGameProcessID)(void);
 	int (*View_Find)(const char *);
 	void *(*plugin_GetInterface)(int, int);
 
 	out->title_id[0] = out->title[0] = 0;
+	out->process = 0;
 
 	GetCurrentRunningMode = getNIDfunc("vshmain", 0xEB757101);
 	if(!GetCurrentRunningMode) return GOWITHME_ON_XMB;
@@ -68,6 +73,9 @@ static int gowithme_get_game(gowithme_game_t *out)
 	/* 0 means we are on the XMB. The check is required: while a PKG is being installed
 	 * game_plugin is also found, and without it detection gives a false positive. */
 	if(GetCurrentRunningMode() == 0) return GOWITHME_ON_XMB;
+
+	GetGameProcessID = getNIDfunc("vshmain", 0x0624D3AE);
+	if(GetGameProcessID) out->process = GetGameProcessID();
 
 	View_Find = getNIDfunc("paf", 0xF21655F3);
 	plugin_GetInterface = getNIDfunc("paf", 0x23AFB290);
@@ -99,6 +107,7 @@ static int gowithme_get_game(gowithme_game_t *out)
 	   gowithme_strcmp(out->title_id, GOWITHME_INSTALLER_TITLE_ID) == 0)
 	{
 		out->title_id[0] = out->title[0] = 0;
+		out->process = 0;
 		return GOWITHME_ON_XMB;
 	}
 

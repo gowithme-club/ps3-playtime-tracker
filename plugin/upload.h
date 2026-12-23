@@ -39,8 +39,8 @@ static char gowithme_hb_body[GOWITHME_HEARTBEAT_MAX];
 
 /* Gives the queue lines that were read their final stamps (record.h), on the disk first and
  * only then to the server: whatever happens to the answer, the next attempt repeats
- * them. Returns 0 while there is nothing to correct them by: the next heartbeat's answer
- * brings it.
+ * them. Returns 0 while there is nothing to correct them by: that takes an answer in
+ * this very cycle (clock.h), which is why a heartbeat goes before the queue.
  *
  * Offline there is nowhere to get the correction, as it comes with the Date header, that is, only
  * with the server's response. It must be applied to week-old sessions too. The case "the clock
@@ -49,7 +49,7 @@ static char gowithme_hb_body[GOWITHME_HEARTBEAT_MAX];
 static int gowithme_batch_settle(char *lines, size_t len)
 {
 	if(gowithme_lines_final(lines, len)) return 1;
-	if(!gowithme_clock_synced) return 0;
+	if(!gowithme_clock_fresh) return 0;
 
 	if(gowithme_lines_settle(lines, len, gowithme_clock_offset))
 		gowithme_queue_replace(len, lines, len);

@@ -111,8 +111,8 @@ browser: `http://<console-ip>/dev_hdd0/tmp/gowithme.club/status.txt`.
 | `sets_waiting` | trophy sets still to send, as of the last check on the XMB |
 | `trophies` | when trophies were last sent and with what code |
 
-The plugin leaves a game alone while it starts, so `game` shows it two minutes
-later, counted from the start. If it is still a dash after that,
+The plugin leaves a game alone while it starts, so `game` shows it two or three
+minutes later, counted from the start. If it is still a dash after that,
 [send a report](#send-a-report) and write to us.
 
 ## Trophies do not appear on the server

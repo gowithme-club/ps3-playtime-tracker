@@ -105,6 +105,10 @@ static int gowithme_parse_http_date(const char *resp, size_t len, gowithme_time_
 static int64_t gowithme_clock_offset = 0;
 static int gowithme_clock_synced = 0;
 
+/* Measured in the present cycle (main.c). A session is dated for good only then: the
+ * player may have set the console's clock since any earlier answer. */
+static int gowithme_clock_fresh = 0;
+
 /* Both the Date header and the console clock have one-second resolution and
  * are measured with a gap. So even a perfectly synchronized clock gives an offset
  * jumping between two adjacent integers, depending on where each
@@ -165,6 +169,7 @@ static void gowithme_clock_sync(const char *resp, size_t len, uint64_t local_tic
 	uint64_t server_tick = gowithme_tick_from_time(&t);
 
 	gowithme_clock_adopt((int64_t)server_tick - (int64_t)local_tick);
+	gowithme_clock_fresh = 1;
 }
 
 /* Correction applied to an arbitrary tick. Separate from gowithme_tick_now,

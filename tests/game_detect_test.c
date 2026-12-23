@@ -21,12 +21,15 @@ static int32_t fake_gameInfo(void *out) { memcpy(out, fake_info, sizeof(fake_inf
 static void *fake_vtable[16];
 static int  fake_mode = 1, fake_view = 42;
 static int  fake_running_mode(void) { return fake_mode; }
+static int  fake_names_process = 1;
+static uint32_t fake_process(void) { return 0x1010200; }
 static int  fake_view_find(const char *n) { return strcmp(n, "game_plugin") ? 0 : fake_view; }
 static void *fake_get_iface(int v, int i) { (void)v; (void)i; return fake_vtable; }
 
 static void *getNIDfunc(const char *mod, uint32_t nid)
 {
     if (!strcmp(mod, "vshmain") && nid == 0xEB757101) return (void*)fake_running_mode;
+    if (!strcmp(mod, "vshmain") && nid == 0x0624D3AE) return fake_names_process ? (void*)fake_process : NULL;
     if (!strcmp(mod, "paf") && nid == 0xF21655F3)     return (void*)fake_view_find;
     if (!strcmp(mod, "paf") && nid == 0x23AFB290)     return (void*)fake_get_iface;
     return NULL;
@@ -36,13 +39,15 @@ static void *getNIDfunc(const char *mod, uint32_t nid)
 
 static int failures = 0;
 
+/* The process comes with whatever runs, and never with the XMB. */
 static void check(const char *what, int want)
 {
     gowithme_game_t g;
     int got = gowithme_get_game(&g);
+    uint32_t process = want == GOWITHME_ON_XMB || !fake_names_process ? 0 : 0x1010200;
 
-    if (got == want) { printf("  ok   %s\n", what); return; }
-    printf("  FAIL %s: got %d, expected %d\n", what, got, want);
+    if (got == want && g.process == process) { printf("  ok   %s\n", what); return; }
+    printf("  FAIL %s: got %d, expected %d, process %x\n", what, got, want, g.process);
     failures++;
 }
 
@@ -56,6 +61,11 @@ int main(void)
     int r = gowithme_get_game(&g);
     printf("detected=%d title_id=%s title=%s\n", r, g.title_id, g.title);
     if (!(r == GOWITHME_IN_GAME && !strcmp(g.title_id, "NPUA80490") && !strcmp(g.title, "God of War HD"))) failures++;
+
+    check("with its process", GOWITHME_IN_GAME);
+    fake_names_process = 0;
+    check("a vsh that does not give the process", GOWITHME_IN_GAME);
+    fake_names_process = 1;
 
     /* Something runs, but vsh does not name it: a game still loading is not the XMB. */
     fake_view = 0;

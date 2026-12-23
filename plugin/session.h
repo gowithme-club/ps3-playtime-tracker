@@ -40,6 +40,8 @@ typedef struct
 	uint64_t start_tick;
 	/* The start by the server's clock, 0 until it is settled. */
 	uint64_t start_final;
+	/* The profile's number, 0 when vsh did not say. */
+	int      user;
 	int      active;
 } gowithme_session_t;
 
@@ -65,6 +67,7 @@ static void gowithme_session_init(gowithme_session_t *s)
 	s->account[0] = 0;
 	s->start_tick = 0;
 	s->start_final = 0;
+	s->user = 0;
 	s->active = 0;
 }
 
@@ -75,11 +78,10 @@ static uint64_t gowithme_session_start(const gowithme_session_t *s)
 }
 
 /* The server has just answered, and with that measured the clock again. Not
- * earlier, by the correction known when the game started: the player may have set
- * the console's clock since it was learned. */
+ * earlier, by the correction known when the game started (clock.h). */
 static void gowithme_session_settle(gowithme_session_t *s)
 {
-	if(s->active && !s->start_final && gowithme_clock_synced)
+	if(s->active && !s->start_final && gowithme_clock_fresh)
 		s->start_final = gowithme_tick_correct(s->start_tick);
 }
 
@@ -137,8 +139,11 @@ static void gowithme_session_close(gowithme_session_t *s, uint64_t tick)
 	/* The snapshot is deleted after writing to the queue, not before: power lost between them
 	 * gives the session twice with the same startedAt, and the server
 	 * discards such a duplicate itself. The other way round it would be a loss. A line the
-	 * disk did not take leaves the snapshot in place, for the next start to find. */
-	if(gowithme_queue_append(line, gowithme_session_line(s, tick, line, sizeof(line))) == 0)
+	 * disk did not take leaves the snapshot in place, and so does an earlier session's
+	 * that is still there. */
+	if(gowithme_queue_append(line, gowithme_session_line(s, tick, line, sizeof(line))) != 0)
+		gowithme_checkpoint_kept = 1;
+	else if(!gowithme_checkpoint_kept)
 		gowithme_checkpoint_clear();
 
 	gowithme_session_init(s);
@@ -148,6 +153,7 @@ static void gowithme_session_close(gowithme_session_t *s, uint64_t tick)
  * even a second has passed, there is nothing to write: the server does not need such a session. */
 static void gowithme_session_checkpoint(const gowithme_session_t *s)
 {
+	if(gowithme_checkpoint_kept) gowithme_checkpoint_recover();
 	if(!s->active) return;
 
 	uint64_t tick = gowithme_tick_raw();
@@ -160,10 +166,11 @@ static void gowithme_session_checkpoint(const gowithme_session_t *s)
 	gowithme_checkpoint_write(gowithme_checkpoint_buf, len);
 }
 
-/* Whether this very game is the open session's. */
-static int gowithme_session_is(const gowithme_session_t *s, const gowithme_game_t *game)
+/* Whether this is the open session's game, played by its profile. */
+static int gowithme_session_is(const gowithme_session_t *s, const gowithme_game_t *game, int user)
 {
-	return s->active && gowithme_strcmp(s->title_id, game->title_id) == 0;
+	return s->active && gowithme_strcmp(s->title_id, game->title_id) == 0 &&
+	       (user == s->user || !user || !s->user);
 }
 
 /* Called for every look at the screen: what was on it, whose profile was in and
@@ -171,7 +178,7 @@ static int gowithme_session_is(const gowithme_session_t *s, const gowithme_game_
 static int gowithme_session_update(gowithme_session_t *s, const gowithme_game_t *game, int playing,
                               int user, uint64_t tick, const char *account_override)
 {
-	if(playing && gowithme_session_is(s, game)) return 0; /* same game */
+	if(playing && gowithme_session_is(s, game, user)) return 0; /* same game */
 	if(!s->active && !playing) return 0;             /* and before that the XMB */
 
 	gowithme_session_close(s, tick);
@@ -187,6 +194,7 @@ static int gowithme_session_update(gowithme_session_t *s, const gowithme_game_t 
 		gowithme_copy_str(s->title, sizeof(s->title), game->title);
 		s->start_tick = tick;
 		s->start_final = 0;
+		s->user = user;
 		s->active = 1;
 	}
 

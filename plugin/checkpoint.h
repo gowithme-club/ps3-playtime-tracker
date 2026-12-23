@@ -112,6 +112,11 @@ static int gowithme_checkpoint_summary(const char *line, size_t len, char *title
  * completely means "the file is longer than what we write". */
 static char gowithme_checkpoint_buf[GOWITHME_RECORD_MAX + 2];
 
+/* The disk did not take a session into the queue, and all there is of it is the
+ * snapshot: it is offered to the queue again every cycle, before another snapshot
+ * takes its place (session.h). */
+static int gowithme_checkpoint_kept = 0;
+
 static void gowithme_checkpoint_clear(void)
 {
 	cellFsUnlink(GOWITHME_CHECKPOINT_FILE);
@@ -156,13 +161,15 @@ static struct
 } gowithme_recovered;
 
 /* Called at load, before the first snapshot of the new run. Also on closing
- * a session during which the clock was set back (session.h). Returns 1
- * if the session from the snapshot went into the queue. */
+ * a session during which the clock was set back, and for a snapshot that was
+ * kept (session.h). Returns 1 if the session from the snapshot went into the
+ * queue. */
 static int gowithme_checkpoint_recover(void)
 {
 	static const char *paths[2] = { GOWITHME_CHECKPOINT_FILE, GOWITHME_CHECKPOINT_TMP };
 	int recovered = 0;
 
+	gowithme_checkpoint_kept = 0;
 	gowithme_recovered.valid = 0;
 
 	for(int i = 0; i < 2 && !recovered; i++)
@@ -180,8 +187,11 @@ static int gowithme_checkpoint_recover(void)
 
 		if(!gowithme_checkpoint_whole(gowithme_checkpoint_buf, (size_t)got)) continue;
 
-		/* The disk did not take it: the snapshot stays, for the next start. */
-		if(gowithme_queue_append(gowithme_checkpoint_buf, (size_t)got) != 0) return 0;
+		if(gowithme_queue_append(gowithme_checkpoint_buf, (size_t)got) != 0)
+		{
+			gowithme_checkpoint_kept = 1;
+			return 0;
+		}
 
 		recovered = 1;
 		gowithme_recovered.valid = gowithme_checkpoint_summary(gowithme_checkpoint_buf, (size_t)got,

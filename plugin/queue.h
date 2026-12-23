@@ -65,7 +65,11 @@ static int gowithme_queue_append(const char *line, size_t len)
 }
 
 /* Reads the beginning of the queue. Cuts at the last full newline:
- * an unfinished line (for example, after pulling the power) will not go into a batch. */
+ * an unfinished line (for example, after pulling the power) will not go into a batch.
+ *
+ * A full buffer without a newline is no session, which takes a fraction of it, but a
+ * file damaged on the disk: it is given as it is, for upload.h to find nothing in it
+ * and drop it. Otherwise nothing behind it would ever be sent. */
 static uint64_t gowithme_queue_read(char *buf, size_t size)
 {
 	int fd;
@@ -79,7 +83,10 @@ static uint64_t gowithme_queue_read(char *buf, size_t size)
 
 	if(ret != CELL_FS_SUCCEEDED || got == 0) return 0;
 
-	while(got && buf[got - 1] != '\n') got--;
+	uint64_t whole = got;
+	while(whole && buf[whole - 1] != '\n') whole--;
+
+	if(whole || got < size - 1) got = whole;
 	buf[got] = 0;
 
 	return got;
