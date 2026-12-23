@@ -1,5 +1,4 @@
-/* What plugin/main.c takes from the SDK's sys/ppu_thread.h, for tests/loop_sim.c.
- * The simulator runs the worker thread's function itself; these only link. */
+/* What plugin/main.c takes from the SDK's sys/ppu_thread.h, for tests/loop_sim.c. */
 
 #ifndef SIM_SYS_PPU_THREAD_H
 #define SIM_SYS_PPU_THREAD_H

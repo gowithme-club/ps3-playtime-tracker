@@ -169,12 +169,12 @@ static int gowithme_account_single(char *out, size_t out_size)
 	return 1;
 }
 
-/* Returns 1 if the name was determined. */
-static int gowithme_account_detect(char *out, size_t out_size)
+/* The name of the profile with this number, 0 if vsh did not say whose it is.
+ * Returns 1 if the name was determined. */
+static int gowithme_account_of(int user, char *out, size_t out_size)
 {
 	out[0] = 0;
 
-	int user = gowithme_current_user_number();
 	if(user)
 	{
 		char dir[16];
@@ -183,6 +183,12 @@ static int gowithme_account_detect(char *out, size_t out_size)
 	}
 
 	return gowithme_account_single(out, out_size);
+}
+
+/* The same for whoever is in now. */
+static int gowithme_account_detect(char *out, size_t out_size)
+{
+	return gowithme_account_of(gowithme_current_user_number(), out, out_size);
 }
 
 #endif /* GOWITHME_ACCOUNT_H */

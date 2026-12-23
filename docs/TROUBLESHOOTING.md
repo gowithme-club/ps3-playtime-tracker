@@ -41,6 +41,21 @@ again.
 A sign of a hung XMB: the console answers ping, but webMAN and FTP are silent.
 Only the power button helps.
 
+## The console freezes while a game loads
+
+The XMB and every plugin share one small pool of memory, and a starting game
+takes most of it for some seconds. When it runs out, the whole console stops.
+Games differ in how much they need, so some may start and others not.
+
+Take out the plugins you do not use: they are listed in
+`/dev_hdd0/boot_plugins.txt` and `/dev_hdd0/autoexec.bat`. Then restart the
+console and start the game again. The `memory` line of `status.txt`
+([below](#the-plugin-does-not-see-the-game-or-does-not-send-data)) shows what is
+left on the XMB: the heaviest games need a little over 1100 KB.
+
+If a game still loads only without our plugin, [send a report](#send-a-report) and
+write to us which game it is.
+
 ## What the notifications mean
 
 The notifications speak the console's system language; here they are in English.
@@ -84,6 +99,7 @@ browser: `http://<console-ip>/dev_hdd0/tmp/gowithme.club/status.txt`.
 | Line | What it says |
 |---|---|
 | `updated` | the time of the last write, once a minute: if it is fresh, the plugin is alive |
+| `memory` | how much of the memory plugins share is free; on the XMB, more than 1100 KB is what the heaviest games need to start |
 | `console` | the console's name from its settings, as the site shows it; `-` if it could not be read |
 | `language` | the console's system language as the setting gives it and the language of the notifications: `7 ru` |
 | `account` | whose profile the plugin considers current; a dash means the console is on the user selection screen |
@@ -95,8 +111,9 @@ browser: `http://<console-ip>/dev_hdd0/tmp/gowithme.club/status.txt`.
 | `sets_waiting` | trophy sets still to send, as of the last check on the XMB |
 | `trophies` | when trophies were last sent and with what code |
 
-A game is detected within a minute of starting. If `game` is still a dash
-while a game is running, [send a report](#send-a-report) and write to us.
+The plugin leaves a game alone while it starts, so `game` shows it two minutes
+later, counted from the start. If it is still a dash after that,
+[send a report](#send-a-report) and write to us.
 
 ## Trophies do not appear on the server
 

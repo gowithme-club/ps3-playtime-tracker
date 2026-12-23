@@ -13,7 +13,9 @@
  * trophy reach the server when the console is switched off from the game, that
  * nothing touches the trophy files while a game runs, that the plugin works
  * once a minute and no more often, and that a power cut at any disk write
- * loses nothing.
+ * loses nothing. In every story, a run ends at once with a failure if the plugin
+ * shows a notification over a game or begins any work with the disk or the
+ * network in a game's first minute.
  *
  *   make test
  */
@@ -33,11 +35,13 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <netdb.h>
+#include <pthread.h>
 #include <sys/time.h>
 
 #include <cell/cell_fs.h>
 #include <cell/rtc.h>
 #include <sys/syscall.h>
+#include <sys/memory.h>
 #include <sys/ppu_thread.h>
 #include <sys/timer.h>
 
@@ -76,7 +80,10 @@ typedef struct
 	char game_id[10];            /* what runs; empty: the XMB */
 	char game_title[64];
 	int  loading;                /* a game is on its way: no XMB, and vsh does not name it yet */
+	int64_t started;             /* since when a game has been on the screen instead of the XMB or of another one */
 	int  user;                   /* the profile that is in */
+	uint32_t free_memory;        /* what vsh has left, KB */
+	int  no_threads;             /* the system does not give a thread */
 
 	int  disk_full;              /* nothing more can be written */
 
@@ -86,6 +93,7 @@ typedef struct
 
 	/* The server. */
 	int  server;
+	int  slow;                   /* seconds it takes to reach it, one if not set */
 	int  resync;                 /* it asks for every trophy set again */
 	int  cut_when_taken;         /* the power goes as it takes a session: the answer is lost */
 	char refused[20];            /* a trophy set it answers 400 to */
@@ -128,8 +136,16 @@ static void note(const char *fmt, ...)
 	if(n > 0 && W->log_len + (uint32_t)n < LOG_MAX) W->log_len += (uint32_t)n;
 }
 
+/* When the plugin's present work began (sys_ppu_thread_create below). */
+static int64_t work_began;
+
+/* Something the plugin never does: the run ends with it. */
+static void broken(const char *what, int status) { note("%s", what); _exit(status); }
+
 static void busy(void)
 {
+	if(W->started && work_began > W->started && W->now - W->started < 60) broken("BUSY IN A GAME'S FIRST MINUTE", 6);
+
 	if(W->busy_count && W->busy[W->busy_count - 1] == W->now) return;
 	if(W->busy_count < BUSY_MAX) W->busy[W->busy_count++] = W->now;
 }
@@ -148,25 +164,74 @@ static void pass(unsigned seconds)
 	}
 }
 
-/* ---------- the SDK: sleep, threads, system calls ---------- */
+/* ---------- the SDK: sleep, threads, memory, system calls ---------- */
 
 int sys_timer_sleep(unsigned seconds) { pass(seconds); return 0; }
 
+/* Whether the thread that does the plugin's work is alive, and what it runs. */
+static int working;
+static void (*work_entry)(uint64_t);
+static uint64_t work_arg;
+
+static void *work_run(void *unused)
+{
+	(void)unused;
+	work_entry(work_arg);
+	broken("RETURNED", 5);  /* a console's thread must not */
+	return NULL;
+}
+
+/* The work runs from its start to its end right here, on a stack that is unmapped
+ * after it, as on a console: a pointer into it that outlives it ends the run. The
+ * stack is bigger than the console's, for the workstation's library. */
 int sys_ppu_thread_create(sys_ppu_thread_t *id, void (*entry)(uint64_t), uint64_t arg,
                           int prio, uint32_t stack, uint64_t flags, const char *name)
 {
-	(void)id; (void)entry; (void)arg; (void)prio; (void)stack; (void)flags; (void)name;
-	return -1;
+	const size_t size = 1024 * 1024;
+	pthread_attr_t attr;
+	pthread_t thread;
+
+	(void)prio; (void)flags; (void)name;
+	if(W->no_threads || W->free_memory < stack / 1024) { note("NO THREAD"); return -1; }
+
+	void *memory = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
+	if(memory == MAP_FAILED) { fprintf(stderr, "no stack for the work\n"); _exit(2); }
+
+	work_entry = entry;
+	work_arg = arg;
+	work_began = W->now;
+	working = 1;
+	W->free_memory -= stack / 1024;
+
+	pthread_attr_init(&attr);
+	pthread_attr_setstack(&attr, memory, size);
+	if(pthread_create(&thread, &attr, work_run, NULL) != 0) { fprintf(stderr, "no thread for the work\n"); _exit(2); }
+	pthread_attr_destroy(&attr);
+	pthread_join(thread, NULL);
+	munmap(memory, size);
+
+	W->free_memory += stack / 1024;
+	working = 0;
+	*id = 2;
+	return 0;
 }
 
 int sys_ppu_thread_join(sys_ppu_thread_t id, uint64_t *exit_code) { (void)id; (void)exit_code; return 0; }
 
-/* The worker thread ends: the plugin has left on its own. */
+/* The end of the work, or of the plugin, which has left on its own. */
 void sys_ppu_thread_exit(uint64_t exit_code)
 {
 	(void)exit_code;
+	if(working) pthread_exit(NULL);
 	note("LEFT");
 	_exit(0);
+}
+
+int sys_memory_get_user_memory_size(sys_memory_info_t *info)
+{
+	info->total_user_memory = 18 * 1024 * 1024;
+	info->available_user_memory = (size_t)W->free_memory * 1024;
+	return 0;
 }
 
 /* No Cobra, no firmware answer, no console id, no plugin from before 1.1.0. */
@@ -530,11 +595,12 @@ static void serve_sessions(const char *body)
 
 	for(const char *p = strstr(body, "{\"account\":"); p; p = strstr(p + 1, "{\"account\":"))
 	{
-		char title[16], started[24], ended[24];
+		char title[16], started[24], ended[24], account[32];
 		long seconds = json_number(p, "seconds");
 		uint32_t total = 0;
 		int duplicate = 0;
 
+		json_text(p, "account", account, sizeof(account));
 		json_text(p, "titleId", title, sizeof(title));
 		json_text(p, "startedAt", started, sizeof(started));
 		json_text(p, "endedAt", ended, sizeof(ended));
@@ -553,7 +619,7 @@ static void serve_sessions(const char *body)
 		W->taken[W->taken_count++].seconds = (uint32_t)seconds;
 		total += (uint32_t)seconds;
 
-		note("SESSION %s %ld from %s to %s", title, seconds, started, ended);
+		note("SESSION %s %ld from %s to %s as=%s", title, seconds, started, ended, account);
 		n += (size_t)snprintf(json + n, sizeof(json) - n,
 			"%s{\"titleId\":\"%s\",\"startedAt\":\"%s\",\"endedAt\":\"%s\",\"seconds\":%ld,\"totalSeconds\":%u}",
 			accepted ? "," : "", title, started, ended, seconds, total);
@@ -665,12 +731,12 @@ static int sim_socket(int family, int type, int protocol)
 	return 3;
 }
 
-/* Reaching the server takes a second. */
+/* Reaching the server takes time. */
 static int sim_connect(int s, const struct sockaddr *address, socklen_t size)
 {
 	(void)s; (void)address; (void)size;
 	busy();
-	pass(1);
+	pass(W->slow ? (unsigned)W->slow : 1);
 	if(W->server == SERVER_DOWN) { note("NO NETWORK"); return -1; }
 	return 0;
 }
@@ -732,6 +798,7 @@ static int vsh_notify(int unused, const char *text)
 	for(; *text && n < sizeof(line) - 2; text++) line[n++] = *text == '\n' ? '|' : *text;
 	line[n] = 0;
 	note("TOAST %s", line);
+	if(W->game_id[0] || W->loading) broken("SHOWN OVER A GAME", 7);
 	return 0;
 }
 
@@ -795,7 +862,8 @@ static void *getNIDfunc(const char *module, uint32_t nid)
 
 /* ---------- a start of the console and what happens during it ---------- */
 
-enum { GAME = 1, QUIT, EARN, OFF, UNLOAD, SERVER, RESYNC, CONFIG_EDIT, LOADING, CLOCK, DISK_FULL };
+enum { GAME = 1, QUIT, EARN, OFF, UNLOAD, SERVER, RESYNC, CONFIG_EDIT, LOADING, CLOCK, DISK_FULL,
+       MEMORY, THREADS, USER };
 
 /* at: seconds since the console came on. */
 typedef struct { int at; int what; const char *a; const char *b; int n; } event_t;
@@ -876,14 +944,19 @@ static void run_events(void)
 
 		switch(e->what)
 		{
-		case LOADING: W->loading = 1; note("LOADING"); break;
+		case LOADING:
+			if(!W->game_id[0] && !W->loading) W->started = W->now;
+			W->loading = 1;
+			note("LOADING");
+			break;
 		case GAME:
+			if(!W->loading && strcmp(W->game_id, e->a) != 0) W->started = W->now;
 			W->loading = 0;
 			snprintf(W->game_id, sizeof(W->game_id), "%s", e->a);
 			snprintf(W->game_title, sizeof(W->game_title), "%s", e->b);
 			note("GAME %s", e->a);
 			break;
-		case QUIT:   W->game_id[0] = 0; note("QUIT"); break;
+		case QUIT:   W->game_id[0] = 0; W->loading = 0; W->started = 0; note("QUIT"); break;
 		case EARN:   earn_at(W->user, e->a, (uint32_t)e->n, console_now()); note("EARN %s %d", e->a, e->n); break;
 		case OFF:    note("OFF"); _exit(0);
 		case UNLOAD: note("UNLOAD"); gowithme_running = 0; break;
@@ -891,6 +964,9 @@ static void run_events(void)
 		case RESYNC: W->resync = 1; break;
 		case CLOCK:  W->skew += e->n; note("CLOCK"); break;
 		case DISK_FULL: W->disk_full = e->n; break;
+		case MEMORY:  W->free_memory = (uint32_t)e->n; note("MEMORY"); break;
+		case THREADS: W->no_threads = !e->n; break;
+		case USER:    W->user = e->n; note("USER"); break;
 		case CONFIG_EDIT: put_text("/dev_hdd0/plugins/gowithme.club.cfg", e->a); note("CONFIG"); break;
 		}
 	}
@@ -907,6 +983,7 @@ static void boot_with(const event_t *events, int count)
 	fflush(stdout);
 	W->game_id[0] = 0;
 	W->loading = 0;
+	W->started = 0;
 	W->changes = 0;
 	note("ON");
 
@@ -1009,6 +1086,23 @@ static long shortest_rest(int64_t from, int64_t to)
 	return shortest;
 }
 
+/* How many seconds of a stretch the plugin used the disk or the network in. */
+static int busy_seconds(int64_t from, int64_t to)
+{
+	int n = 0;
+	for(uint32_t i = 0; i < W->busy_count; i++) n += W->busy[i] >= from && W->busy[i] <= to;
+	return n;
+}
+
+/* How far the start the server has for the nth session is from the time of an event. */
+static long start_off(int nth, int64_t started)
+{
+	const char *session = line("SESSION ", nth, NULL);
+	const char *from = session ? strstr(session, "from ") : NULL;
+
+	return from ? (long)(iso_seconds(from + 5) - started) : 1 << 30;
+}
+
 /* ---------- the consoles the stories start from ---------- */
 
 #define CONFIG "/dev_hdd0/plugins/gowithme.club.cfg"
@@ -1021,6 +1115,7 @@ static void new_console(void)
 	W->now_us = 700000;
 	W->skew_us = 600000;
 	W->user = 1;
+	W->free_memory = 1500;
 
 	put_text(CONFIG, "token = simulated-token\r\n");
 	put_text("/dev_hdd0/home/00000001/localusername", "skyrunner");
@@ -1096,7 +1191,7 @@ static void an_evening(void)
 	check("the trophy set goes once", count("TROPHIES "), 1);
 	check("it is the set of the trophy earned", count("TROPHIES NPWR00002_00"), 1);
 	check("with one trophy new to the server", number(line("TROPHIES ", 1, NULL), "new="), 1);
-	check_within("after the game was quit", when("TROPHIES ", 1) - quit, 0, 62);
+	check_within("after the game was quit", when("TROPHIES ", 1) - quit, 0, 66);
 	check("no trophy file is read while the game runs", count("at=BLUS30001"), 0);
 
 	check("the session's notification shows once", count("TOAST Road Game"), 1);
@@ -1240,6 +1335,8 @@ static void a_game_started_as_the_console_comes_on(void)
 	};
 	boot(straight_in);
 	check("the plugin never saw the XMB: no trophy set has gone", count("TROPHIES "), 0);
+	check("nor was anything shown", count("TOAST "), 0);
+	check("and the site knew of the game", count("HEARTBEAT BLUS30001") > 15, 1);
 
 	night_passes();
 	const event_t next_day[] = { { 300, OFF, 0, 0, 0 } };
@@ -1447,6 +1544,260 @@ static void a_set_the_server_refuses(void)
 	boot(run);
 	check("and it goes when the server takes it", count("TROPHIES NPWR00002_00"), 1);
 	check("the others are not sent again", count("TROPHIES "), 3);
+}
+
+/* The plugin's minute can stand at any point when something happens on the
+ * screen, so these stories are played once for every second of it. */
+#define EVERY_MOMENT 64
+
+static void a_game_started_at_any_moment(void)
+{
+	story("a game is started at every moment of the plugin's minute");
+
+	static world_t before;
+	int sent = 0, on_time = 0, whole = 0, seen = 0;
+
+	settled_console(3);
+	memcpy(&before, W, sizeof(before));
+
+	for(int moment = 0; moment < EVERY_MOMENT; moment++)
+	{
+		const int64_t started = before.now + 200 + moment;
+		const event_t evening[] = {
+			{ 200 + moment, GAME, "BLUS30001", "Road Game", 0 },
+			{ 800 + moment, QUIT, 0, 0, 0 },
+			{ 1000 + moment, OFF, 0, 0, 0 },
+		};
+
+		memcpy(W, &before, sizeof(before));
+		boot(evening);
+
+		const long length = number(line("SESSION ", 1, NULL), "BLUS30001 ");
+		sent += count("SESSION ") == 1;
+		on_time += start_off(1, started) >= 0 && start_off(1, started) <= 64;
+		whole += length >= 600 - 64 && length <= 600 + 64;
+		seen += when("HEARTBEAT BLUS30001", 1) - started <= 2 * 64;
+	}
+	check("the session goes every time", sent, EVERY_MOMENT);
+	check("dated by the cycle that found the game, not by the one after it", on_time, EVERY_MOMENT);
+	check("with its length", whole, EVERY_MOMENT);
+	check("the site learns of the game within two cycles", seen, EVERY_MOMENT);
+
+	story("and another right after it");
+	int both = 0, apart = 0;
+
+	for(int moment = 0; moment < EVERY_MOMENT; moment++)
+	{
+		const int64_t second = before.now + 805 + moment;
+		const event_t evening[] = {
+			{ 200 + moment, GAME, "BLUS30001", "Road Game", 0 },
+			{ 800 + moment, QUIT, 0, 0, 0 },
+			{ 805 + moment, GAME, "BLES40002", "Sky Game", 0 },
+			{ 1405 + moment, QUIT, 0, 0, 0 },
+			{ 1600 + moment, OFF, 0, 0, 0 },
+		};
+
+		memcpy(W, &before, sizeof(before));
+		boot(evening);
+
+		const long one = number(line("SESSION BLUS30001", 1, NULL), "BLUS30001 ");
+		const long two = number(line("SESSION BLES40002", 1, NULL), "BLES40002 ");
+		both += count("SESSION ") == 2;
+		apart += one >= 536 && one <= 669 && two >= 536 && two <= 664 &&
+		         start_off(2, second) >= 0 && start_off(2, second) <= 64;
+	}
+	check("both sessions go every time", both, EVERY_MOMENT);
+	check("each with its own time", apart, EVERY_MOMENT);
+}
+
+static void a_game_that_changes_its_part(void)
+{
+	story("a game leaves the screen nameless for a moment, loading its next part");
+
+	static world_t before;
+	int one = 0;
+
+	settled_console(3);
+	memcpy(&before, W, sizeof(before));
+
+	for(int moment = 0; moment < EVERY_MOMENT; moment++)
+	{
+		const event_t evening[] = {
+			{ 40, GAME, "BLUS30001", "Road Game", 0 },
+			{ 600 + moment, LOADING, 0, 0, 0 },
+			{ 620 + moment, GAME, "BLUS30001", "Road Game", 0 },
+			{ 1240, QUIT, 0, 0, 0 },
+			{ 1500, OFF, 0, 0, 0 },
+		};
+
+		memcpy(W, &before, sizeof(before));
+		boot(evening);
+		one += count("SESSION ") == 1 && number(line("SESSION ", 1, NULL), "BLUS30001 ") >= 1136;
+	}
+	check("it stays one session, whenever that happens", one, EVERY_MOMENT);
+}
+
+static void a_game_quit_at_once(void)
+{
+	story("a game is quit within its first minute and the profile is switched");
+
+	static world_t before;
+	int sent = 0, others = 0;
+
+	settled_console(3);
+	put_text("/dev_hdd0/home/00000002/localusername", "nightowl");
+	memcpy(&before, W, sizeof(before));
+
+	for(int moment = 0; moment < EVERY_MOMENT; moment++)
+	{
+		const event_t evening[] = {
+			{ 200 + moment, GAME, "BLUS30001", "Road Game", 0 },
+			{ 230 + moment, QUIT, 0, 0, 0 },
+			{ 240 + moment, USER, 0, 0, 2 },
+			{ 500, OFF, 0, 0, 0 },
+		};
+
+		memcpy(W, &before, sizeof(before));
+		boot(evening);
+		sent += count("SESSION ");
+		others += count("SESSION ") && !strstr(line("SESSION ", 1, NULL), "as=skyrunner");
+	}
+	check_within("it goes when a cycle has seen it", sent, 25, 40);
+	check("under the profile that played it", others, 0);
+}
+
+static void a_screen_that_keeps_changing(void)
+{
+	story("something else is on the screen at every look");
+	settled_console(3);
+
+	/* A minute and a few seconds is how far apart the looks are. */
+	event_t events[21];
+	for(int i = 0; i < 20; i++)
+		events[i] = (event_t){ 100 + i * 63, i % 2 ? GAME : LOADING, "BLUS30001", "Road Game", 0 };
+	events[20] = (event_t){ 100 + 20 * 63, OFF, 0, 0, 0 };
+
+	const int64_t on = W->now;
+	boot(events);
+	check("the plugin works every other minute at least", count("HEARTBEAT ") >= 10, 1);
+	check_within("to the end", when("HEARTBEAT ", count("HEARTBEAT ")) - on, 100 + 18 * 63, 100 + 20 * 63);
+
+	story("trophies wait to be told of, and something nameless comes and goes");
+	settled_console(3);
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 640, EARN, "NPWR00002_00", 0, 7 },
+		{ 1240, QUIT, 0, 0, 0 },
+		{ 1600, OFF, 0, 0, 0 },
+	};
+	static world_t before;
+	memcpy(&before, W, sizeof(before));
+	boot(evening);
+	const int toast = (int)(when("TOAST New trophies: 1", 1) - before.now);
+
+	int late = 0;
+	for(int ahead = 1; ahead < 50; ahead++)
+	{
+		const event_t visited[] = {
+			evening[0], evening[1], evening[2],
+			{ toast - ahead, LOADING, 0, 0, 0 },
+			{ toast + 10, QUIT, 0, 0, 0 },
+			{ toast + 400, OFF, 0, 0, 0 },
+		};
+		memcpy(W, &before, sizeof(before));
+		boot(visited);
+		late += count("TOAST New trophies: 1") == 1 && when("TOAST New trophies", 1) - before.now - toast - 10 >= 60;
+	}
+	check("the notification comes when the XMB has been there for a cycle again", late, 49);
+}
+
+static void a_slow_network(void)
+{
+	story("a request takes most of a minute, and a game is started meanwhile");
+
+	static world_t before;
+	int sent = 0, on_time = 0, quiet = 0;
+
+	settled_console(3);
+	W->slow = 40;
+	memcpy(&before, W, sizeof(before));
+
+	for(int moment = 5; moment < 5 + 2 * EVERY_MOMENT; moment++)
+	{
+		const event_t evening[] = {
+			{ moment, GAME, "BLUS30001", "Road Game", 0 },
+			{ moment + 900, QUIT, 0, 0, 0 },
+			{ moment + 1300, OFF, 0, 0, 0 },
+		};
+		memcpy(W, &before, sizeof(before));
+		boot(evening);
+
+		sent += count("SESSION ") == 1;
+		on_time += start_off(1, before.now + moment) >= 0 && start_off(1, before.now + moment) <= 64 + 40;
+		quiet += count("at=BLUS30001") == 0;
+	}
+	check("the session goes every time", sent, 2 * EVERY_MOMENT);
+	check("no more is lost of it than that request and a minute", on_time, 2 * EVERY_MOMENT);
+	check("and no trophy file is read under the game", quiet, 2 * EVERY_MOMENT);
+
+	/* At the console's start the first request goes before anything else. */
+	memcpy(W, &before, sizeof(before));
+	const event_t at_once[] = {
+		{ 15, GAME, "BLUS30001", "Road Game", 0 },
+		{ 915, QUIT, 0, 0, 0 },
+		{ 1300, OFF, 0, 0, 0 },
+	};
+	boot(at_once);
+	check_within("a game started during the first one is found right after it", start_off(1, before.now + 15), 30, 45);
+}
+
+static void a_console_short_of_memory(void)
+{
+	story("vsh runs short of memory for five minutes of a game");
+	settled_console(3);
+
+	const int64_t on = W->now;
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 600, MEMORY, 0, 0, 100 },
+		{ 900, MEMORY, 0, 0, 1000 },
+		{ 1240, QUIT, 0, 0, 0 },
+		{ 1500, OFF, 0, 0, 0 },
+	};
+	boot(evening);
+	check("the plugin takes nothing meanwhile", busy_seconds(on + 605, on + 899), 0);
+	check("and does not try to", count("NO THREAD"), 0);
+	check("the session goes, once", count("SESSION "), 1);
+	check_within("whole", number(line("SESSION ", 1, NULL), "BLUS30001 "), 1136, 1264);
+	check("with its notification", count("TOAST Road Game"), 1);
+
+	story("a game is quit when there is no memory for a while");
+	settled_console(3);
+
+	const int64_t again = W->now;
+	const event_t late[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 640, QUIT, 0, 0, 0 },
+		{ 641, MEMORY, 0, 0, 20 },
+		{ 760, MEMORY, 0, 0, 1500 },
+		{ 1000, OFF, 0, 0, 0 },
+	};
+	boot(late);
+	check("the session goes once there is", count("SESSION ") == 1 && when("SESSION ", 1) - again > 760, 1);
+
+	story("the system gives no thread at the console's start");
+	settled_console(3);
+
+	const event_t none[] = {
+		{ 1, THREADS, 0, 0, 0 },
+		{ 100, THREADS, 0, 0, 1 },
+		{ 300, EARN, "NPWR00001_00", 0, 11 },
+		{ 600, OFF, 0, 0, 0 },
+	};
+	boot(none);
+	check("the plugin tries once a minute", count("NO THREAD"), 2);
+	check("and starts when it does", count("TOAST gowithme.club started") >= 1 && count("HEARTBEAT ") > 5, 1);
+	check("with everything it does", count("TROPHIES NPWR00001_00"), 1);
 }
 
 static void two_games_in_a_row(void)
@@ -1725,15 +2076,6 @@ static int one_start(const char *game)
 		if(sscanf(strstr(beat, "since="), "since=%23s", since) != 1 || strcmp(since, from) != 0) return 0;
 
 	return 1;
-}
-
-/* How far the start the server has for the nth session is from the time of an event. */
-static long start_off(int nth, int64_t started)
-{
-	const char *session = line("SESSION ", nth, NULL);
-	const char *from = session ? strstr(session, "from ") : NULL;
-
-	return from ? (long)(iso_seconds(from + 5) - started) : 1 << 30;
 }
 
 /* The nth session's end minus its start, less the length it claims. */
@@ -2212,6 +2554,12 @@ int main(void)
 	the_server_asks_again();
 	a_set_the_server_refuses();
 	two_games_in_a_row();
+	a_game_started_at_any_moment();
+	a_game_that_changes_its_part();
+	a_game_quit_at_once();
+	a_screen_that_keeps_changing();
+	a_slow_network();
+	a_console_short_of_memory();
 	a_clock_that_runs_behind();
 	a_config_cut_by_a_power_failure();
 	a_game_that_loads();

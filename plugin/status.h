@@ -34,6 +34,7 @@
 #include "lang.h"
 #include "system.h"
 #include "trophy_cache.h"
+#include "memory.h"
 
 #define GOWITHME_STATUS_FILE GOWITHME_QUEUE_DIR "/status.txt"
 
@@ -175,6 +176,12 @@ static void gowithme_status_write(const gowithme_config_t *cfg, const gowithme_s
 	/* The console's name as the heartbeat carries it. */
 	p = gowithme_status_key(p, end, "\nconsole");
 	p = gowithme_status_value(p, end, gowithme_sys_name[0] ? gowithme_sys_name : "-");
+
+	/* What vsh has left with the plugin at rest (memory.h): when games stop
+	 * starting, this is the first thing to look at. */
+	p = gowithme_status_key(p, end, "\nmemory");
+	p = gowithme_u64(p, end, gowithme_memory_left / 1024);
+	p = gowithme_lit(p, end, " KB");
 
 	p = gowithme_status_key(p, end, "\naccount");
 	p = gowithme_status_value(p, end, account[0] ? account : "-");

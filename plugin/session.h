@@ -160,15 +160,19 @@ static void gowithme_session_checkpoint(const gowithme_session_t *s)
 	gowithme_checkpoint_write(gowithme_checkpoint_buf, len);
 }
 
-/* Called on every poll. Returns 1 if the state changed. */
-static int gowithme_session_update(gowithme_session_t *s, const gowithme_game_t *game,
-                              int playing, const char *account_override)
+/* Whether this very game is the open session's. */
+static int gowithme_session_is(const gowithme_session_t *s, const gowithme_game_t *game)
 {
-	uint64_t tick = gowithme_tick_raw();
-	const char *id = playing ? game->title_id : "";
+	return s->active && gowithme_strcmp(s->title_id, game->title_id) == 0;
+}
 
-	if(s->active && gowithme_strcmp(s->title_id, id) == 0) return 0; /* same game */
-	if(!s->active && !playing) return 0;                        /* and before that the XMB */
+/* Called for every look at the screen: what was on it, whose profile was in and
+ * when (a raw tick). Returns 1 if the state changed. */
+static int gowithme_session_update(gowithme_session_t *s, const gowithme_game_t *game, int playing,
+                              int user, uint64_t tick, const char *account_override)
+{
+	if(playing && gowithme_session_is(s, game)) return 0; /* same game */
+	if(!s->active && !playing) return 0;             /* and before that the XMB */
 
 	gowithme_session_close(s, tick);
 
@@ -177,7 +181,7 @@ static int gowithme_session_update(gowithme_session_t *s, const gowithme_game_t 
 		if(account_override && *account_override)
 			gowithme_copy_str(s->account, sizeof(s->account), account_override);
 		else
-			gowithme_account_detect(s->account, sizeof(s->account));
+			gowithme_account_of(user, s->account, sizeof(s->account));
 
 		gowithme_copy_str(s->title_id, sizeof(s->title_id), game->title_id);
 		gowithme_copy_str(s->title, sizeof(s->title), game->title);
