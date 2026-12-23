@@ -368,12 +368,11 @@ static void gowithme_trophy_restart(const char *token)
 
 /* One pass over the current profile's trophy directory.
  *
- * Each set is checked with one cellFsStat, and exactly one is processed:
+ * Each set is checked with one cellFsStat, and at most one is processed:
  * a set written since the table was started first, otherwise the first changed
  * one from the cursor (trophy_pick.h). A full parse of four dozen
- * sets is tens of seconds with file-stability checks and requests;
- * doing it all in the poll thread is not allowed, or for that time the plugin
- * would stop noticing a game change.
+ * sets is a minute or more with file-stability checks and requests: how many go
+ * in one cycle, and that no game has started before each, is main.c's business.
  *
  * The profile name is taken here too, from the very directory the
  * trophies are read from. It used to arrive as a snapshot taken once when the
@@ -381,7 +380,8 @@ static void gowithme_trophy_restart(const char *token)
  * and signed them with another's name. Meanwhile sessions went under the right
  * name, so on the server a game and the platinum earned in it diverged.
  *
- * Returns 1 if some set was processed.
+ * Returns 1 if a set is done with, sent or with nothing in it to send, and
+ * another may follow at once. The marks are left for the caller to save.
  */
 static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 {
@@ -408,6 +408,9 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 
 		gowithme_trophy_resynced = 1;
 		gowithme_trophy_cache_resend_all(&gowithme_trophy_cache);
+
+		/* Before the first set goes, not after the last (main.c): the server
+		 * will not ask twice. */
 		if(gowithme_trophy_cache.changes != before) gowithme_trophy_store_save(cfg->token);
 	}
 
@@ -476,7 +479,7 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 	int code = gowithme_upload_trophy_set(cfg, account, account_print, user, user_dir, set_id, NULL);
 	const int marked = gowithme_trophy_cache.changes != changes;
 
-	if(marked) gowithme_trophy_store_save(cfg->token);
+	if(marked) gowithme_trophy_waiting--;
 
 	/* 0 means there was nothing to send, it is not a failure. */
 	if(code && code != 200) gowithme_trophy_retry_wait = GOWITHME_TROPHY_RETRY_POLLS;
@@ -491,7 +494,7 @@ static int gowithme_trophy_scan(const gowithme_config_t *cfg)
 	if(pick.chosen_news && (code == 200 || marked) && news_left) news_left--;
 	gowithme_trophy_settled = news_left == 0;
 
-	return 1;
+	return marked && !gowithme_trophy_retry_wait;
 }
 
 #endif /* GOWITHME_TROPHY_UPLOAD_H */

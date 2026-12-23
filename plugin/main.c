@@ -474,6 +474,42 @@ static void gowithme_begin(void)
 	}
 }
 
+/* How many trophy sets go in one cycle at most, and how many seconds after the
+ * first another may still begin. A newly linked console has all of its history
+ * to send, and at one set a minute thirty games would take half an hour on the
+ * XMB. A set is a second or two; the second limit is for a slow network, where a
+ * cycle has to stay a cycle. */
+#define GOWITHME_TROPHY_SETS 6
+#define GOWITHME_TROPHY_SEC  20
+
+/* Trophies are checked every cycle, but only on the XMB. During a game the
+ * system has just written TROPUSR.DAT and shows its own popup, and reading the
+ * file and sending it at that moment compete with the game. A set changed in a
+ * game stays changed by (size, mtime) and, being news, goes out first after
+ * quitting, ahead of a newly linked console's history (trophy_pick.h). A round
+ * over unchanged sets is one cellFsStat per set. The screen is looked at again
+ * before each set that goes, and a game still loading is not the XMB (game.h). */
+static void gowithme_trophies(void)
+{
+	const uint32_t changes = gowithme_trophy_cache.changes;
+	const uint64_t began = gowithme_tick_raw();
+
+	/* A closed session's notification is due soon after this cycle: it does not
+	 * wait for the history. */
+	const int limit = gowithme_notify_pending ? 1 : GOWITHME_TROPHY_SETS;
+
+	for(int sets = 0; sets < limit && gowithme_running && gowithme_on_xmb_now(); sets++)
+	{
+		if(!gowithme_trophy_scan(&gowithme_cfg)) break;
+
+		/* A clock set back meanwhile makes this huge, and ends the round too. */
+		if(gowithme_tick_raw() - began > GOWITHME_TROPHY_SEC * GOWITHME_USEC_PER_SEC) break;
+	}
+
+	/* Once for all of them. Marks lost with the power only send their sets again. */
+	if(gowithme_trophy_cache.changes != changes) gowithme_trophy_store_save(gowithme_cfg.token);
+}
+
 /* One cycle. */
 static void gowithme_cycle(void)
 {
@@ -557,16 +593,7 @@ static void gowithme_cycle(void)
 		if(gowithme_queue_size()) gowithme_upload_sessions(&gowithme_cfg, NULL, NULL);
 	}
 
-	/* Trophies are checked every cycle, but only on the XMB. During a game the
-	 * system has just written TROPUSR.DAT and shows its own popup, and reading the
-	 * file and sending it at that moment compete with the game. A set
-	 * changed in a game stays changed by (size, mtime) and, being news, goes
-	 * out first after quitting, ahead of a newly linked console's history
-	 * (trophy_pick.h). A round over unchanged sets is one cellFsStat per set;
-	 * the expensive part is one set per cycle. A game still loading is not the
-	 * XMB (game.h). */
-	if(gowithme_net_ready && gowithme_running && on_xmb && gowithme_on_xmb_now())
-		gowithme_trophy_scan(&gowithme_cfg);
+	if(gowithme_net_ready && on_xmb) gowithme_trophies();
 
 	/* Everything earned has gone: one notification for all of it, and only
 	 * for trophies the site had not seen. On an XMB that has been there for a

@@ -1,8 +1,8 @@
-/* Which changed trophy set a cycle sends.
+/* Which changed trophy set goes next.
  *
- * Trophies go out only on the XMB (main.c), one set per cycle. A newly linked
+ * Trophies go out only on the XMB, a few sets per cycle (main.c). A newly linked
  * console has every set to send, and one started straight into a game gives
- * that pass only a few XMB cycles per run: a cursor alone would keep a trophy
+ * them only a few XMB cycles per run: a cursor alone would keep a trophy
  * earned last night behind the whole of that history.
  *
  * So a set written since the marks table was started (trophy_cache.h) goes

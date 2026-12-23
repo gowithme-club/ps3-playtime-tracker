@@ -13,9 +13,9 @@
  * "set + number" pair, saving nothing on parsing the file.
  *
  * The table is kept on disk too (trophy_upload.h), written only when a mark
- * changes: trophies go one set a minute, and without it every console start
- * would send every set again, for most of an hour. A set changed while the plugin
- * was not running still differs from its mark, so nothing earned then is lost.
+ * changes: without it every console start would send every set again. A set
+ * changed while the plugin was not running still differs from its mark, so
+ * nothing earned then is lost.
  * The file carries a fingerprint of the token: marks made for one linked
  * account are not taken for another.
  *
@@ -37,9 +37,11 @@
 
 #include "str.h"
 
-/* A margin for several profiles, but so that the table stays small
- * next to the body buffer (8 KB). */
-#define GOWITHME_TROPHY_CACHE_MAX 128
+/* Every set of every profile has to fit: one that finds no room is sent again
+ * cycle after cycle, for nothing, and collections of a few hundred sets are real.
+ * The table takes no more of vsh's memory than a short one would: that is given out
+ * by whole pages of 64 KB, and the plugin's data does not fill the one it has. */
+#define GOWITHME_TROPHY_CACHE_MAX 384
 
 /* We set a mark only if the file was not touched for this many seconds.
  *

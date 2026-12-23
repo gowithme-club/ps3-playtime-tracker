@@ -47,8 +47,8 @@
 
 /* ---------- the world: what outlives a start of the console ---------- */
 
-#define FILES_MAX 200
-#define FILE_MAX  (12 * 1024)
+#define FILES_MAX 420
+#define FILE_MAX  (24 * 1024)
 #define LOG_MAX   (1024 * 1024)
 #define KNOWN_MAX 8192
 #define BUSY_MAX  32768
@@ -1036,6 +1036,20 @@ static int count(const char *text)
 	return n;
 }
 
+/* The lines with this text that say the console was there: "READ ... at=xmb". */
+static int count_at(const char *text, const char *place)
+{
+	const char *l;
+	int n = 0;
+
+	for(int nth = 1; (l = line(text, nth, NULL)); nth++)
+	{
+		const char *at = strstr(l, " at="), *end = strchr(l, '\n');
+		n += at && end && at < end && strncmp(at + 4, place, strlen(place)) == 0;
+	}
+	return n;
+}
+
 static int64_t when(const char *text, int nth)
 {
 	int64_t at;
@@ -1262,20 +1276,21 @@ static void a_newly_linked_console(void)
 
 	const int64_t on = W->now;
 	const event_t first_day[] = {
-		{ 600, GAME, "BLUS30001", "Road Game", 0 },
-		{ 900, EARN, "NPWR00035_00", 0, 20 },
-		{ 1200, QUIT, 0, 0, 0 },
-		{ 1500, OFF, 0, 0, 0 },
+		{ 200, GAME, "BLUS30001", "Road Game", 0 },
+		{ 500, EARN, "NPWR00035_00", 0, 20 },
+		{ 800, QUIT, 0, 0, 0 },
+		{ 1000, OFF, 0, 0, 0 },
 	};
 	boot(first_day);
 
-	const int before_the_game = count("TROPHIES ");
 	int64_t at;
+	int before_the_game = 0;
 	const char *after_quit = NULL;
 
-	for(int n = 1; (after_quit = line("TROPHIES ", n, &at)) && at < on + 1200; n++);
+	while((after_quit = line("TROPHIES ", before_the_game + 1, &at)) && at < on + 800) before_the_game++;
 
-	check_within("history goes a set a minute", before_the_game, 13, 16);
+	check("three cycles before the game: six sets go in each", before_the_game, 18);
+	check_within("the session's notification does not wait for the rest", when("TOAST Road Game", 1) - on - 800, 11, 75);
 	check("the set with the new trophy goes first after the game",
 	      after_quit && strncmp(after_quit, "TROPHIES NPWR00035_00", 21) == 0, 1);
 	check("with its history: six trophies", number(after_quit, "sent="), 6);
@@ -1283,7 +1298,7 @@ static void a_newly_linked_console(void)
 	check("and there is no other about trophies", count("TOAST New trophies"), 1);
 
 	night_passes();
-	const event_t second_day[] = { { 40 * 61, OFF, 0, 0, 0 } };
+	const event_t second_day[] = { { 500, OFF, 0, 0, 0 } };
 	boot(second_day);
 
 	check("every set has gone, each once", count("TROPHIES "), 40);
@@ -1315,9 +1330,9 @@ static void three_sets_in_one_game(void)
 	};
 	boot(evening);
 
-	check("the three sets go, a cycle apart", count("TROPHIES "), 3);
-	check_within("the newest first", when("TROPHIES NPWR00004_00", 1) - when("TROPHIES NPWR00001_00", 1), 55, 65);
-	check_within("the oldest last", when("TROPHIES NPWR00002_00", 1) - when("TROPHIES NPWR00004_00", 1), 55, 65);
+	check("the three sets go", count("TROPHIES "), 3);
+	check_within("the newest first, a cycle ahead", when("TROPHIES NPWR00004_00", 1) - when("TROPHIES NPWR00001_00", 1), 55, 65);
+	check_within("the oldest last, right after the other", when("TROPHIES NPWR00002_00", 1) - when("TROPHIES NPWR00004_00", 1), 1, 5);
 	check("one notification with the sum, when all of them have gone", count("TOAST New trophies: 4"), 1);
 	check("and no other about trophies", count("TOAST New trophies"), 1);
 }
@@ -1441,26 +1456,31 @@ static void more_sets_than_the_table_holds(void)
 	new_console();
 	history(GOWITHME_TROPHY_CACHE_MAX + 6);
 
-	const event_t first[] = { { (GOWITHME_TROPHY_CACHE_MAX + 12) * 61, OFF, 0, 0, 0 } };
+	const event_t first[] = { { (GOWITHME_TROPHY_CACHE_MAX / 6 + 12) * 75, OFF, 0, 0, 0 } };
 	boot(first);
 
 	check("every set reaches the server", W->known_count, (GOWITHME_TROPHY_CACHE_MAX + 6) * 5);
 	check("and nothing is called new", count("TOAST New trophies"), 0);
+
+	char last[20], sent[40];
+	snprintf(last, sizeof(last), "NPWR%05d_00", GOWITHME_TROPHY_CACHE_MAX + 5);
+	snprintf(sent, sizeof(sent), "TROPHIES %s", last);
 
 	night_passes();
 	forget_the_log();
 	const int64_t on = W->now;
 	const event_t later[] = {
 		{ 100, GAME, "BLUS30001", "Road Game", 0 },
-		{ 300, EARN, "NPWR00133_00", 0, 9 },
+		{ 300, EARN, last, 0, 9 },
 		{ 600, QUIT, 0, 0, 0 },
 		{ 1200, OFF, 0, 0, 0 },
 	};
 	boot(later);
 
-	check("a trophy in a set without a mark is still sent", count("TROPHIES NPWR00133_00") > 0, 1);
+	check("a trophy in a set without a mark is still sent", count(sent) > 0, 1);
 	check("and counted once", count("TOAST New trophies: 1"), 1);
 	check("with no other count", count("TOAST New trophies"), 1);
+	check("sets without a mark go one in a cycle", count("TROPHIES ") <= count("HEARTBEAT xmb"), 1);
 	check_within("still one cycle a minute", shortest_rest(on, on + 1200), 60, 64);
 }
 
@@ -1505,21 +1525,44 @@ static void the_server_is_away(void)
 static void the_server_asks_again(void)
 {
 	story("the server asks for every trophy set again");
-	settled_console(5);
+	settled_console(10);
 
-	const event_t asked[] = { { 5, RESYNC, 0, 0, 0 }, { 150, OFF, 0, 0, 0 } };
+	static world_t before;
+	memcpy(&before, W, sizeof(before));
+
+	const event_t asked[] = { { 5, RESYNC, 0, 0, 0 }, { 60, OFF, 0, 0, 0 } };
 	boot(asked);
-
-	const int first_run = count("TROPHIES ");
-	check_within("the sets start going again", first_run, 1, 3);
+	check("the sets start going again", count("TROPHIES "), 6);
 
 	night_passes();
 	const event_t rest[] = { { 500, OFF, 0, 0, 0 } };
 	boot(rest);
 
-	check("each set goes once more, and once only, across a restart", count("TROPHIES "), 5);
-	check("nothing in them is new", count("new=0"), 5);
+	check("each set goes once more, and once only, across a restart", count("TROPHIES "), 10);
+	check("nothing in them is new", count("new=0"), 10);
 	check("so there is no notification", count("TOAST New trophies"), 0);
+
+	/* It asks once: the first set it takes is its answer. */
+	int whole = 0;
+	for(int second = 11; second < 40; second++)
+	{
+		const event_t cut[] = { { 5, RESYNC, 0, 0, 0 }, { second, OFF, 0, 0, 0 } };
+
+		memcpy(W, &before, sizeof(before));
+		boot(cut);
+		night_passes();
+		boot(rest);
+
+		int gone = 0;
+		for(int s = 1; s <= 10; s++)
+		{
+			char sent[40];
+			snprintf(sent, sizeof(sent), "TROPHIES NPWR%05d_00", s);
+			gone += count(sent) > 0;
+		}
+		whole += gone == 10;
+	}
+	check("switched off at any second of it, the console still sends them all", whole, 29);
 }
 
 static void a_set_the_server_refuses(void)
@@ -1749,6 +1792,18 @@ static void a_slow_network(void)
 	};
 	boot(at_once);
 	check_within("a game started during the first one is found right after it", start_off(1, before.now + 15), 30, 45);
+
+	story("a slow network and a long history");
+	new_console();
+	history(40);
+	W->slow = 9;
+	const event_t first_minutes[] = { { 300, OFF, 0, 0, 0 } };
+	boot(first_minutes);
+
+	int64_t second = when("HEARTBEAT ", 2), at;
+	int first_cycle = 0;
+	while(line("TROPHIES ", first_cycle + 1, &at) && at < second) first_cycle++;
+	check_within("fewer sets go in a cycle, so it stays short", first_cycle, 1, 3);
 }
 
 static void a_console_short_of_memory(void)
@@ -1915,6 +1970,28 @@ static void a_game_started_during_a_cycle(void)
 	check("that cycle finds the XMB and then the game", when("GAME ", 1) == when("HEARTBEAT ", 4), 1);
 	check("and no longer reads a trophy file", count("at=BLUS30001"), 0);
 
+	static world_t linked;
+	int reads = 0, sets = 0;
+
+	new_console();
+	history(40);
+	memcpy(&linked, W, sizeof(linked));
+	for(int moment = 10; moment < 10 + 2 * EVERY_MOMENT; moment++)
+	{
+		const event_t amid_history[] = {
+			{ moment, GAME, "BLUS30001", "Road Game", 0 },
+			{ moment + 200, OFF, 0, 0, 0 },
+		};
+		memcpy(W, &linked, sizeof(linked));
+		boot(amid_history);
+
+		const int read = count_at("READ ", "BLUS30001"), sent = count_at("TROPHIES ", "BLUS30001");
+		if(read > reads) reads = read;
+		if(sent > sets) sets = sent;
+	}
+	check("a game started while the history goes: at most the set in hand is read under it", reads, 1);
+	check("and sent", sets, 1);
+
 	const event_t evening[] = {
 		{ 40, GAME, "BLUS30001", "Road Game", 0 },
 		{ 640, EARN, "NPWR00002_00", 0, 7 },
@@ -1938,6 +2015,24 @@ static void a_game_started_during_a_cycle(void)
 	boot(hurried);
 	check("the count of new trophies is not shown over the game", first_after("TOAST New trophies", 0) > when("QUIT", 2), 1);
 	check("but after it, once", count("TOAST New trophies: 1"), 1);
+
+	/* And the other way round: the game is quit while its own heartbeat goes. */
+	settled_console(3);
+	const int64_t played_on = W->now;
+	boot(evening);
+	const int asked = (int)(when("HEARTBEAT BLUS30001", 5) - played_on);
+
+	settled_console(3);
+	const event_t quit_then[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ asked - 100, EARN, "NPWR00002_00", 0, 7 },
+		{ asked, QUIT, 0, 0, 0 },
+		{ asked + 400, OFF, 0, 0, 0 },
+	};
+	boot(quit_then);
+	check("a game quit during a cycle: that cycle finds the game and then the XMB", when("QUIT", 1) == when("HEARTBEAT BLUS30001", 5), 1);
+	check("its session goes before its trophies", when("SESSION BLUS30001", 1) < when("TROPHIES NPWR00002_00", 1), 1);
+	check("and both go once", count("SESSION BLUS30001") + count("TROPHIES NPWR00002_00"), 2);
 }
 
 static void a_disk_that_does_not_read(void)

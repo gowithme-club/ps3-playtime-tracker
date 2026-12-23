@@ -117,9 +117,9 @@ later, counted from the start. If it is still a dash after that,
 
 ## Trophies do not appear on the server
 
-Trophies are sent after you quit a game, not while it runs. They go one set a
+Trophies are sent after you quit a game, not while it runs: up to six sets a
 minute while the console is on the XMB, the set you just played first. If you
 switch the console off from the game, they go after the next start. After
 linking, every set is sent once; on a console with four dozen games that takes
-most of an hour on the XMB.
+about ten minutes on the XMB.
 When the trophies went out is shown in the `trophies` line of `status.txt`.
