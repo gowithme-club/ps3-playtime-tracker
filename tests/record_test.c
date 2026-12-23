@@ -25,6 +25,14 @@ static void check(const char *what, const char *got, const char *want)
 	failures++;
 }
 
+static void check_int(const char *what, int got, int want)
+{
+	if(got == want) { printf("  ok   %s\n", what); return; }
+
+	printf("  FAIL %s: got %d, expected %d\n", what, got, want);
+	failures++;
+}
+
 int main(void)
 {
 	char buf[GOWITHME_RECORD_MAX];
@@ -176,6 +184,50 @@ int main(void)
 		count = gowithme_batch_build(junk, sizeof(junk) - 1, body, sizeof(body), &len);
 		if(count == 0) printf("  ok   fragments only: no sessions\n");
 		else { printf("  FAIL sessions built from fragments: %d\n", count); failures++; }
+	}
+
+	printf("marks of the queue lines:\n");
+	{
+#define ROW(account, from, to) "{\"account\":\"" account "\",\"startedAt\":\"" from "\",\"endedAt\":\"" to "\",\"seconds\":60}"
+#define EARLY ROW("A", "2006-01-01T10:00:00Z", "2006-01-01T10:01:00Z")
+#define RIGHT ROW("A", "2026-12-20T10:00:00Z", "2026-12-20T10:01:00Z")
+		const int64_t offset = (int64_t)(gowithme_tick_from_iso("2026-12-20T10:00:00Z") -
+		                                 gowithme_tick_from_iso("2006-01-01T10:00:00Z"));
+		char body[512];
+		size_t len = 0;
+
+		char mixed[] = "c" RIGHT "\nr" EARLY "\nc" RIGHT "\n";
+		const size_t mixed_len = sizeof(mixed) - 1;
+
+		check_int("a raw line among final ones is seen", gowithme_lines_final(mixed, mixed_len), 0);
+		check_int("once settled they may go back to the disk", gowithme_lines_settle(mixed, mixed_len, offset), 1);
+		check("it alone is corrected, the final ones are not touched", mixed, "c" RIGHT "\nc" RIGHT "\nc" RIGHT "\n");
+		check_int("then all of them are final", gowithme_lines_final(mixed, mixed_len), 1);
+		gowithme_lines_settle(mixed, mixed_len, offset);
+		check("and are never corrected twice", mixed, "c" RIGHT "\nc" RIGHT "\nc" RIGHT "\n");
+
+		gowithme_batch_build(mixed, mixed_len, body, sizeof(body), &len);
+		check("the server gets no marks", body, "{\"sessions\":[" RIGHT "," RIGHT "," RIGHT "]}");
+
+		/* A queue an earlier version left: lines without marks, raw. */
+		char bare[] = EARLY "\nr" EARLY "\n";
+
+		check_int("a line without a mark is raw", gowithme_lines_final(bare, sizeof(bare) - 1), 0);
+		check_int("corrected, it must not go back to the disk", gowithme_lines_settle(bare, sizeof(bare) - 1, offset), 0);
+		check("but may go to the server", bare, RIGHT "\nc" RIGHT "\n");
+
+		/* A line cut by a power loss, and a whole one right behind it. */
+		char torn[] = "c{\"account\":\"A\",\"startedAt\":\"2026-12-2r" EARLY "\nc{\"acc\n";
+
+		check_int("a mark behind a fragment is read", gowithme_lines_settle(torn, sizeof(torn) - 1, offset), 1);
+		check("and the fragments stay as they were", torn,
+		      "c{\"account\":\"A\",\"startedAt\":\"2026-12-2c" RIGHT "\nc{\"acc\n");
+
+		static const char junk[] = "c{\"account\":\"A\",\"tit\n";
+		check_int("lines with no session in them wait for nothing", gowithme_lines_final(junk, sizeof(junk) - 1), 1);
+#undef RIGHT
+#undef EARLY
+#undef ROW
 	}
 
 	printf("trophies:\n");

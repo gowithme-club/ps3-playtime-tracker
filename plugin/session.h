@@ -11,11 +11,12 @@
  * Duration is computed as a difference of RTC ticks, not a difference of dates: the clock on
  * CFW consoles is often off and may jump, while the tick is monotonic.
  *
- * The session time is stored as a **raw tick**, not a ready stamp: the clock correction
- * appears only after a server response, and a console that stood for a week without
- * a network would otherwise record the whole haul with wrong time forever. The stamp is built
- * at the moment of use: with the correction in the heartbeat, without it in the queue
- * (it is added there on upload).
+ * The session's start is kept as a **raw tick**: the clock correction appears only after a
+ * server response, and a console that stood for a week without a network would otherwise
+ * record the whole haul with wrong time forever. The first answer that comes while the
+ * session lasts settles its start by the server's clock, once and for good: the heartbeat,
+ * the snapshot and the queue line then all carry the same one, and so does a line sent twice
+ * (record.h). Without an answer the line goes into the queue raw.
  */
 
 #ifndef GOWITHME_SESSION_H
@@ -37,6 +38,8 @@ typedef struct
 	char     account[GOWITHME_ACCOUNT_MAX];
 	/* Raw start tick, without correction. */
 	uint64_t start_tick;
+	/* The start by the server's clock, 0 until it is settled. */
+	uint64_t start_final;
 	int      active;
 } gowithme_session_t;
 
@@ -61,33 +64,51 @@ static void gowithme_session_init(gowithme_session_t *s)
 	s->title[0] = 0;
 	s->account[0] = 0;
 	s->start_tick = 0;
+	s->start_final = 0;
 	s->active = 0;
 }
 
-/* A queue line for a session closed at tick (raw, like start_tick),
- * with a newline. Without correct the stamps are raw, which is how the queue expects them;
- * with it they are corrected, which the snapshot needs (checkpoint.h). Duration is always
- * the difference of raw ticks. */
-static size_t gowithme_session_line(const gowithme_session_t *s, uint64_t tick, int correct,
+/* When the session started, by the server's clock as far as it is known. */
+static uint64_t gowithme_session_start(const gowithme_session_t *s)
+{
+	return s->start_final ? s->start_final : gowithme_tick_correct(s->start_tick);
+}
+
+/* The server has just answered, and with that measured the clock again. Not
+ * earlier, by the correction known when the game started: the player may have set
+ * the console's clock since it was learned. */
+static void gowithme_session_settle(gowithme_session_t *s)
+{
+	if(s->active && !s->start_final && gowithme_clock_synced)
+		s->start_final = gowithme_tick_correct(s->start_tick);
+}
+
+/* The queue line (record.h) of the session closed at tick (raw, like start_tick),
+ * with a newline. The end is the start and the duration, never a stamp of its own:
+ * a correction that has changed in between would move it against the start. */
+static size_t gowithme_session_line(const gowithme_session_t *s, uint64_t tick,
                                char *line, size_t size)
 {
 	char started_at[GOWITHME_ISO_LEN];
 	char ended_at[GOWITHME_ISO_LEN];
 
-	gowithme_iso_from_tick(started_at, correct ? gowithme_tick_correct(s->start_tick) : s->start_tick);
-	gowithme_iso_from_tick(ended_at, correct ? gowithme_tick_correct(tick) : tick);
+	const uint64_t start = s->start_final ? s->start_final : s->start_tick;
+	const uint64_t played = tick - s->start_tick;
 
-	uint32_t seconds = (uint32_t)((tick - s->start_tick) / 1000000ULL);
+	gowithme_iso_from_tick(started_at, start);
+	gowithme_iso_from_tick(ended_at, start + played);
 
-	size_t len = gowithme_build_session(line, size - 1, s->account,
-	                               s->title_id, s->title,
-	                               started_at, ended_at, seconds);
+	line[0] = s->start_final ? GOWITHME_LINE_FINAL : GOWITHME_LINE_RAW;
+
+	size_t len = 1 + gowithme_build_session(line + 1, size - 2, s->account,
+	                                   s->title_id, s->title, started_at, ended_at,
+	                                   (uint32_t)(played / 1000000ULL));
 	line[len++] = '\n';
 
 	return len;
 }
 
-/* tick is raw, like start_tick. Both stamps go into the queue without correction. */
+/* tick is raw, like start_tick. */
 static void gowithme_session_close(gowithme_session_t *s, uint64_t tick)
 {
 	char line[GOWITHME_RECORD_MAX];
@@ -113,12 +134,12 @@ static void gowithme_session_close(gowithme_session_t *s, uint64_t tick)
 	gowithme_last_closed.seconds = (uint32_t)((tick - s->start_tick) / 1000000ULL);
 	gowithme_last_closed.valid = 1;
 
-	gowithme_queue_append(line, gowithme_session_line(s, tick, 0, line, sizeof(line)));
-
 	/* The snapshot is deleted after writing to the queue, not before: power lost between them
 	 * gives the session twice with the same startedAt, and the server
-	 * discards such a duplicate itself. The other way round it would be a loss. */
-	gowithme_checkpoint_clear();
+	 * discards such a duplicate itself. The other way round it would be a loss. A line the
+	 * disk did not take leaves the snapshot in place, for the next start to find. */
+	if(gowithme_queue_append(line, gowithme_session_line(s, tick, line, sizeof(line))) == 0)
+		gowithme_checkpoint_clear();
 
 	gowithme_session_init(s);
 }
@@ -134,14 +155,9 @@ static void gowithme_session_checkpoint(const gowithme_session_t *s)
 	/* The clock was set back: the tick difference would turn into a huge number. */
 	if(tick < s->start_tick + 1000000ULL) return;
 
-	int correct = gowithme_clock_synced;
+	size_t len = gowithme_session_line(s, tick, gowithme_checkpoint_buf, GOWITHME_RECORD_MAX);
 
-	gowithme_checkpoint_buf[0] = correct ? GOWITHME_CHECKPOINT_CORRECTED : GOWITHME_CHECKPOINT_RAW;
-
-	size_t len = gowithme_session_line(s, tick, correct,
-	                              gowithme_checkpoint_buf + 1, GOWITHME_RECORD_MAX);
-
-	gowithme_checkpoint_write(gowithme_checkpoint_buf, len + 1);
+	gowithme_checkpoint_write(gowithme_checkpoint_buf, len);
 }
 
 /* Called on every poll. Returns 1 if the state changed. */
@@ -166,6 +182,7 @@ static int gowithme_session_update(gowithme_session_t *s, const gowithme_game_t 
 		gowithme_copy_str(s->title_id, sizeof(s->title_id), game->title_id);
 		gowithme_copy_str(s->title, sizeof(s->title), game->title);
 		s->start_tick = tick;
+		s->start_final = 0;
 		s->active = 1;
 	}
 

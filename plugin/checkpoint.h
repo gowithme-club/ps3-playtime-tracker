@@ -12,15 +12,11 @@
  * goes into the queue as is, ending at the last snapshot. The loss is at most
  * one poll cycle, and the duration stays measured, not invented.
  *
- * Time. The queue keeps raw console time, and the correction is added on
- * upload (queue.h). The snapshot always survives a reboot, and if the clock
- * was reset on power loss (a dead CR2032), the raw stamps of the previous
- * run have nothing to do with the new run's correction. So the snapshot is written
- * with corrected time if the correction was learned in that run: the first
- * byte is 'c', otherwise 'r' and raw time. On restore a corrected
- * line is converted to the new run's raw time, and the upload puts it back
- * exactly in place. If the new run has not learned the correction yet, the line is stored
- * as is: the error is then the difference of the corrections, seconds on a live clock.
+ * Time. The snapshot always survives a reboot, and if the clock was reset on
+ * power loss (a dead CR2032), raw stamps of the previous run have nothing to do
+ * with the new run's correction. The mark of the line (record.h) says which they
+ * are: final ones need no correction any more, and only a session during which
+ * no answer came is left with raw ones.
  *
  * The write goes through a temporary file. The window between deleting the old snapshot and
  * renaming the new one is closed by restore, which reads the temporary file
@@ -37,25 +33,20 @@
 #include <stddef.h>
 
 #include "str.h"
+#include "record.h"
 
-#define GOWITHME_CHECKPOINT_RAW       'r'
-#define GOWITHME_CHECKPOINT_CORRECTED 'c'
-
-/* Validates a snapshot that was read: a marker byte, then one object line
- * ending with a newline. Returns the line length including the
- * newline (it starts at buf + 1) or 0 if the snapshot is broken, for example
- * if power was lost in the middle of the write. */
-static size_t gowithme_checkpoint_parse(const char *buf, size_t len, char *marker)
+/* Whether what was read is a whole snapshot: one queue line with its mark and
+ * its newline. It is not if power was lost in the middle of the write. */
+static int gowithme_checkpoint_whole(const char *buf, size_t len)
 {
 	if(len < 4) return 0;
-	if(buf[0] != GOWITHME_CHECKPOINT_RAW && buf[0] != GOWITHME_CHECKPOINT_CORRECTED) return 0;
+	if(buf[0] != GOWITHME_LINE_RAW && buf[0] != GOWITHME_LINE_FINAL) return 0;
 	if(buf[1] != '{' || buf[len - 2] != '}' || buf[len - 1] != '\n') return 0;
 
 	for(size_t i = 1; i < len - 1; i++)
 		if(buf[i] == '\n' || !buf[i]) return 0;
 
-	*marker = buf[0];
-	return len - 1;
+	return 1;
 }
 
 /* The game and the length of a recovered session, for its notification: the
@@ -113,13 +104,12 @@ static int gowithme_checkpoint_summary(const char *line, size_t len, char *title
 #include <cell/cell_fs.h>
 
 #include "queue.h"
-#include "record.h"
 
 #define GOWITHME_CHECKPOINT_FILE GOWITHME_QUEUE_DIR "/open.jsonl"
 #define GOWITHME_CHECKPOINT_TMP  GOWITHME_QUEUE_DIR "/open.tmp"
 
-/* Marker, session line with newline and a spare byte: a read that
- * fills the buffer completely means "the file is longer than what we write". */
+/* A queue line and spare bytes: a read that fills the buffer
+ * completely means "the file is longer than what we write". */
 static char gowithme_checkpoint_buf[GOWITHME_RECORD_MAX + 2];
 
 static void gowithme_checkpoint_clear(void)
@@ -128,7 +118,7 @@ static void gowithme_checkpoint_clear(void)
 	cellFsUnlink(GOWITHME_CHECKPOINT_TMP);
 }
 
-/* Writes the whole snapshot: the marker is already in buf[0]. */
+/* Writes the whole snapshot. */
 static void gowithme_checkpoint_write(const char *buf, size_t len)
 {
 	int fd;
@@ -155,10 +145,6 @@ static void gowithme_checkpoint_write(const char *buf, size_t len)
 	cellFsRename(GOWITHME_CHECKPOINT_TMP, GOWITHME_CHECKPOINT_FILE);
 }
 
-/* Called at load, before the first snapshot of the new run, and after the first
- * heartbeat, so that the clock correction is already learned. Also on closing
- * a session during which the clock was set back (session.h). Returns 1
- * if the session from the snapshot went into the queue. */
 /* The game and length of the session the last recovery put in the queue, for
  * the notification after a console start (main.c); valid is 0 when the line
  * did not give them. */
@@ -169,6 +155,9 @@ static struct
 	int      valid;
 } gowithme_recovered;
 
+/* Called at load, before the first snapshot of the new run. Also on closing
+ * a session during which the clock was set back (session.h). Returns 1
+ * if the session from the snapshot went into the queue. */
 static int gowithme_checkpoint_recover(void)
 {
 	static const char *paths[2] = { GOWITHME_CHECKPOINT_FILE, GOWITHME_CHECKPOINT_TMP };
@@ -180,7 +169,6 @@ static int gowithme_checkpoint_recover(void)
 	{
 		int fd;
 		uint64_t got = 0;
-		char marker;
 
 		if(cellFsOpen(paths[i], CELL_FS_O_RDONLY, &fd, NULL, 0) != CELL_FS_SUCCEEDED)
 			continue;
@@ -190,20 +178,14 @@ static int gowithme_checkpoint_recover(void)
 
 		if(ret != CELL_FS_SUCCEEDED || got >= sizeof(gowithme_checkpoint_buf)) continue;
 
-		size_t len = gowithme_checkpoint_parse(gowithme_checkpoint_buf, (size_t)got, &marker);
-		if(!len) continue;
+		if(!gowithme_checkpoint_whole(gowithme_checkpoint_buf, (size_t)got)) continue;
 
-		char *line = gowithme_checkpoint_buf + 1;
+		/* The disk did not take it: the snapshot stays, for the next start. */
+		if(gowithme_queue_append(gowithme_checkpoint_buf, (size_t)got) != 0) return 0;
 
-		/* The stamps were corrected by the previous run, and the queue waits for the raw time
-		 * of this one: the upload will add the current correction back. */
-		if(marker == GOWITHME_CHECKPOINT_CORRECTED && gowithme_clock_synced)
-			gowithme_times_shift(line, len, -gowithme_clock_offset);
-
-		gowithme_queue_append(line, len);
 		recovered = 1;
-
-		gowithme_recovered.valid = gowithme_checkpoint_summary(line, len, gowithme_recovered.title,
+		gowithme_recovered.valid = gowithme_checkpoint_summary(gowithme_checkpoint_buf, (size_t)got,
+		                                                       gowithme_recovered.title,
 		                                                       sizeof(gowithme_recovered.title),
 		                                                       &gowithme_recovered.seconds);
 	}

@@ -211,7 +211,7 @@ static void gowithme_status_write(const gowithme_config_t *cfg, const gowithme_s
 	if(s->active)
 	{
 		char started[GOWITHME_ISO_LEN];
-		gowithme_iso_from_tick(started, gowithme_tick_correct(s->start_tick));
+		gowithme_iso_from_tick(started, gowithme_session_start(s));
 		p = gowithme_lit(p, end, started);
 	}
 	else p = gowithme_lit(p, end, "-");

@@ -37,22 +37,27 @@ static char gowithme_batch_lines[GOWITHME_BATCH_READ];
 static char gowithme_batch_body[GOWITHME_BATCH_BODY];
 static char gowithme_hb_body[GOWITHME_HEARTBEAT_MAX];
 
-/* Shifts the timestamps in the chunk of queue that was read by the current clock correction.
+/* Gives the queue lines that were read their final stamps (record.h), on the disk first and
+ * only then to the server: whatever happens to the answer, the next attempt repeats
+ * them. Returns 0 while there is nothing to correct them by: the next heartbeat's answer
+ * brings it.
  *
- * Sessions lie on disk in raw console time: offline there is nowhere to get
- * the correction, as it comes with the Date header, that is, only with the server's
- * response. By the time of upload the correction is already there, and it must be applied
- * to week-old sessions too. The case "the clock jumped while the console
- * stood without a network" is not cured by this: the console simply has no such information.
- */
-static void gowithme_batch_fix_times(char *buf, size_t len)
+ * Offline there is nowhere to get the correction, as it comes with the Date header, that is, only
+ * with the server's response. It must be applied to week-old sessions too. The case "the clock
+ * jumped while the console stood without a network" is not cured by this: the console simply
+ * has no such information. */
+static int gowithme_batch_settle(char *lines, size_t len)
 {
-	if(!gowithme_clock_synced) return;
+	if(gowithme_lines_final(lines, len)) return 1;
+	if(!gowithme_clock_synced) return 0;
 
-	gowithme_times_shift(buf, len, gowithme_clock_offset);
+	if(gowithme_lines_settle(lines, len, gowithme_clock_offset))
+		gowithme_queue_replace(len, lines, len);
+
+	return 1;
 }
 
-/* Returns the HTTP code or GOWITHME_HTTP_ERR_*. 0 means there was nothing to send.
+/* Returns the HTTP code or GOWITHME_HTTP_ERR_*. 0 means nothing was sent.
  *
  * outcome_out and total_out, if given, receive the session's fate by the server's
  * response (GOWITHME_REPLY_*) and the game total (how much the person has played
@@ -71,8 +76,7 @@ static int gowithme_upload_sessions(const gowithme_config_t *cfg, int *outcome_o
 	uint64_t len = gowithme_queue_read(gowithme_batch_lines, sizeof(gowithme_batch_lines));
 	if(!len) return 0;
 
-	/* The queue holds raw console time: we add the correction here. */
-	gowithme_batch_fix_times(gowithme_batch_lines, (size_t)len);
+	if(!gowithme_batch_settle(gowithme_batch_lines, (size_t)len)) return 0;
 
 	int count = gowithme_batch_build(gowithme_batch_lines, (size_t)len,
 	                            gowithme_batch_body, sizeof(gowithme_batch_body), &body_len);
@@ -119,7 +123,7 @@ static int gowithme_heartbeat_enough(const char *reply, size_t len)
 	return gowithme_reply_resync(reply, len) >= 0;
 }
 
-static int gowithme_send_heartbeat(const gowithme_config_t *cfg, const gowithme_session_t *s)
+static int gowithme_send_heartbeat(const gowithme_config_t *cfg, gowithme_session_t *s)
 {
 	char sent_at[GOWITHME_ISO_LEN];
 	char started_at[GOWITHME_ISO_LEN];
@@ -127,9 +131,7 @@ static int gowithme_send_heartbeat(const gowithme_config_t *cfg, const gowithme_
 
 	gowithme_iso_from_tick(sent_at, gowithme_tick_now());
 
-	/* The session holds a raw tick: we add the correction here, so that heartbeat
-	 * always goes out with the freshest learned one. */
-	gowithme_iso_from_tick(started_at, gowithme_tick_correct(s->start_tick));
+	gowithme_iso_from_tick(started_at, gowithme_session_start(s));
 
 	len = gowithme_build_heartbeat(gowithme_hb_body, sizeof(gowithme_hb_body), sent_at,
 	                          gowithme_sys_name, s->active, s->account, s->title_id, s->title,
@@ -143,6 +145,10 @@ static int gowithme_send_heartbeat(const gowithme_config_t *cfg, const gowithme_
 	                             &reply_len, gowithme_heartbeat_enough);
 
 	gowithme_status_hb(code);
+
+	/* The answer has just measured the clock; above 499 it may be a page from
+	 * somewhere on the way, which has not (http.h). */
+	if(code > 0 && code < 500) gowithme_session_settle(s);
 
 	if(code == 200 && gowithme_reply_resync(gowithme_batch_lines, reply_len) == 1)
 		gowithme_resync_asked = 1;

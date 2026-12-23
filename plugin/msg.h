@@ -91,8 +91,7 @@ static char *gowithme_fmt(char *p, const char *end, const char *tmpl, const char
  * The negative codes are our own and fill the whole range -1..-6
  * (http.h), so they can be turned into words with no remainder. Of the positive ones
  * we name those where the number explains nothing by itself: 401 is the most
- * common real refusal, 404 usually means the host and port point
- * at someone else's server. */
+ * common real refusal. */
 static const char *gowithme_code_word(int code)
 {
 	switch(code)

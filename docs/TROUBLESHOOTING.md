@@ -65,6 +65,7 @@ the session notifications:
 | no network | the console's network did not come up |
 | server not found | the name `gowithme.club` did not resolve: check DNS |
 | no connection, connection lost, no reply | the server could not be reached or did not answer |
+| bad reply | something else answered in place of gowithme.club, usually a router's or a provider's page about the internet; the data stays on the console |
 | token rejected (401) | the link was revoked on the site: open the installer, R1 "Settings", "Link again" |
 | too many requests (429) | the server asks to wait, the plugin will retry by itself |
 | server error (5xx) | a problem on our side, the data stays in the queue |

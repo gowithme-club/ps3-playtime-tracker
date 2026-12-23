@@ -7,10 +7,9 @@
  * Format: JSON Lines, one closed session per line, appended at the end.
  * On power loss the worst that is lost is the last line.
  *
- * Timestamps in the lines are **raw console clock, without correction**. Offline
- * there is nowhere to get the correction: it comes with the Date header in the server's response.
- * So the line is written as is, and shifted only on upload, when
- * the correction is known (gowithme_batch_fix_times in upload.h).
+ * A line starts with a mark: whether its timestamps are already by the server's
+ * clock or still by the console's (record.h). Offline there is nowhere to get the
+ * correction: it comes with the Date header in the server's response.
  */
 
 #ifndef GOWITHME_QUEUE_H
@@ -86,23 +85,23 @@ static uint64_t gowithme_queue_read(char *buf, size_t size)
 	return got;
 }
 
-/* Drops the first consumed bytes from the queue, keeping everything appended
- * later. The tail is moved through a temporary file so that a power loss in the middle of
- * the operation does not cut up what is not yet sent.
+/* Puts head, head_len bytes, in place of the first replaced bytes of the queue,
+ * keeping everything appended later. The new queue is written to a temporary file
+ * so that a power loss in the middle of the operation does not cut up what is not yet sent.
  *
- * The queue is replaced only if the tail was moved whole. If it failed (disk
+ * The queue is replaced only if the new one was written whole. If it failed (disk
  * full, read error), the queue stays as it was: what was sent will go
  * again and the server will discard it as duplicates, while what is unsent is intact. */
-static int gowithme_queue_consume(uint64_t consumed)
+static int gowithme_queue_replace(uint64_t replaced, const char *head, size_t head_len)
 {
 	int src, dst;
 	char *chunk = gowithme_queue_chunk;
 	uint64_t pos = 0;
 	int whole = 0;
 
-	if(!consumed) return 0;
+	if(!replaced) return 0;
 
-	if(consumed >= gowithme_queue_size())
+	if(!head_len && replaced >= gowithme_queue_size())
 	{
 		/* The temporary file goes first: left alone, at the next load it
 		 * would be taken for the queue (gowithme_queue_recover). */
@@ -114,7 +113,7 @@ static int gowithme_queue_consume(uint64_t consumed)
 	if(cellFsOpen(GOWITHME_QUEUE_FILE, CELL_FS_O_RDONLY, &src, NULL, 0) != CELL_FS_SUCCEEDED)
 		return -1;
 
-	if(cellFsLseek(src, (int64_t)consumed, CELL_FS_SEEK_SET, &pos) != CELL_FS_SUCCEEDED)
+	if(cellFsLseek(src, (int64_t)replaced, CELL_FS_SEEK_SET, &pos) != CELL_FS_SUCCEEDED)
 	{
 		cellFsClose(src);
 		return -1;
@@ -128,7 +127,11 @@ static int gowithme_queue_consume(uint64_t consumed)
 		return -1;
 	}
 
-	for(;;)
+	uint64_t head_put = 0;
+	int headed = !head_len || (cellFsWrite(dst, head, head_len, &head_put) == CELL_FS_SUCCEEDED &&
+	                           head_put == head_len);
+
+	while(headed)
 	{
 		uint64_t got = 0, put = 0;
 
@@ -150,6 +153,12 @@ static int gowithme_queue_consume(uint64_t consumed)
 	cellFsRename(GOWITHME_QUEUE_TMP, GOWITHME_QUEUE_FILE);
 
 	return 0;
+}
+
+/* Drops the first consumed bytes: the server has them. */
+static int gowithme_queue_consume(uint64_t consumed)
+{
+	return gowithme_queue_replace(consumed, NULL, 0);
 }
 
 /* At load: a shutdown between deleting the queue and renaming the

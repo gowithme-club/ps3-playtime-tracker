@@ -118,6 +118,26 @@ static int gowithme_http_reply_done(const char *reply, size_t len)
 	return len >= n && gowithme_strncmp(reply + len - n, tail, n) == 0;
 }
 
+/* Whether the server itself answered: everything it says is JSON, errors too.
+ *
+ * With the internet down or unpaid, a router or a provider answers any plain HTTP
+ * request with a page of its own, often with 200. Taken for the server's, such a
+ * page would empty the queue, and its clock, which on a router that has just come
+ * on may be years off, would date the sessions. */
+static int gowithme_http_ours(const char *reply, size_t len)
+{
+	static const char type[] = "application/json";
+	static const char body[] = "\r\n\r\n";
+
+	for(size_t i = 0; i < len; i++)
+	{
+		if(i + sizeof(body) - 1 <= len && gowithme_strncmp(reply + i, body, sizeof(body) - 1) == 0) return 0;
+		if(i + sizeof(type) - 1 <= len && gowithme_strncmp(reply + i, type, sizeof(type) - 1) == 0) return 1;
+	}
+
+	return 0;
+}
+
 #ifndef GOWITHME_HOST_TEST
 
 #include <sys/socket.h>
@@ -130,6 +150,8 @@ static int gowithme_http_reply_done(const char *reply, size_t len)
 #include "clock.h"
 
 /* Sends the body and returns the HTTP code of the response or GOWITHME_HTTP_ERR_*.
+ * A code below 500 is the server's own word: somebody else's page is a reply that
+ * cannot be understood.
  *
  * The response goes into resp (with a terminator), its length into *resp_len. It is
  * read until the server closes the connection, or the body or the buffer ends:
@@ -201,13 +223,9 @@ static int gowithme_http_exchange(const gowithme_config_t *cfg, const char *path
 
 	size_t total = (size_t)got;
 
-	/* Headers are parsed up to the terminator, not only by length. */
-	resp[total] = 0;
-
-	/* The Date header is in every response: we correct the console clock by it.
-	 * Immediately, on the first chunk: reading the tail below may take seconds,
-	 * and the correction compares Date with the clock at the moment the response arrives. */
-	gowithme_clock_sync(resp, total);
+	/* The moment the response arrives, for the clock correction below: reading
+	 * the tail may take seconds. */
+	const uint64_t arrived = gowithme_tick_raw();
 
 	int code = gowithme_parse_status(resp, total);
 
@@ -223,11 +241,17 @@ static int gowithme_http_exchange(const gowithme_config_t *cfg, const char *path
 		total += (size_t)got;
 	}
 
+	/* Headers are parsed up to the terminator, not only by length. */
 	resp[total] = 0;
 
 	socketclose(s);
 
 	*resp_len = total;
+
+	if(!gowithme_http_ours(resp, total)) return code >= 500 ? code : GOWITHME_HTTP_ERR_PARSE;
+
+	/* The Date header is in every response: we correct the console clock by it. */
+	gowithme_clock_sync(resp, total, arrived);
 
 	return code;
 }

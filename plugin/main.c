@@ -277,7 +277,7 @@ static void gowithme_autostart_try(int code, const gowithme_config_t *cfg)
  * on the fly. Its response brings the clock correction. We do not show success: the notification
  * before the request already said it. We show a refusal in words, because with it
  * a person will go to the settings or to support. */
-static void gowithme_first_heartbeat(const gowithme_config_t *cfg, const gowithme_session_t *session)
+static void gowithme_first_heartbeat(const gowithme_config_t *cfg, gowithme_session_t *session)
 {
 	int code = gowithme_send_heartbeat(cfg, session);
 
@@ -364,9 +364,8 @@ static void gowithme_thread(uint64_t arg)
 	 * adds the correction on output, when it is learned. */
 	gowithme_status.started_tick = gowithme_tick_raw();
 
-	/* We synchronize the clock before entering the loop: otherwise a session that closed in the first
-	 * half minute would go out with uncorrected stamps. The response to this request
-	 * brings the correction. */
+	/* The response to this request brings the clock correction, which the session an earlier
+	 * run left has to be dated by (upload.h). */
 	if(net_ready) gowithme_first_heartbeat(&cfg, &session);
 
 	/* The previous run may have ended in the middle of a game: the console was switched off without
@@ -391,7 +390,9 @@ static void gowithme_thread(uint64_t arg)
 		{
 			if(code == 200 && outcome == GOWITHME_REPLY_REFUSED) code = GOWITHME_MSG_REFUSED;
 
-			if(!(code == 200 && outcome == GOWITHME_REPLY_NOT_GAME))
+			/* A session the server already had was sent before the console went
+			 * off, and its notification was shown then. */
+			if(!(code == 200 && (outcome == GOWITHME_REPLY_NOT_GAME || outcome == GOWITHME_REPLY_DUPLICATE)))
 			{
 				gowithme_msg_session(gowithme_notify_msg, sizeof(gowithme_notify_msg),
 				                     gowithme_recovered.title, gowithme_recovered.seconds,
@@ -422,13 +423,19 @@ static void gowithme_thread(uint64_t arg)
 
 			if(net_ready && gowithme_running)
 			{
+				/* No answer in this run yet, and nothing to date the session by
+				 * (upload.h): the heartbeat goes first, for the correction or for
+				 * the reason why the session has to wait. */
+				const int asked = gowithme_clock_synced ? 0 : gowithme_send_heartbeat(&cfg, &session);
+
 				/* The closed session is already in the queue: we send at once. The response
 				 * brings the game total for the notification. */
 				code = gowithme_upload_sessions(&cfg, &outcome, &total);
+				if(!code && !gowithme_clock_synced) code = asked;
 
 				/* And a heartbeat right away: otherwise the dashboard learns of a game change
 				 * only a minute later. A technique from the Switch client. */
-				gowithme_send_heartbeat(&cfg, &session);
+				if(!asked) gowithme_send_heartbeat(&cfg, &session);
 				heartbeat_sent = 1;
 
 				/* "Sent" only if the queue is empty after that.

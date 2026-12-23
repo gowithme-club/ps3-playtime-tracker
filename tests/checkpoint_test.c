@@ -3,9 +3,7 @@
  * The snapshot is read at boot after a shutdown in the middle of a game, that is,
  * exactly when the write could have been cut off mid-way. A corrupt snapshot
  * must not get into the queue: the server rejects the whole batch, and with it
- * the neighbouring whole sessions. Also checked here is the conversion of the
- * corrected time to the raw time of the new boot: there and back, the stamps
- * must come back byte for byte.
+ * the neighbouring whole sessions.
  *
  *   make test-host
  */
@@ -17,7 +15,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "isotime.h"
 #include "checkpoint.h"
 
 static int failures = 0;
@@ -33,70 +30,44 @@ static void ok(int cond, const char *what)
              "\"startedAt\":\"2026-10-11T12:45:53Z\"," \
              "\"endedAt\":\"2026-10-11T15:38:07Z\",\"seconds\":10334}\n"
 
-static size_t parse(const char *buf, char *marker)
-{
-	return gowithme_checkpoint_parse(buf, strlen(buf), marker);
-}
+static int whole(const char *buf) { return gowithme_checkpoint_whole(buf, strlen(buf)); }
 
 int main(void)
 {
-	char marker = 0;
+	printf("a snapshot that was read:\n");
 
-	printf("snapshot parsing:\n");
-	{
-		size_t len = parse("c" LINE, &marker);
-		ok(len == strlen(LINE) && marker == 'c', "corrected snapshot: whole line");
-
-		len = parse("r" LINE, &marker);
-		ok(len == strlen(LINE) && marker == 'r', "raw snapshot: whole line");
-	}
+	ok(whole("c" LINE), "with final stamps");
+	ok(whole("r" LINE), "with raw stamps");
 
 	{
 		char cut[sizeof("c" LINE)];
 
 		strcpy(cut, "c" LINE);
 		cut[strlen(cut) - 1] = 0;
-		ok(!parse(cut, &marker), "no newline: the write was cut off");
+		ok(!whole(cut), "no newline: the write was cut off");
 
 		strcpy(cut, "c" LINE);
 		cut[40] = 0;
-		ok(!parse(cut, &marker), "cut in the middle");
+		ok(!whole(cut), "cut in the middle");
 	}
 
-	ok(!parse("", &marker), "empty file");
-	ok(!parse("x" LINE, &marker), "unknown marker");
-	ok(!parse(LINE, &marker), "line without a marker");
-	ok(!parse("c" LINE LINE, &marker), "two lines instead of one");
+	ok(!whole(""), "empty file");
+	ok(!whole("x" LINE), "unknown mark");
+	ok(!whole(LINE), "line without a mark");
+	ok(!whole("c" LINE LINE), "two lines instead of one");
 
 	{
 		/* Zeros instead of the tail: this is what a file looks like when space was
 		 * allocated for it but the write did not finish. */
 		char buf[] = "c{\"account\":\"x\"\0\0\0}\n";
-		ok(!gowithme_checkpoint_parse(buf, sizeof(buf) - 1, &marker), "zeros in the middle of the line");
-	}
-
-	printf("time between boots:\n");
-	{
-		char line[] = LINE;
-		const int64_t offset = -90LL * 1000000LL; /* the clock was a minute and a half fast */
-
-		/* Restore: from the corrected time to the raw time of the new boot… */
-		gowithme_times_shift(line, strlen(line), -offset);
-		ok(strstr(line, "\"startedAt\":\"2026-10-11T12:47:23Z\"") != NULL &&
-		   strstr(line, "\"endedAt\":\"2026-10-11T15:39:37Z\"") != NULL,
-		     "the raw time of the new boot goes into the queue");
-		ok(strstr(line, "\"seconds\":10334}") != NULL, "duration untouched");
-
-		/* …and sending adds the correction back. */
-		gowithme_times_shift(line, strlen(line), offset);
-		ok(strcmp(line, LINE) == 0, "the server gets the same thing that was in the snapshot");
+		ok(!gowithme_checkpoint_whole(buf, sizeof(buf) - 1), "zeros in the middle of the line");
 	}
 
 	printf("recovered session for its notification:\n");
 	{
 		char title[64];
 		uint32_t seconds = 0;
-		ok(gowithme_checkpoint_summary(LINE, strlen(LINE), title, sizeof(title), &seconds) &&
+		ok(gowithme_checkpoint_summary("c" LINE, strlen("c" LINE), title, sizeof(title), &seconds) &&
 		   strcmp(title, "ACE COMBAT ASSAULT HORIZON") == 0 && seconds == 10334, "game and length");
 
 		static const char esc[] = "{\"account\":\"A\",\"titleId\":\"X\",\"title\":\"Say \\\"Hi\\\" \\\\ go\","

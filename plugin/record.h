@@ -59,6 +59,23 @@ static size_t gowithme_build_session(char *out, size_t out_size,
 	return (size_t)(p - out);
 }
 
+/* A queue line is a mark and a session: `c{"account":…}`. The mark says whose
+ * clock the stamps are by.
+ *
+ * Final: by the server's, and never touched again. The server knows a session it
+ * already has by its start alone, while the correction is learned anew after
+ * every console start and comes out a second or two different: a session sent
+ * again after its answer was lost must carry the very same stamps, or it is
+ * stored twice.
+ *
+ * Raw: by the console's own, which may be years off. No answer came while the
+ * session lasted, so there was nothing to correct by. Such a line is corrected
+ * and marked final on the disk before it is first sent (upload.h).
+ *
+ * A line without a mark is from before 1.4.0, and raw. */
+#define GOWITHME_LINE_FINAL 'c'
+#define GOWITHME_LINE_RAW   'r'
+
 /* A whole session in a queue line: from the last `{"account":"` to the end.
  *
  * A queue line is one session object. If power was lost in the middle of an append,
@@ -90,6 +107,66 @@ static const char *gowithme_queue_line_session(const char *line, size_t len, siz
 	return NULL;
 }
 
+/* The next whole session in the lines from *at to stop, or NULL when there are
+ * no more; *at moves past its line. Lines with only a fragment are skipped. */
+static const char *gowithme_lines_next(const char **at, const char *stop, size_t *len)
+{
+	while(*at < stop)
+	{
+		const char *line = *at;
+		const char *nl = line;
+		while(nl < stop && *nl != '\n') nl++;
+
+		*at = nl + 1;
+
+		const char *session = gowithme_queue_line_session(line, (size_t)(nl - line), len);
+		if(session) return session;
+	}
+
+	return NULL;
+}
+
+/* Whether every session in the lines has its final stamps. */
+static int gowithme_lines_final(const char *lines, size_t lines_len)
+{
+	const char *at = lines;
+	const char *session;
+	size_t len;
+
+	while((session = gowithme_lines_next(&at, lines + lines_len, &len)) != NULL)
+		if(session == lines || session[-1] != GOWITHME_LINE_FINAL) return 0;
+
+	return 1;
+}
+
+/* Moves the stamps that are not final yet by offset, the clock correction, and
+ * marks them final. In place: neither a stamp nor a mark changes its width.
+ * Returns whether every line has its mark now and so may take its place on the
+ * disk. A line without one has no room for it: put back corrected, it would be
+ * corrected again. */
+static int gowithme_lines_settle(char *lines, size_t lines_len, int64_t offset)
+{
+	const char *at = lines;
+	const char *session;
+	size_t len;
+	int marked = 1;
+
+	while((session = gowithme_lines_next(&at, lines + lines_len, &len)) != NULL)
+	{
+		char *own = lines + (session - lines);
+		char *mark = own > lines ? own - 1 : NULL;
+
+		if(mark && *mark == GOWITHME_LINE_FINAL) continue;
+
+		gowithme_times_shift(own, len, offset);
+
+		if(mark && *mark == GOWITHME_LINE_RAW) *mark = GOWITHME_LINE_FINAL;
+		else marked = 0;
+	}
+
+	return marked;
+}
+
 /* Joins queue lines into {"sessions":[...]}: from each line the
  * whole session is taken, fragments are skipped. Returns the number of sessions in the batch. */
 static int gowithme_batch_build(const char *lines, size_t lines_len,
@@ -101,28 +178,18 @@ static int gowithme_batch_build(const char *lines, size_t lines_len,
 
 	p = gowithme_lit(p, end, "{\"sessions\":[");
 
-	const char *line = lines;
-	const char *stop = lines + lines_len;
+	const char *at = lines;
+	const char *session;
+	size_t session_len;
 
-	while(line < stop)
+	while((session = gowithme_lines_next(&at, lines + lines_len, &session_len)) != NULL)
 	{
-		const char *nl = line;
-		while(nl < stop && *nl != '\n') nl++;
+		if(count) p = gowithme_lit(p, end, ",");
 
-		size_t session_len = 0;
-		const char *session = gowithme_queue_line_session(line, (size_t)(nl - line), &session_len);
-
-		if(session)
-		{
-			if(count) p = gowithme_lit(p, end, ",");
-
-			/* The session is already a ready JSON object: copy as is. */
-			for(size_t i = 0; i < session_len && p < end - 1; i++) *p++ = session[i];
-			*p = 0;
-			count++;
-		}
-
-		line = nl + 1;
+		/* The session is already a ready JSON object: copy as is. */
+		for(size_t i = 0; i < session_len && p < end - 1; i++) *p++ = session[i];
+		*p = 0;
+		count++;
 	}
 
 	p = gowithme_lit(p, end, "]}");

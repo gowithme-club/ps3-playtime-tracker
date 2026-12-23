@@ -38,7 +38,7 @@ static const struct { unsigned long long tick; const char *iso; } anchors[] = {
 	{ 63922513332000000ULL, "2026-08-16T21:42:12Z" },
 };
 
-/* The same as gowithme_batch_fix_times does with a known correction. */
+/* The same as gowithme_lines_settle does to a raw line (record.h). */
 static void fix_times(char *buf, size_t len, long long offset)
 {
 	gowithme_times_shift(buf, len, offset);

@@ -128,6 +128,22 @@ int main(void)
 		else { printf("  FAIL the end of the reply was determined wrongly\n"); failures++; }
 	}
 
+	printf("whose reply it is:\n");
+
+	{
+		static const char server[] = "HTTP/1.1 401 Unauthorized\r\nDate: Fri, 02 Oct 2026 12:00:00 GMT\r\n"
+		                             "Content-Type: application/json; charset=utf-8\r\n\r\n{\"error\":\"no\"}";
+		static const char router[] = "HTTP/1.1 200 OK\r\nDate: Thu, 01 Jan 2015 00:12:00 GMT\r\n"
+		                             "Content-Type: text/html\r\n\r\n<html>application/json</html>";
+		static const char bare[]   = "HTTP/1.1 200 OK\r\n\r\n";
+		static const char cut[]    = "HTTP/1.1 200 OK\r\nContent-Type: application/js";
+
+		check_int("JSON: the server's own, an error too", gowithme_http_ours(server, sizeof(server) - 1), 1);
+		check_int("a page: a router's or a provider's", gowithme_http_ours(router, sizeof(router) - 1), 0);
+		check_int("no type at all", gowithme_http_ours(bare, sizeof(bare) - 1), 0);
+		check_int("the headers cut before the type ends", gowithme_http_ours(cut, sizeof(cut) - 1), 0);
+	}
+
 	if(failures) { printf("failed: %d\n", failures); return 1; }
 	printf("all checks passed\n");
 	return 0;

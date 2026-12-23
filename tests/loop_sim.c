@@ -61,17 +61,24 @@ typedef struct
 	uint8_t  data[FILE_MAX];
 } file_t;
 
-enum { SERVER_OK, SERVER_DOWN, SERVER_ERROR };
+/* SERVER_ROUTER: the internet is down, and the router answers any request with
+ * a page of its own, with a clock that has not been set since it came on.
+ * SERVER_GATEWAY: what stands in front of the server says it cannot reach it. */
+enum { SERVER_OK, SERVER_DOWN, SERVER_ERROR, SERVER_ROUTER, SERVER_GATEWAY };
 
 typedef struct
 {
 	int64_t now;                 /* the true time, seconds since 1970 */
+	uint32_t now_us;             /* its microseconds: they stand still, and change overnight */
 	int64_t skew;                /* the console's clock minus the true time */
+	uint32_t skew_us;            /* and the microseconds of that */
 
 	char game_id[10];            /* what runs; empty: the XMB */
 	char game_title[64];
 	int  loading;                /* a game is on its way: no XMB, and vsh does not name it yet */
 	int  user;                   /* the profile that is in */
+
+	int  disk_full;              /* nothing more can be written */
 
 	/* A bad place on the disk: reads of this set's file from here on fail. */
 	char     bad_set[20];
@@ -80,6 +87,7 @@ typedef struct
 	/* The server. */
 	int  server;
 	int  resync;                 /* it asks for every trophy set again */
+	int  cut_when_taken;         /* the power goes as it takes a session: the answer is lost */
 	char refused[20];            /* a trophy set it answers 400 to */
 	struct { char account[32]; char set[20]; uint32_t id; } known[KNOWN_MAX];
 	uint32_t known_count;
@@ -168,7 +176,7 @@ uint64_t sim_syscall(int number) { (void)number; return (uint64_t)-1; }
 
 int cellRtcGetCurrentTick(CellRtcTick *tick)
 {
-	tick->tick = (uint64_t)(console_now() + EPOCH_SEC) * 1000000ULL;
+	tick->tick = (uint64_t)(console_now() + EPOCH_SEC) * 1000000ULL + W->now_us + W->skew_us;
 	return 0;
 }
 
@@ -310,6 +318,7 @@ int cellFsWrite(int fd, const void *buf, uint64_t size, uint64_t *put)
 	handle_t *h = &handles[fd];
 
 	disk_change();
+	if(W->disk_full) { if(put) *put = 0; return (int)IO_ERROR; }
 	if(h->flags & CELL_FS_O_APPEND) h->pos = h->file->size;
 	if(h->pos + size > FILE_MAX) { fprintf(stderr, "a file outgrew the simulator: %s\n", h->file->path); exit(2); }
 
@@ -497,10 +506,12 @@ static void respond(int code, const char *json)
 
 static void serve_heartbeat(const char *body)
 {
-	char game[16], json[256];
+	const char *current = strstr(body, "\"current\":[");
+	char game[16], since[24], json[256];
 
-	json_text(strstr(body, "\"current\":["), "titleId", game, sizeof(game));
-	note("HEARTBEAT %s", game[0] ? game : "xmb");
+	json_text(current, "titleId", game, sizeof(game));
+	json_text(current, "startedAt", since, sizeof(since));
+	note("HEARTBEAT %s since=%s", game[0] ? game : "xmb", since);
 
 	snprintf(json, sizeof(json),
 		"{\"sessionsWatermark\":\"2026-01-01T00:00:00.000Z\",\"resyncTrophies\":%s,"
@@ -548,6 +559,8 @@ static void serve_sessions(const char *body)
 			accepted ? "," : "", title, started, ended, seconds, total);
 		accepted++;
 	}
+
+	if(W->cut_when_taken) { W->cut_when_taken = 0; note("POWER CUT"); _exit(0); }
 
 	static char whole[4608];
 	snprintf(whole, sizeof(whole), "{\"accepted\":%d,\"duplicates\":%d,\"rejected\":[],"
@@ -616,7 +629,23 @@ static void serve(void)
 	const char *body = strstr(request, "\r\n\r\n");
 	body = body ? body + 4 : "";
 
-	if(W->server == SERVER_ERROR)
+	if(W->server == SERVER_ROUTER)
+	{
+		note("ROUTER");
+		reply_len = (size_t)snprintf(reply, sizeof(reply),
+			"HTTP/1.1 200 OK\r\nDate: Thu, 01 Jan 2015 00:12:00 GMT\r\nContent-Type: text/html\r\n\r\n"
+			"<html><title>No internet connection</title></html>");
+		reply_at = 0;
+	}
+	else if(W->server == SERVER_GATEWAY)
+	{
+		note("GATEWAY 502");
+		reply_len = (size_t)snprintf(reply, sizeof(reply),
+			"HTTP/1.1 502 Bad Gateway\r\nDate: Thu, 01 Jan 2015 00:12:00 GMT\r\nContent-Type: text/html\r\n\r\n"
+			"<html><title>Bad gateway</title></html>");
+		reply_at = 0;
+	}
+	else if(W->server == SERVER_ERROR)
 	{
 		note("ERROR 500 %.*s", (int)strcspn(request, " \r") + (int)strcspn(request + strcspn(request, " \r") + 1, " \r") + 1, request);
 		respond(500, "{\"error\":\"Internal error\"}");
@@ -766,7 +795,7 @@ static void *getNIDfunc(const char *module, uint32_t nid)
 
 /* ---------- a start of the console and what happens during it ---------- */
 
-enum { GAME = 1, QUIT, EARN, OFF, UNLOAD, SERVER, RESYNC, CONFIG_EDIT, LOADING };
+enum { GAME = 1, QUIT, EARN, OFF, UNLOAD, SERVER, RESYNC, CONFIG_EDIT, LOADING, CLOCK, DISK_FULL };
 
 /* at: seconds since the console came on. */
 typedef struct { int at; int what; const char *a; const char *b; int n; } event_t;
@@ -860,6 +889,8 @@ static void run_events(void)
 		case UNLOAD: note("UNLOAD"); gowithme_running = 0; break;
 		case SERVER: W->server = e->n; break;
 		case RESYNC: W->resync = 1; break;
+		case CLOCK:  W->skew += e->n; note("CLOCK"); break;
+		case DISK_FULL: W->disk_full = e->n; break;
 		case CONFIG_EDIT: put_text("/dev_hdd0/plugins/gowithme.club.cfg", e->a); note("CONFIG"); break;
 		}
 	}
@@ -987,6 +1018,8 @@ static void new_console(void)
 {
 	memset(W, 0, sizeof(*W));
 	W->now = 1797000000; /* a day in December 2026 */
+	W->now_us = 700000;
+	W->skew_us = 600000;
 	W->user = 1;
 
 	put_text(CONFIG, "token = simulated-token\r\n");
@@ -1016,7 +1049,14 @@ static void story(const char *title)
 	printf("%s:\n", title);
 }
 
-static void night_passes(void) { W->now += 9 * 3600; }
+/* The console's clock gains a second a night, and the next start falls on another
+ * moment of one: the correction it learns is never quite the last one's. */
+static void night_passes(void)
+{
+	W->now += 9 * 3600;
+	W->now_us = (W->now_us + 370000) % 1000000;
+	W->skew++;
+}
 
 /* A console that has had the tracker for a while: its sets have all gone. */
 static void settled_console(int sets)
@@ -1670,6 +1710,377 @@ static void the_plugin_is_unloaded(void)
 	check("what was played reaches the server after the next start", count("SESSION BLUS30001"), 1);
 }
 
+/* Whether every heartbeat of the game and its session name the same start. */
+static int one_start(const char *game)
+{
+	char find[32], since[24], from[24];
+	const char *session, *beat;
+
+	snprintf(find, sizeof(find), "SESSION %s", game);
+	session = line(find, 1, NULL);
+	if(!session || sscanf(strstr(session, "from "), "from %23s", from) != 1) return 0;
+
+	snprintf(find, sizeof(find), "HEARTBEAT %s", game);
+	for(int n = 1; (beat = line(find, n, NULL)) != NULL; n++)
+		if(sscanf(strstr(beat, "since="), "since=%23s", since) != 1 || strcmp(since, from) != 0) return 0;
+
+	return 1;
+}
+
+/* How far the start the server has for the nth session is from the time of an event. */
+static long start_off(int nth, int64_t started)
+{
+	const char *session = line("SESSION ", nth, NULL);
+	const char *from = session ? strstr(session, "from ") : NULL;
+
+	return from ? (long)(iso_seconds(from + 5) - started) : 1 << 30;
+}
+
+/* The nth session's end minus its start, less the length it claims. */
+static long span_off(int nth)
+{
+	const char *session = line("SESSION ", nth, NULL);
+	const char *from = session ? strstr(session, "from ") : NULL;
+	const char *to = session ? strstr(session, " to ") : NULL;
+
+	if(!from || !to) return 1 << 30;
+	return (long)(iso_seconds(to + 4) - iso_seconds(from + 5)) - atol(session + strlen("SESSION BLUS30001 "));
+}
+
+static void an_answer_that_is_lost(void)
+{
+	story("the power goes after the server took the session, before its answer came");
+	settled_console(3);
+	W->cut_when_taken = 1;
+
+	const int64_t on = W->now;
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 1840, QUIT, 0, 0, 0 },
+		{ 2400, OFF, 0, 0, 0 },
+	};
+	const event_t quiet[] = { { 300, OFF, 0, 0, 0 } };
+	boot(evening);
+	check("the server has it, the console does not know", count("SESSION ") == 1 && count("POWER CUT") == 1, 1);
+
+	/* The console's clock gains four seconds by the next evening. */
+	night_passes();
+	W->skew += 4;
+	boot(quiet);
+	check("it goes again and the server knows it", count("DUPLICATE BLUS30001"), 1);
+	check("so it is there once", count("SESSION "), 1);
+	check_within("with the time it was played", start_off(1, on + 40), 0, 62);
+
+	story("the same after an evening offline");
+	settled_console(3);
+	const int64_t offline_on = W->now;
+	W->server = SERVER_DOWN;
+	boot(evening);
+	check("nothing goes", count("SESSION "), 0);
+
+	night_passes();
+	W->server = SERVER_OK;
+	W->cut_when_taken = 1;
+	boot(quiet);
+	check("the next evening it goes, and the answer is lost", count("SESSION ") == 1 && count("POWER CUT") == 1, 1);
+
+	night_passes();
+	W->skew += 4;
+	boot(quiet);
+	check("it goes again and the server knows it", count("DUPLICATE BLUS30001"), 1);
+	check("so it is there once", count("SESSION "), 1);
+	check_within("with the time it was played", start_off(1, offline_on + 40), 0, 62);
+
+	night_passes();
+	forget_the_log();
+	boot(quiet);
+	check("and then it is done", count("SESSION ") + count("DUPLICATE "), 0);
+}
+
+static void sessions_an_earlier_version_left(void)
+{
+	story("an update finds sessions of the earlier version still waiting");
+	settled_console(3);
+
+	/* The console's clock is an hour fast, and the old lines have no marks. */
+	W->skew = 3600;
+	const int64_t left = W->now - 86400;
+	char queue[512], started[24], ended[24];
+	time_t from = (time_t)(left + W->skew), to = from + 1800;
+
+	strftime(started, sizeof(started), "%Y-%m-%dT%H:%M:%SZ", gmtime(&from));
+	strftime(ended, sizeof(ended), "%Y-%m-%dT%H:%M:%SZ", gmtime(&to));
+	snprintf(queue, sizeof(queue), "{\"account\":\"skyrunner\",\"titleId\":\"BLES40002\",\"title\":\"Sky Game\","
+	         "\"platform\":\"ps3\",\"startedAt\":\"%s\",\"endedAt\":\"%s\",\"seconds\":1800}\n", started, ended);
+	put_text("/dev_hdd0/tmp/gowithme.club/queue.jsonl", queue);
+
+	const event_t offline[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 700, QUIT, 0, 0, 0 },
+		{ 900, OFF, 0, 0, 0 },
+	};
+	W->server = SERVER_DOWN;
+	const int64_t on = W->now;
+	boot(offline);
+
+	/* The server answers with errors for a while, then takes them. */
+	night_passes();
+	const event_t next_day[] = {
+		{ 400, SERVER, 0, 0, SERVER_OK },
+		{ 700, OFF, 0, 0, 0 },
+	};
+	W->server = SERVER_ERROR;
+	boot(next_day);
+
+	check("they are offered several times", count("ERROR 500 POST /ingest/v1/sessions") > 3, 1);
+	check("both go", count("SESSION "), 2);
+	check_within("the old one with the time it was played", start_off(1, left), -5, 5);
+	check_within("and the new one", start_off(2, on + 40), 0, 62);
+}
+
+static void the_network_comes_between_two_requests(void)
+{
+	story("the network comes up after the first heartbeat failed, on a console with a dead clock");
+
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 700, OFF, 0, 0, 0 },
+	};
+	const event_t quiet[] = { { 300, OFF, 0, 0, 0 } };
+
+	/* First with the network away for good, to learn when the queue is offered. */
+	settled_console(3);
+	W->server = SERVER_DOWN;
+	W->skew = -20LL * 365 * 86400;
+	const int64_t played_on = W->now;
+	boot(evening);
+	night_passes();
+
+	static world_t before;
+	memcpy(&before, W, sizeof(before));
+	forget_the_log();
+	const int64_t on = W->now;
+	boot(quiet);
+	const int offered = (int)(when("NO NETWORK", 1) - on) + 1;
+
+	memcpy(W, &before, sizeof(before));
+	forget_the_log();
+	const event_t up[] = { { offered, SERVER, 0, 0, SERVER_OK }, { 300, OFF, 0, 0, 0 } };
+	boot(up);
+
+	check("one session goes", count("SESSION "), 1);
+	check("only after an answer has set the clock right", when("HEARTBEAT ", 1) >= 0 && when("HEARTBEAT ", 1) < when("SESSION ", 1), 1);
+	check_within("so with the time it was played", start_off(1, played_on + 40), 0, 62);
+}
+
+static void a_snapshot_that_comes_back(void)
+{
+	story("the disk forgets that a closed session's snapshot was deleted");
+
+	static world_t before;
+	static file_t snapshot;
+	const event_t in_the_game[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 1840, OFF, 0, 0, 0 },
+	};
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 1840, QUIT, 0, 0, 0 },
+		{ 2400, OFF, 0, 0, 0 },
+	};
+	const event_t quiet[] = { { 300, OFF, 0, 0, 0 } };
+	const char *path = "/dev_hdd0/tmp/gowithme.club/open.jsonl";
+
+	settled_console(3);
+	memcpy(&before, W, sizeof(before));
+	boot(in_the_game);
+	memcpy(&snapshot, file_find(path), sizeof(snapshot));
+
+	memcpy(W, &before, sizeof(before));
+	boot(evening);
+	check("the session has gone", count("SESSION "), 1);
+	check("with its notification", count("TOAST Road Game"), 1);
+
+	memcpy(file_make(path), &snapshot, sizeof(snapshot));
+	night_passes();
+	boot(quiet);
+	check("the server knows the snapshot for the same session", count("DUPLICATE BLUS30001"), 1);
+	check("and does not take it for another", count("SESSION "), 1);
+	check("the notification is not shown again", count("TOAST Road Game"), 1);
+}
+
+static void a_clock_that_moves(void)
+{
+	story("the console's clock jumps ahead by three seconds during the game");
+	settled_console(3);
+
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 900, CLOCK, 0, 0, 3 },
+		{ 1840, QUIT, 0, 0, 0 },
+		{ 2000, OFF, 0, 0, 0 },
+	};
+	boot(evening);
+	check("the start stays what it was, in every heartbeat and in the session", one_start("BLUS30001"), 1);
+	check("and the end is as far from it as the session is long", span_off(1), 0);
+	check("the session goes once", count("SESSION ") == 1 && count("DUPLICATE ") == 0, 1);
+
+	story("the player sets the console's clock two years ahead and starts a game");
+	settled_console(3);
+
+	const int64_t on = W->now;
+	const event_t cheating[] = {
+		{ 130, CLOCK, 0, 0, 2 * 365 * 86400 },
+		{ 131, GAME, "BLUS30001", "Road Game", 0 },
+		{ 1840, QUIT, 0, 0, 0 },
+		{ 2000, OFF, 0, 0, 0 },
+	};
+	boot(cheating);
+	check("the session goes", count("SESSION "), 1);
+	check_within("with the time it was played", start_off(1, on + 131), 0, 62);
+
+	story("the same while something in front of the server answers that it is away");
+	settled_console(3);
+
+	const int64_t again = W->now;
+	const event_t behind[] = {
+		{ 130, CLOCK, 0, 0, 2 * 365 * 86400 },
+		{ 131, SERVER, 0, 0, SERVER_GATEWAY },
+		{ 132, GAME, "BLUS30001", "Road Game", 0 },
+		{ 600, SERVER, 0, 0, SERVER_OK },
+		{ 1840, QUIT, 0, 0, 0 },
+		{ 2000, OFF, 0, 0, 0 },
+	};
+	boot(behind);
+	check("its page was seen during the game", count("GATEWAY") > 3, 1);
+	check("the session goes", count("SESSION "), 1);
+	check_within("with the time it was played", start_off(1, again + 132), 0, 62);
+}
+
+static void no_network_all_evening(void)
+{
+	story("there is no network from the console's start");
+	settled_console(3);
+
+	static world_t before;
+	memcpy(&before, W, sizeof(before));
+
+	const int64_t on = W->now;
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 700, QUIT, 0, 0, 0 },
+		{ 1000, OFF, 0, 0, 0 },
+	};
+	W->server = SERVER_DOWN;
+	boot(evening);
+
+	const char *toast = line("TOAST Road Game", 1, NULL);
+	check("the session's notification says why it has not gone", toast && strstr(toast, "(-3)") != NULL, 1);
+
+	/* The last failed request of the game, and the network right behind it. */
+	int nth = 1;
+	while(when("NO NETWORK", nth + 1) >= 0 && when("NO NETWORK", nth + 1) - on < 700) nth++;
+	const int up = (int)(when("NO NETWORK", nth) - on) + 1;
+
+	story("the network comes up in the last minute of the game");
+	memcpy(W, &before, sizeof(before));
+	const event_t lucky[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ up, SERVER, 0, 0, SERVER_OK },
+		{ up + 10, QUIT, 0, 0, 0 },
+		{ 1000, OFF, 0, 0, 0 },
+	};
+	W->server = SERVER_DOWN;
+	boot(lucky);
+
+	check("the session goes at once", count("SESSION BLUS30001"), 1);
+	check_within("in the first minute on the XMB", when("SESSION ", 1) - on - up - 10, 0, 62);
+	check_within("with the time it was played", start_off(1, on + 40), 0, 62);
+	toast = line("TOAST Road Game", 1, NULL);
+	check("and its notification says so", toast && strstr(toast, "recorded") != NULL, 1);
+}
+
+static void the_router_answers(void)
+{
+	story("the internet is down and the router answers with a page of its own");
+	settled_console(3);
+
+	const int64_t on = W->now;
+	const event_t evening[] = {
+		{ 20, SERVER, 0, 0, SERVER_ROUTER },
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 400, EARN, "NPWR00001_00", 0, 11 },
+		{ 700, QUIT, 0, 0, 0 },
+		{ 1000, SERVER, 0, 0, SERVER_OK },
+		{ 1400, OFF, 0, 0, 0 },
+	};
+	boot(evening);
+
+	check("its 200 is not taken for the server's", count("ROUTER") > 10, 1);
+	check("the session arrives once the internet is back", count("SESSION BLUS30001"), 1);
+	check_within("with the time it was played, not the router's", start_off(1, on + 40), 0, 62);
+	check("the trophy arrives too", count("TROPHIES NPWR00001_00"), 1);
+
+	story("the router answers from the console's start to its switch-off");
+	settled_console(3);
+
+	const int64_t off_line = W->now;
+	const event_t alone[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 700, OFF, 0, 0, 0 },
+	};
+	W->server = SERVER_ROUTER;
+	boot(alone);
+
+	night_passes();
+	W->server = SERVER_OK;
+	const event_t next_day[] = { { 300, OFF, 0, 0, 0 } };
+	boot(next_day);
+	check("the session arrives the next day", count("SESSION BLUS30001"), 1);
+	check_within("with the time it was played", start_off(1, off_line + 40), 0, 62);
+}
+
+static void a_full_disk(void)
+{
+	story("the disk is full when the game is quit");
+	settled_console(3);
+
+	const event_t evening[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 1200, DISK_FULL, 0, 0, 1 },
+		{ 1210, QUIT, 0, 0, 0 },
+		{ 1500, DISK_FULL, 0, 0, 0 },
+		{ 1700, OFF, 0, 0, 0 },
+	};
+	boot(evening);
+	check("the queue does not take the session", count("SESSION "), 0);
+
+	night_passes();
+	const event_t next_day[] = { { 300, OFF, 0, 0, 0 } };
+	boot(next_day);
+	check("its snapshot goes after the next start", count("SESSION BLUS30001"), 1);
+	check_within("nineteen minutes of twenty", number(line("SESSION ", 1, NULL), "BLUS30001 "), 1080, 1170);
+
+	story("the disk is full at the start after a switch-off from the game");
+	settled_console(3);
+
+	const event_t cut_short[] = {
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 1240, OFF, 0, 0, 0 },
+	};
+	boot(cut_short);
+
+	night_passes();
+	W->disk_full = 1;
+	const event_t full[] = { { 300, DISK_FULL, 0, 0, 0 }, { 400, OFF, 0, 0, 0 } };
+	boot(full);
+	check("the queue does not take the snapshot", count("SESSION "), 0);
+
+	night_passes();
+	boot(next_day);
+	check("it waits for the start after that", count("SESSION BLUS30001"), 1);
+}
+
 /* What the server has of the evening the power-cut stories play. */
 static int sessions_taken(void)
 {
@@ -1685,16 +2096,52 @@ static int trophy_taken(void)
 	return 0;
 }
 
-/* An evening with a trophy, and the power cut at every single disk change of it
- * in turn: first during the evening itself, then during the start that picks up
- * after a switch-off from the game. Whatever the moment, two quiet starts later
+typedef struct
+{
+	int cuts, in_play;
+	int lost_sessions, doubled_sessions, lost_trophies, lost_configs, lost_marks;
+} cuts_t;
+
+/* A start of the console from where the world stands, and the power cut at every
+ * single disk change of it in turn. Whatever the moment, two quiet starts later
  * the server must have the session, once, and the trophy, and the console its
- * link. */
+ * link. played: both are on the disk already when the start begins. */
+static void cut_every_write(const event_t *events, int n, int played, cuts_t *c)
+{
+	static world_t before;
+	const event_t quiet[] = { { 400, OFF, 0, 0, 0 } };
+
+	memcpy(&before, W, sizeof(before));
+	boot_with(events, n);
+
+	for(uint32_t cut = 1, changes = W->changes; cut <= changes; cut++)
+	{
+		memcpy(W, &before, sizeof(before));
+		W->dies_at = cut;
+		boot_with(events, n);
+		W->dies_at = 0;
+
+		/* Before the session's first snapshot there is nothing of it to lose. */
+		const int session = played || (count("GAME ") > 0 && when("POWER CUT", 1) - when("GAME ", 1) > 130);
+		const int trophy = played || count("EARN ") > 0;
+
+		night_passes();
+		boot(quiet);
+		night_passes();
+		boot(quiet);
+
+		if(session && sessions_taken() == 0) c->lost_sessions++;
+		if(sessions_taken() > 1) c->doubled_sessions++;
+		if(trophy && !trophy_taken()) c->lost_trophies++;
+		if(!file_find(CONFIG)) c->lost_configs++;
+		if(count("TROPHIES NPWR00001_00") || count("TROPHIES NPWR00002_00")) c->lost_marks++;
+		c->cuts++;
+		c->in_play += session;
+	}
+}
+
 static void a_power_cut_at_every_write(void)
 {
-	story("a power cut at every disk write");
-
-	static world_t before;
 	const event_t evening[] = {
 		{ 30, GAME, "BLUS30001", "Road Game", 0 },
 		{ 330, EARN, "NPWR00003_00", 0, 9 },
@@ -1707,71 +2154,44 @@ static void a_power_cut_at_every_write(void)
 		{ 700, OFF, 0, 0, 0 },
 	};
 	const event_t quiet[] = { { 400, OFF, 0, 0, 0 } };
-	int lost_sessions = 0, doubled_sessions = 0, lost_trophies = 0, lost_configs = 0, lost_marks = 0;
-	int cuts = 0, cuts_in_play = 0;
+	const int n = (int)(sizeof(evening) / sizeof(evening[0]));
+	cuts_t c;
 
+	story("a power cut at every disk write");
+	memset(&c, 0, sizeof(c));
+
+	/* During the evening itself. */
 	settled_console(3);
-	memcpy(&before, W, sizeof(before));
-	boot(evening);
+	cut_every_write(evening, n, 0, &c);
 
-	for(uint32_t cut = 1, changes = W->changes; cut <= changes; cut++)
-	{
-		memcpy(W, &before, sizeof(before));
-		W->dies_at = cut;
-		boot(evening);
-		W->dies_at = 0;
-
-		/* Before the session's first snapshot there is nothing of it to lose. */
-		const int played = count("GAME ") > 0 && when("POWER CUT", 1) - when("GAME ", 1) > 130;
-		const int earned = count("EARN ") > 0;
-
-		night_passes();
-		boot(quiet);
-		night_passes();
-		boot(quiet);
-
-		if(played && sessions_taken() == 0) lost_sessions++;
-		if(sessions_taken() > 1) doubled_sessions++;
-		if(earned && !trophy_taken()) lost_trophies++;
-		if(!file_find(CONFIG)) lost_configs++;
-		if(count("TROPHIES NPWR00001_00") || count("TROPHIES NPWR00002_00")) lost_marks++;
-		cuts++;
-		cuts_in_play += played;
-	}
-
-	memcpy(W, &before, sizeof(before));
+	/* During the start that picks up after a switch-off from the game. */
+	settled_console(3);
 	boot(off_from_the_game);
 	night_passes();
-	memcpy(&before, W, sizeof(before));
-	boot(quiet);
+	cut_every_write(quiet, 1, 1, &c);
 
-	for(uint32_t cut = 1, changes = W->changes; cut <= changes; cut++)
-	{
-		memcpy(W, &before, sizeof(before));
-		W->dies_at = cut;
-		boot(quiet);
-		W->dies_at = 0;
+	/* During the start that sends an evening played offline, quit and switched off. */
+	settled_console(3);
+	W->server = SERVER_DOWN;
+	boot(evening);
+	W->server = SERVER_OK;
+	night_passes();
+	cut_every_write(quiet, 1, 1, &c);
 
-		night_passes();
-		boot(quiet);
-		night_passes();
-		boot(quiet);
+	settled_console(3);
+	W->server = SERVER_DOWN;
+	boot(off_from_the_game);
+	W->server = SERVER_OK;
+	night_passes();
+	cut_every_write(quiet, 1, 1, &c);
 
-		if(sessions_taken() == 0) lost_sessions++;
-		if(sessions_taken() > 1) doubled_sessions++;
-		if(!trophy_taken()) lost_trophies++;
-		if(!file_find(CONFIG)) lost_configs++;
-		if(count("TROPHIES NPWR00001_00") || count("TROPHIES NPWR00002_00")) lost_marks++;
-		cuts++;
-		cuts_in_play++;
-	}
-
-	check("the power is cut at many moments", cuts > 60 && cuts_in_play > 40, 1);
-	check("no cut loses the session", lost_sessions, 0);
-	check("none doubles it on the server", doubled_sessions, 0);
-	check("none loses the trophy", lost_trophies, 0);
-	check("none loses the console's link", lost_configs, 0);
-	check("none makes the sets already sent go again", lost_marks, 0);
+	check("the power is cut at many moments", c.cuts > 100 && c.in_play > 80, 1);
+	check("no cut loses the session", c.lost_sessions, 0);
+	check("none doubles it on the server", c.doubled_sessions, 0);
+	check("none loses the trophy", c.lost_trophies, 0);
+	check("none loses the console's link", c.lost_configs, 0);
+	check("none makes the sets already sent go again", c.lost_marks, 0);
+	if(getenv("SIM_LOG")) printf("  %d cuts, %d with a session to lose\n", c.cuts, c.in_play);
 }
 
 int main(void)
@@ -1802,6 +2222,14 @@ int main(void)
 	a_config_that_comes_back();
 	notifications_off();
 	the_plugin_is_unloaded();
+	an_answer_that_is_lost();
+	sessions_an_earlier_version_left();
+	the_network_comes_between_two_requests();
+	a_snapshot_that_comes_back();
+	a_clock_that_moves();
+	no_network_all_evening();
+	the_router_answers();
+	a_full_disk();
 	a_power_cut_at_every_write();
 
 	story("the end");

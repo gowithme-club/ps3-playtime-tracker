@@ -110,15 +110,12 @@ static int gowithme_clock_synced = 0;
  * jumping between two adjacent integers, depending on where each
  * of them fell inside its second.
  *
- * This jitter must not be accepted: startedAt and endedAt are formatted at different
- * moments, and on a short session the end may come before the start, and the server
- * rejects such a line. On Switch the same jitter led to a duplicated session.
+ * This jitter must not be accepted: a stamp corrected at two moments would come out
+ * a second apart, and the server would take one session for two (record.h).
  *
  * Drift is not lost: the comparison is against the accepted value, not against
  * the previous measurement, so a clock that really runs away accumulates the difference until it
  * crosses the threshold, and then the correction is taken in full.
- *
- * The technique is borrowed from the Switch client.
  */
 #define GOWITHME_CLOCK_HYSTERESIS_USEC 1000000
 
@@ -158,15 +155,14 @@ static uint64_t gowithme_tick_from_time(const gowithme_time_t *t)
 	return tick.tick;
 }
 
-/* Called with the body of the server's response. */
-static void gowithme_clock_sync(const char *resp, size_t len)
+/* Called with the server's response and the raw tick at which it arrived. */
+static void gowithme_clock_sync(const char *resp, size_t len, uint64_t local_tick)
 {
 	gowithme_time_t t;
 
 	if(!gowithme_parse_http_date(resp, len, &t)) return;
 
 	uint64_t server_tick = gowithme_tick_from_time(&t);
-	uint64_t local_tick = gowithme_tick_raw();
 
 	gowithme_clock_adopt((int64_t)server_tick - (int64_t)local_tick);
 }

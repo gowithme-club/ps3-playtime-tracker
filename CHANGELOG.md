@@ -14,6 +14,8 @@
 - Changed the GitHub caption in Help to the repository's name.
 - Added Send a report to Help: support sees what the console sees from a five-character code.
 - Fixed games not being recorded on a profile the console names only in its settings.
+- Fixed a session sometimes being counted twice.
+- Fixed sessions being lost when a router or a provider answered instead of the site.
 
 ## 1.3.2
 
