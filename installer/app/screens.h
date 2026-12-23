@@ -69,6 +69,7 @@ typedef struct
 	const char *version;
 
 	int plugin_running;          /* the plugin is loaded in XMB and running */
+	int new_version_waits;       /* what runs is the old version: the new one is on the disk */
 
 	char code[8];                /* six digits */
 	char pair_url[192];          /* where the QR code leads */

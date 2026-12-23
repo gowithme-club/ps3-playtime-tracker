@@ -205,6 +205,7 @@ static settings_t settings;
 static pairing_t pairing;
 static char device_name[CELL_SYSUTIL_SYSTEMPARAM_NICKNAME_SIZE];
 static uint64_t code_started, next_poll, next_check, next_refresh;
+static int linking_again;         /* a linked console is getting another code */
 static update_t update;
 static int update_offered;        /* the update screen has been shown this launch */
 static screen_id_t update_from;   /* where "Later" goes back to */
@@ -380,7 +381,8 @@ static void begin_pairing(void)
 	state.screen = SCREEN_PAIRING;
 }
 
-/* The plugin works with a key: add it to autostart and start it. */
+/* The plugin works with a key: add it to autostart and start it. One that runs
+  * already is left running: it takes a new key from its config within a minute. */
 static void settle_linked(void)
 {
 	autostart_add();
@@ -417,18 +419,15 @@ static void start(int welcomed)
 
 	show_now(SCREEN_INSTALLING);
 
-	/* A new plugin in place of a running old one: the old one is stopped before
-	  * the file is replaced and the new one is started. */
-	int changed = 0, was_running = state.plugin_running;
+	/* A new version is only put in place of the file: an old one that is running
+	  * stays until the console restarts, and the new one starts with it. Taking a
+	  * plugin out of the XMB and loading another right after it can hang the console. */
+	int changed = 0;
 	int code = plugin_copy(&changed);
-	if(code == 0 && changed && was_running)
-	{
-		plugin_stop();
-		code = plugin_copy(&changed);
-	}
 	if(code != 0) { fail(FAILURE_INSTALL, "copy %x", code); return; }
+	if(changed && state.plugin_running) state.new_version_waits = 1;
 
-	if(settings.token[0])
+	if(settings.token[0] && !linking_again)
 	{
 		profile_read(state.profile_url, sizeof(state.profile_url));
 		settle_linked();
@@ -536,10 +535,7 @@ static void step(int keys)
 				snprintf(state.profile_url, sizeof(state.profile_url), "%s", profile);
 				profile_write(profile);
 				state.just_linked = 1;
-
-				/* A plugin already running reads the config once a minute: started
-				  * afresh, it takes the token now. */
-				plugin_stop();
+				linking_again = 0;
 				settle_linked();
 			}
 			else if(result == POLL_EXPIRED) begin_pairing();
@@ -598,14 +594,9 @@ static void step(int keys)
 				}
 				else if(state.settings_row == SETTING_LINK_AGAIN)
 				{
-					/* The plugin holds the old key in memory even without the file, so
-					  * it is stopped before the new code. */
-					plugin_stop();
-					token_write("");
-					profile_write("");
-					settings.token[0] = 0;
-					state.profile_url[0] = 0;
-					check_plugin();
+					/* The old key stays until a new one comes: a console whose owner
+					  * leaves without entering the code is still linked. */
+					linking_again = 1;
 					begin_pairing();
 				}
 				else state.screen = SCREEN_CONFIRM_REMOVE;

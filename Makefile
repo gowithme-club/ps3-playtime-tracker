@@ -50,6 +50,10 @@ test-host:
 	@/tmp/gowithme_console_id_test
 	@cc -std=gnu99 -Wall -Wextra -Iplugin -Iinstaller/app -o /tmp/gowithme_bodies_test tests/bodies_test.c
 	@/tmp/gowithme_bodies_test
+	@cc -std=gnu99 -Wall -Wextra -Wno-unused-function -Wno-void-pointer-to-int-cast -Wno-int-to-pointer-cast \
+		-Itests/sim_program -Iplugin -Iinstaller/app -Iinstaller/third_party \
+		-o /tmp/gowithme_installer_flow_test tests/installer_flow_test.c
+	@/tmp/gowithme_installer_flow_test
 
 # Plugin build environment: an x86_64 VM with wine and the Cell SDK.
 vm:
