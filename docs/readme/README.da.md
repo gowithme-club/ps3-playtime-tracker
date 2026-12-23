@@ -73,21 +73,23 @@ installationspakke sætter det hele op og tilknytter konsollen med en QR-kode.
    [seneste udgivelse](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest),
    og installer den med **Package Manager** i kolonnen Spil, fra roden af en
    USB-nøgle eller fra `/dev_hdd0/packages`.
-2. Åbn **gowithme.club** i kolonnen Netværk. Programmet installerer pluginet,
-   starter det uden genstart og viser en sekscifret kode med en QR-kode.
+2. Åbn **gowithme.club** i kolonnen Netværk, og vælg **Tilknyt PS3**.
+   Programmet installerer pluginet og viser en sekscifret kode med en QR-kode.
 3. Scan QR-koden med telefonen, eller indtast koden på
    [gowithme.club/ps3](https://gowithme.club/ps3). Log ind med Google,
    Telegram eller Discord; første gang du logger ind, oprettes der en ny konto.
+   Pluginet starter med det samme, uden genstart.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Installationsprogrammet på konsollen: »Link this console«, en sekscifret kode og en QR-kode" width="49%">
   <img src="../../.github/assets/installer-linked.png" alt="Installationsprogrammet efter tilknytning: »Console linked« og en QR-kode til profilen" width="49%">
 </p>
 
-Ingen FTP og ingen konfigurationsfil at skrive. Du opdaterer ved at installere
-en nyere `gowithme.club_v<version>.pkg` og åbne den; den erstatter pluginet uden genstart.
-En installation fra før 1.1.0 flyttes over på samme måde, med sine
-indstillinger og sessioner, der endnu ikke er sendt. Mere hjælp:
+Ingen FTP og ingen konfigurationsfil at skrive. Du opdaterer ved at åbne
+**gowithme.club** og vælge **Opdater**, når der tilbydes en ny version; genstart
+er ikke nødvendig. En version fra før 1.3.0 opdateres manuelt: installer den nye
+`gowithme.club_v<version>.pkg` oven på den gamle, og åbn den. Indstillinger og
+sessioner, der endnu ikke er sendt, bevares. Mere hjælp:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (på engelsk).
 
 ## Ofte stillede spørgsmål
@@ -115,6 +117,11 @@ pluginet, når HEN er aktiveret.
 Åbn **gowithme.club** i kolonnen Netværk igen: den viser, om pluginet kører, og om
 konsollen er tilknyttet.
 
+**Flere deler én PS3. Er det et problem?**
+Nej. Hver profil på konsollen tilknyttes for sig og får sin egen statistik: åbn
+**gowithme.club** på den profil, og indtast dens kode på
+[gowithme.club/ps3](https://gowithme.club/ps3).
+
 **Virker den offline?**
 Ja. Rapporterne venter på harddisken og sendes, når konsollen er online.
 
@@ -131,9 +138,11 @@ IDPS læses ikke. Indtil konsollen er tilknyttet, sendes der kun anmodningen om
 en kode.
 
 **Hvordan fjerner jeg den?**
-Åbn **gowithme.club**, tryk på R1 for Settings og vælg derefter
-**Remove the tracker**. Pluginets linje fjernes fra `autoexec.bat`; resten af
-filen bliver stående. Hvis XMB ikke starter efter en genstart, så se
+Åbn **gowithme.club**, tryk på R1 for Indstillinger og vælg derefter
+**Fjern trackeren**. Pluginets linje fjernes fra `autoexec.bat`; resten af filen
+bliver stående. Hvis du vil fjerne konsollens tilknytning, skal du afbryde
+forbindelsen til den i dine indstillinger på gowithme.club. Hvis XMB ikke
+starter efter en genstart, så se
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (på engelsk).
 
 ## Byg fra kildekoden

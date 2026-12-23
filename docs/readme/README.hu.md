@@ -73,22 +73,25 @@ profiloddal. Nem kell hozzá PSN-fiók. Egyetlen telepítőcsomag beállít mind
    [legújabb kiadásból](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest),
    és telepítsd a Játék (Game) oszlopban lévő **Package Manager** segítségével
    egy pendrive gyökérkönyvtárából vagy a `/dev_hdd0/packages` mappából.
-2. Nyisd meg a **gowithme.club** elemet a Hálózat (Network) oszlopban. Telepíti a
-   plugint, újraindítás nélkül elindítja, és kiír egy hatjegyű kódot QR-kóddal.
+2. Nyisd meg a **gowithme.club** elemet a Hálózat (Network) oszlopban, és
+   válaszd a **Link this PS3** lehetőséget. A telepítő feltelepíti a plugint, és
+   kiír egy hatjegyű kódot QR-kóddal.
 3. Olvasd be a QR-kódot a telefonoddal, vagy írd be a kódot a
    [gowithme.club/ps3](https://gowithme.club/ps3) oldalon. Jelentkezz be
    Google-, Telegram- vagy Discord-fiókkal; az első bejelentkezéskor új fiók jön
-   létre.
+   létre. A plugin azonnal, újraindítás nélkül elindul.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="A telepítő a konzolon: „Link this console”, hatjegyű kód és QR-kód" width="49%">
   <img src="../../.github/assets/installer-linked.png" alt="A telepítő csatolás után: „Console linked” és a profil QR-kódja" width="49%">
 </p>
 
-Nincs szükség FTP-re, és konfigurációs fájlt sem kell írni. Frissítéshez
-telepíts egy újabb `gowithme.club_v<version>.pkg` csomagot, és nyisd meg; újraindítás
-nélkül lecseréli a plugint. Az 1.1.0 előtti telepítések ugyanígy állnak át, a
-beállításaikkal és az el nem küldött játékmeneteikkel együtt. További segítség:
+Nincs szükség FTP-re, és konfigurációs fájlt sem kell írni. Frissítéshez nyisd
+meg a **gowithme.club** elemet, és válaszd az **Update** lehetőséget, amikor új
+verziót kínál; újraindításra nincs szükség. Az 1.3.0 előtti verziókat kézzel
+kell frissíteni: telepítsd az új `gowithme.club_v<version>.pkg` csomagot a
+régire, és nyisd meg. A beállítások és az el nem küldött játékmenetek
+megmaradnak. További segítség:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (angolul).
 
 ## GYIK
@@ -117,6 +120,11 @@ esetén a plugin a HEN bekapcsolása után indul el.
 Nyisd meg újra a **gowithme.club** elemet a Hálózat (Network) oszlopban: kiírja,
 hogy fut-e a plugin, és csatolva van-e a konzol.
 
+**Többen használnak egy PS3-at. Gond ez?**
+Nem. Minden konzolprofil külön csatolódik, és saját statisztikát kap: nyisd meg
+a **gowithme.club** elemet az adott profillal, és írd be a kódját a
+[gowithme.club/ps3](https://gowithme.club/ps3) oldalon.
+
 **Működik offline?**
 Igen. A jelentések a merevlemezen várnak, és elmennek, amint a konzol újra
 online.
@@ -136,8 +144,9 @@ kívül semmit sem küld.
 **Hogyan távolíthatom el?**
 Nyisd meg a **gowithme.club** elemet, nyomd meg az R1 gombot a Settings
 megnyitásához, majd válaszd a **Remove the tracker** lehetőséget. A plugin
-sora kikerül az `autoexec.bat` fájlból; a fájl többi része megmarad. Ha
-újraindítás után nem indul el az XMB, lásd:
+sora kikerül az `autoexec.bat` fájlból; a fájl többi része megmarad. A konzolt
+a gowithme.club oldalon, a beállításaidban tudod leválasztani. Ha újraindítás
+után nem indul el az XMB, lásd:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (angolul).
 
 ## Fordítás forráskódból

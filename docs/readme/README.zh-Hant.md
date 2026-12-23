@@ -66,15 +66,15 @@
 ## 安裝
 
 1. 從[最新版本](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)下載`gowithme.club_v<version>.pkg`，再透過「遊戲」欄的**Package Manager**，從USB隨身碟的根目錄或`/dev_hdd0/packages`安裝。
-2. 在「網路」欄開啟**gowithme.club**。它會安裝插件，不需重新開機即可啟動，並顯示6位數驗證碼和QR碼。
-3. 用手機掃描QR碼，或在[gowithme.club/ps3](https://gowithme.club/ps3)輸入驗證碼。使用Google、Telegram或Discord登入；首次登入時會自動建立新帳號。
+2. 在「網路」欄開啟**gowithme.club**，選擇**連結這台PS3**。安裝程式會安裝插件，並顯示6位數驗證碼和QR碼。
+3. 用手機掃描QR碼，或在[gowithme.club/ps3](https://gowithme.club/ps3)輸入驗證碼。使用Google、Telegram或Discord登入；首次登入時會自動建立新帳號。插件會立即啟動，不需重新開機。
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="主機上的安裝程式：「Link this console」、6位數驗證碼和QR碼" width="49%">
   <img src="../../.github/assets/installer-linked.png" alt="連結後的安裝程式：「Console linked」和個人檔案的QR碼" width="49%">
 </p>
 
-不需要FTP，也不用編寫設定檔。若要更新，安裝較新的`gowithme.club_v<version>.pkg`並開啟即可，它會直接替換插件，不需重新開機。1.1.0之前的版本也能以同樣方式升級，設定和尚未傳送的遊玩紀錄都會保留。更多說明：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
+不需要FTP，也不用編寫設定檔。若要更新，開啟**gowithme.club**，在它提示有新版本時選擇**更新**即可，不需重新開機。1.3.0之前的版本需要手動更新：將新的`gowithme.club_v<version>.pkg`覆蓋安裝在舊版上並開啟。設定和尚未傳送的遊玩紀錄都會保留。更多說明：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
 
 ## 常見問題
 
@@ -96,6 +96,9 @@
 **安裝成功了嗎？正在執行嗎？**
 在「網路」欄再次開啟**gowithme.club**：它會顯示插件是否正在執行，以及主機是否已連結。
 
+**多人共用一台PS3，會有問題嗎？**
+不會。主機上的每位使用者分別連結，各自擁有統計資料：以該使用者身分開啟**gowithme.club**，再到[gowithme.club/ps3](https://gowithme.club/ps3)輸入其驗證碼。
+
 **可以離線使用嗎？**
 可以。紀錄會暫存在硬碟上，主機連上網路後再傳送。
 
@@ -106,7 +109,7 @@
 遊戲的Title ID和名稱、每次遊玩的開始與結束時間及時長、已解鎖的獎盃及其解鎖時間、主機使用者名稱、韌體、HEN或Cobra版本、插件版本、主機名稱，以及匿名的主機識別碼（PSID的雜湊值）。PSID本身絕不會傳送，也不會讀取IDPS。主機連結前，除了請求驗證碼之外，不會傳送任何資料。
 
 **如何移除？**
-開啟**gowithme.club**，按R1進入Settings，再選擇**Remove the tracker**。`autoexec.bat`中屬於插件的那一行會被移除，檔案的其他內容保持不變。若重新開機後XMB無法啟動，請參閱[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
+開啟**gowithme.club**，按R1進入「設定」，再選擇**移除追蹤器**。`autoexec.bat`中屬於插件的那一行會被移除，檔案的其他內容保持不變。若要取消連結主機，請前往gowithme.club的設定，中斷與這台主機的連結。若重新開機後XMB無法啟動，請參閱[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
 
 ## 從原始碼建置
 

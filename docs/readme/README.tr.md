@@ -73,21 +73,25 @@ ilişkilendirir.
    sayfasından `gowithme.club_v<version>.pkg` dosyasını indirin ve Oyun (Game)
    sütunundaki **Package Manager** ile USB belleğin kök dizininden ya da
    `/dev_hdd0/packages` klasöründen kurun.
-2. Ağ sütununda **gowithme.club** öğesini açın. Eklentiyi kurar, yeniden
-   başlatmadan çalıştırır ve QR koduyla birlikte altı haneli bir kod gösterir.
+2. Ağ sütununda **gowithme.club** öğesini açın ve **Bu PS3'ü ilişkilendir**
+   seçeneğini seçin. Yükleyici eklentiyi kurar ve QR koduyla birlikte altı
+   haneli bir kod gösterir.
 3. QR kodunu telefonunuzla tarayın ya da kodu
    [gowithme.club/ps3](https://gowithme.club/ps3) adresinde girin. Google,
    Telegram veya Discord ile giriş yapın; ilk girişte yeni bir hesap oluşturulur.
+   Eklenti, yeniden başlatmaya gerek kalmadan hemen çalışmaya başlar.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Konsoldaki yükleyici: “Link this console”, altı haneli kod ve QR kodu" width="49%">
   <img src="../../.github/assets/installer-linked.png" alt="İlişkilendirmeden sonra yükleyici: “Console linked” ve profilin QR kodu" width="49%">
 </p>
 
-FTP gerekmez, yapılandırma dosyası yazmanız da gerekmez. Güncellemek için daha
-yeni bir `gowithme.club_v<version>.pkg` kurun ve açın; eklentiyi yeniden başlatmadan
-değiştirir. 1.1.0 öncesi bir kurulum da ayarları ve gönderilmemiş oturumlarıyla
-aynı şekilde taşınır. Daha fazla yardım:
+FTP gerekmez, yapılandırma dosyası yazmanız da gerekmez. Güncellemek için
+**gowithme.club** öğesini açın ve yeni bir sürüm önerdiğinde **Güncelle**
+seçeneğini seçin; konsolu yeniden başlatmanız gerekmez. 1.3.0'dan önceki
+sürümler elle güncellenir: yeni `gowithme.club_v<version>.pkg` dosyasını
+eskisinin üzerine kurup açın. Ayarlar ve gönderilmemiş oturumlar korunur. Daha
+fazla yardım:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (İngilizce).
 
 ## Sık sorulan sorular
@@ -117,6 +121,11 @@ Ağ (Network) sütununda **gowithme.club** öğesini yeniden açın: eklentinin
 çalışıp çalışmadığını ve konsolun ilişkilendirilip ilişkilendirilmediğini
 gösterir.
 
+**Bir PS3'ü birkaç kişi kullanıyor. Sorun olur mu?**
+Hayır. Her konsol profili ayrı ayrı ilişkilendirilir ve kendi istatistiklerini
+alır: o profilde **gowithme.club** öğesini açın ve kodunu
+[gowithme.club/ps3](https://gowithme.club/ps3) adresinde girin.
+
 **Çevrimdışı çalışır mı?**
 Evet. Raporlar HDD'de bekler ve konsol çevrimiçi olunca gönderilir.
 
@@ -133,11 +142,12 @@ okunmaz. Konsol ilişkilendirilene kadar kod isteği dışında hiçbir şey
 gönderilmez.
 
 **Nasıl kaldırılır?**
-Önce **gowithme.club** öğesini açın, sonra Settings için R1 tuşuna basın, ardından
-**Remove the tracker** seçeneğini seçin. Eklentinin satırı
-`autoexec.bat` dosyasından silinir; dosyanın geri kalanı olduğu gibi kalır.
-Yeniden başlatmadan sonra XMB açılmazsa
-[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (İngilizce) belgesine bakın.
+Önce **gowithme.club** öğesini açın, sonra Ayarlar için R1 tuşuna basın,
+ardından **Takibi kaldır** seçeneğini seçin. Eklentinin satırı `autoexec.bat`
+dosyasından silinir; dosyanın geri kalanı olduğu gibi kalır. Konsolun ilişkisini
+kesmek için gowithme.club ayarlarınızda bağlantısını kesin. Yeniden başlatmadan
+sonra XMB açılmazsa [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (İngilizce)
+belgesine bakın.
 
 ## Kaynaktan derleme
 

@@ -73,23 +73,24 @@ asennuspaketti asentaa kaiken ja yhdistää konsolin QR-koodilla.
    [uusimmasta julkaisusta](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    ja asenna se Peli-sarakkeen kohdasta **Package Manager** USB-muistitikun
    juuresta tai kansiosta `/dev_hdd0/packages`.
-2. Avaa Verkko-sarakkeesta **gowithme.club**. Se asentaa lisäosan, käynnistää
-   sen ilman uudelleenkäynnistystä ja näyttää kuusinumeroisen koodin ja
+2. Avaa Verkko-sarakkeesta **gowithme.club** ja valitse **Yhdistä PS3**.
+   Asennusohjelma asentaa lisäosan ja näyttää kuusinumeroisen koodin ja
    QR-koodin.
 3. Skannaa QR-koodi puhelimellasi tai syötä koodi osoitteessa
    [gowithme.club/ps3](https://gowithme.club/ps3). Kirjaudu sisään Google-,
    Telegram- tai Discord-tilillä; uusi tili luodaan ensimmäisellä
-   kirjautumiskerralla.
+   kirjautumiskerralla. Lisäosa käynnistyy heti ilman uudelleenkäynnistystä.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Asennusohjelma konsolilla: Link this console, kuusinumeroinen koodi ja QR-koodi" width="49%">
   <img src="../../.github/assets/installer-linked.png" alt="Asennusohjelma yhdistämisen jälkeen: Console linked ja profiilin QR-koodi" width="49%">
 </p>
 
-FTP:tä ei tarvita, eikä asetustiedostoa tarvitse kirjoittaa. Päivitä
-asentamalla uudempi `gowithme.club_v<version>.pkg` ja avaamalla se; se korvaa lisäosan
-ilman uudelleenkäynnistystä. Ennen versiota 1.1.0 tehty asennus siirtyy samalla
-tavalla asetuksineen ja lähettämättömine pelikertoineen. Lisäohjeita:
+FTP:tä ei tarvita, eikä asetustiedostoa tarvitse kirjoittaa. Päivitä avaamalla
+**gowithme.club** ja valitsemalla **Päivitä**, kun se tarjoaa uutta versiota;
+uudelleenkäynnistystä ei tarvita. Versiota 1.3.0 vanhempi versio päivitetään
+käsin: asenna uusi `gowithme.club_v<version>.pkg` vanhan päälle ja avaa se.
+Asetukset ja lähettämättömät pelikerrat säilyvät. Lisäohjeita:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (englanniksi).
 
 ## Usein kysyttyä
@@ -118,6 +119,11 @@ ennallaan. HEN-konsolilla lisäosa käynnistyy, kun HEN on otettu käyttöön.
 Avaa **gowithme.club** uudelleen Verkko-sarakkeesta: se kertoo, onko lisäosa
 käynnissä ja onko konsoli yhdistetty.
 
+**Samaa PS3-konsolia käyttää useampi ihminen. Haittaako se?**
+Ei. Jokainen konsoliprofiili yhdistetään erikseen ja saa omat tilastonsa: avaa
+**gowithme.club** kyseisellä profiililla ja syötä sen koodi osoitteessa
+[gowithme.club/ps3](https://gowithme.club/ps3).
+
 **Toimiiko se ilman verkkoyhteyttä?**
 Toimii. Tiedot odottavat kiintolevyllä ja lähtevät, kun konsoli on taas
 verkossa.
@@ -135,10 +141,11 @@ PSID:tä ei koskaan lähetetä, eikä IDPS:ää lueta. Ennen kuin konsoli on
 yhdistetty, se lähettää vain koodipyynnön.
 
 **Miten poistan sen?**
-Avaa **gowithme.club**, avaa Settings painamalla R1 ja valitse sitten
-**Remove the tracker**. Lisäosan rivi poistuu tiedostosta `autoexec.bat`;
-tiedoston muu sisältö säilyy. Jos XMB ei käynnisty uudelleenkäynnistyksen
-jälkeen, katso [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (englanniksi).
+Avaa **gowithme.club**, avaa Asetukset painamalla R1 ja valitse sitten
+**Poista seuranta**. Lisäosan rivi poistuu tiedostosta `autoexec.bat`; tiedoston
+muu sisältö säilyy. Konsolin yhdistämisen voit poistaa asetuksistasi palvelussa
+gowithme.club. Jos XMB ei käynnisty uudelleenkäynnistyksen jälkeen, katso
+[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (englanniksi).
 
 ## Kääntäminen lähdekoodista
 

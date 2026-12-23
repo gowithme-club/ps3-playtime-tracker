@@ -1,7 +1,7 @@
 # If something goes wrong
 
-The installer answers almost everything: open **gowithme.club** in the Game
-section. It shows whether the plugin is running and the console is linked, and
+The installer answers almost everything: open **gowithme.club** in the Network
+column. It shows whether the plugin is running and the console is linked, and
 an error screen shows a code for support. Below is what only shows up in
 notifications and files.
 

@@ -73,11 +73,12 @@ pachet de instalare îl configurează și leagă consola printr-un cod QR.
    [ultima versiune](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    și instalează-l cu **Package Manager** din coloana Joc (Game), din rădăcina
    unui stick USB sau din `/dev_hdd0/packages`.
-2. Deschide **gowithme.club** din coloana Rețea. Aplicația instalează pluginul, îl
-   pornește fără repornire și afișează un cod din șase cifre cu un cod QR.
+2. Deschide **gowithme.club** din coloana Rețea și alege **Link this PS3**.
+   Aplicația instalează pluginul și afișează un cod din șase cifre cu un cod QR.
 3. Scanează codul QR cu telefonul sau introdu codul pe
    [gowithme.club/ps3](https://gowithme.club/ps3). Conectează-te cu Google,
-   Telegram sau Discord; la prima conectare se creează un cont nou.
+   Telegram sau Discord; la prima conectare se creează un cont nou. Pluginul
+   pornește imediat, fără repornirea consolei.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Programul de instalare pe consolă: „Link this console”, un cod din șase cifre și un cod QR" width="49%">
@@ -85,9 +86,10 @@ pachet de instalare îl configurează și leagă consola printr-un cod QR.
 </p>
 
 Nu ai nevoie de FTP și nici de fișier de configurare. Pentru actualizare,
-instalează un `gowithme.club_v<version>.pkg` mai nou și deschide-l; acesta înlocuiește
-pluginul fără repornire. O instalare mai veche de 1.1.0 se actualizează la fel,
-păstrând setările și sesiunile netrimise. Mai mult ajutor:
+deschide **gowithme.club** și alege **Update** când îți oferă o versiune nouă;
+nu e nevoie de repornire. O versiune mai veche de 1.3.0 se actualizează manual:
+instalează noul `gowithme.club_v<version>.pkg` peste cel vechi și deschide-l.
+Setările și sesiunile netrimise se păstrează. Mai mult ajutor:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (în engleză).
 
 ## Întrebări frecvente
@@ -115,6 +117,11 @@ pluginul pornește după ce activezi HEN.
 Deschide din nou **gowithme.club** din coloana Rețea (Network): îți arată dacă
 pluginul rulează și dacă consola e legată.
 
+**Mai multe persoane folosesc același PS3. E o problemă?**
+Nu. Fiecare profil de pe consolă se leagă separat și are propriile statistici:
+deschide **gowithme.club** din profilul respectiv și introdu codul lui pe
+[gowithme.club/ps3](https://gowithme.club/ps3).
+
 **Funcționează offline?**
 Da. Rapoartele așteaptă pe HDD și se trimit de îndată ce consola e online.
 
@@ -132,8 +139,9 @@ Până la legarea consolei nu se trimite nimic în afară de cererea unui cod.
 
 **Cum îl dezinstalez?**
 Deschide **gowithme.club**, apasă R1 pentru Settings, apoi alege **Remove the tracker**.
-Linia pluginului dispare din `autoexec.bat`; restul fișierului rămâne. Dacă
-XMB-ul nu pornește după repornire, vezi
+Linia pluginului dispare din `autoexec.bat`; restul fișierului rămâne. Ca să
+anulezi legarea consolei, deconecteaz-o din setările tale de pe gowithme.club.
+Dacă XMB-ul nu pornește după repornire, vezi
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (în engleză).
 
 ## Compilare din cod sursă

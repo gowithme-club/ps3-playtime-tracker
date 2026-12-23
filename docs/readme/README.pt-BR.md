@@ -73,22 +73,24 @@ pacote de instalação configura tudo e vincula o console por um código QR.
    [versão mais recente](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    e instale-o com o **Package Manager** na coluna Jogo (Game), a partir da raiz
    de um pendrive ou de `/dev_hdd0/packages`.
-2. Abra **gowithme.club** na coluna Rede. Ele instala o plugin, coloca-o para
-   rodar sem reiniciar o console e mostra um código de seis dígitos com um
-   código QR.
+2. Abra **gowithme.club** na coluna Rede e escolha **Vincular este PS3**. O
+   instalador instala o plugin e mostra um código de seis dígitos com um código
+   QR.
 3. Escaneie o código QR com o celular ou digite o código em
    [gowithme.club/ps3](https://gowithme.club/ps3). Entre com Google, Telegram
-   ou Discord; a conta é criada no primeiro acesso.
+   ou Discord; a conta é criada no primeiro acesso. O plugin inicia na hora, sem
+   reiniciar o console.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="O instalador no console: “Link this console”, um código de seis dígitos e um código QR" width="49%">
   <img src="../../.github/assets/installer-linked.png" alt="O instalador depois da vinculação: “Console linked” e um código QR do perfil" width="49%">
 </p>
 
-Sem FTP e sem arquivo de configuração para escrever. Para atualizar, instale um
-`gowithme.club_v<version>.pkg` mais recente e abra-o; ele substitui o plugin sem reiniciar.
-Uma instalação anterior à 1.1.0 é migrada do mesmo jeito, com as configurações e
-as sessões ainda não enviadas. Mais ajuda:
+Sem FTP e sem arquivo de configuração para escrever. Para atualizar, abra
+**gowithme.club** e escolha **Atualizar** quando ele oferecer uma versão nova;
+não é preciso reiniciar. Uma versão anterior à 1.3.0 é atualizada manualmente:
+instale o novo `gowithme.club_v<version>.pkg` por cima do antigo e abra-o. As
+configurações e as sessões ainda não enviadas são mantidas. Mais ajuda:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (em inglês).
 
 ## Perguntas frequentes
@@ -116,6 +118,11 @@ No HEN, o plugin inicia assim que o HEN é ativado.
 Abra **gowithme.club** na coluna Rede (Network) de novo: ele informa se o plugin
 está rodando e se o console está vinculado.
 
+**Várias pessoas usam o mesmo PS3. Tem problema?**
+Não. Cada perfil do console é vinculado separadamente e tem as próprias
+estatísticas: abra **gowithme.club** nesse perfil e digite o código dele em
+[gowithme.club/ps3](https://gowithme.club/ps3).
+
 **Funciona offline?**
 Sim. Os dados aguardam no HDD e são enviados quando o console volta a ficar
 online.
@@ -133,9 +140,10 @@ e um identificador anônimo do console, que é um hash do PSID. O PSID em si nun
 do pedido de um código.
 
 **Como removo?**
-Abra **gowithme.club**, pressione R1 (Settings) e depois escolha **Remove the tracker**. A
-linha dele sai do `autoexec.bat`; o resto do arquivo continua igual. Se o XMB
-não iniciar depois de reiniciar, consulte
+Abra **gowithme.club**, pressione R1 (Configurações) e depois escolha
+**Remover o rastreador**. A linha dele sai do `autoexec.bat`; o resto do arquivo
+continua igual. Para desvincular o console, desconecte-o nas suas configurações
+do gowithme.club. Se o XMB não iniciar depois de reiniciar, consulte
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (em inglês).
 
 ## Compilar a partir do código-fonte

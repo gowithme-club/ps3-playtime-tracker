@@ -66,15 +66,15 @@ PS3HEN 또는 커스텀 펌웨어(CFW)를 쓰는 PS3용 오픈 소스 홈브류 
 ## 설치
 
 1. [최신 릴리스](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)에서 `gowithme.club_v<version>.pkg`를 다운로드하고, USB 메모리의 루트나 `/dev_hdd0/packages`에서 게임 카테고리의 **Package Manager**로 설치하세요.
-2. 네트워크 카테고리에서 **gowithme.club**을 여세요. 플러그인을 설치하고 재부팅 없이 실행한 뒤 6자리 코드와 QR 코드를 보여 줍니다.
-3. 스마트폰으로 QR 코드를 스캔하거나 [gowithme.club/ps3](https://gowithme.club/ps3)에서 코드를 입력하세요. Google, Telegram, Discord 중 하나로 로그인하면 됩니다. 처음 로그인하면 새 계정이 만들어집니다.
+2. 네트워크 카테고리에서 **gowithme.club**을 열고 **이 PS3 연결하기**를 선택하세요. 설치 프로그램이 플러그인을 설치하고 6자리 코드와 QR 코드를 보여 줍니다.
+3. 스마트폰으로 QR 코드를 스캔하거나 [gowithme.club/ps3](https://gowithme.club/ps3)에서 코드를 입력하세요. Google, Telegram, Discord 중 하나로 로그인하면 됩니다. 처음 로그인하면 새 계정이 만들어집니다. 플러그인은 재부팅 없이 바로 실행됩니다.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="콘솔의 설치 프로그램: “Link this console”, 6자리 코드, QR 코드" width="49%">
   <img src="../../.github/assets/installer-linked.png" alt="연결 후의 설치 프로그램: “Console linked”와 프로필 QR 코드" width="49%">
 </p>
 
-FTP도, 직접 작성할 설정 파일도 필요 없습니다. 업데이트하려면 새 `gowithme.club_v<version>.pkg`를 설치하고 여세요. 재부팅 없이 플러그인이 교체됩니다. 1.1.0 이전 버전도 같은 방법으로 옮겨 오며, 설정과 아직 보내지 않은 플레이 기록도 그대로 유지됩니다. 더 많은 도움말: [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)(영어).
+FTP도, 직접 작성할 설정 파일도 필요 없습니다. 업데이트하려면 **gowithme.club**을 열고 새 버전이 있다고 표시되면 **업데이트**를 선택하세요. 재부팅할 필요는 없습니다. 1.3.0 이전 버전은 수동으로 업데이트해야 합니다. 새 `gowithme.club_v<version>.pkg`를 기존 버전 위에 설치하고 여세요. 설정과 아직 보내지 않은 플레이 기록은 그대로 유지됩니다. 더 많은 도움말: [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)(영어).
 
 ## 자주 묻는 질문
 
@@ -96,6 +96,9 @@ FTP도, 직접 작성할 설정 파일도 필요 없습니다. 업데이트하�
 **제대로 설치됐나요? 실행 중인가요?**
 네트워크 카테고리에서 **gowithme.club**을 다시 열어 보세요. 플러그인이 실행 중인지, 콘솔이 연결됐는지 알려 줍니다.
 
+**PS3 한 대를 여러 명이 씁니다. 문제가 되나요?**
+아니요. 콘솔 사용자마다 따로 연결되고 각자의 통계가 쌓입니다. 해당 사용자로 **gowithme.club**을 열고 [gowithme.club/ps3](https://gowithme.club/ps3)에서 그 코드를 입력하세요.
+
 **오프라인에서도 작동하나요?**
 네. 기록은 HDD에 보관되었다가 콘솔이 온라인이 되면 전송됩니다.
 
@@ -106,7 +109,7 @@ FTP도, 직접 작성할 설정 파일도 필요 없습니다. 업데이트하�
 게임의 타이틀 ID와 이름, 각 플레이의 시작·종료 시각과 플레이 시간, 획득한 트로피와 획득 시각, 콘솔 사용자 이름, 펌웨어·HEN·Cobra 버전, 플러그인 버전, 콘솔 이름, 그리고 PSID의 해시인 익명 콘솔 식별자입니다. PSID 자체는 전송하지 않으며, IDPS는 읽지 않습니다. 콘솔을 연결하기 전에는 코드 요청 외에 아무것도 전송하지 않습니다.
 
 **어떻게 삭제하나요?**
-**gowithme.club**을 열고 R1을 눌러 Settings로 이동한 다음, **Remove the tracker**을 선택하세요. `autoexec.bat`에서 플러그인 줄만 지워지고 나머지는 그대로 남습니다. 재부팅 후 XMB가 시작되지 않으면 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)(영어)를 참고하세요.
+**gowithme.club**을 열고 R1을 눌러 ‘설정’으로 이동한 다음, **트래커 삭제**를 선택하세요. `autoexec.bat`에서 플러그인 줄만 지워지고 나머지는 그대로 남습니다. 콘솔 연결은 gowithme.club 설정에서 해제할 수 있습니다. 재부팅 후 XMB가 시작되지 않으면 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)(영어)를 참고하세요.
 
 ## 소스에서 빌드
 

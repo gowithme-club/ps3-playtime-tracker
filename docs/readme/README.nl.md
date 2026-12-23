@@ -73,23 +73,26 @@ console via een QR-code.
    [nieuwste release](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    en installeer het met **Package Manager** in de kolom Spel (Game), vanaf de
    root van een USB-stick of vanuit `/dev_hdd0/packages`.
-2. Open **gowithme.club** in de kolom Netwerk. Het installeert de plug-in, start die
-   zonder herstart en toont een zescijferige code met een QR-code.
+2. Open **gowithme.club** in de kolom Netwerk en kies **Deze PS3 koppelen**. Het
+   installatieprogramma installeert de plug-in en toont een zescijferige code
+   met een QR-code.
 3. Scan de QR-code met je telefoon, of voer de code in op
    [gowithme.club/ps3](https://gowithme.club/ps3). Log in met Google, Telegram
    of Discord; bij de eerste keer inloggen wordt er een nieuw account
-   aangemaakt.
+   aangemaakt. De plug-in start meteen, zonder herstart.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Het installatieprogramma op de console: “Link this console”, een zescijferige code en een QR-code" width="49%">
   <img src="../../.github/assets/installer-linked.png" alt="Het installatieprogramma na het koppelen: “Console linked” en een QR-code van het profiel" width="49%">
 </p>
 
-Geen FTP en geen configuratiebestand om te schrijven. Om bij te werken,
-installeer je een nieuwere `gowithme.club_v<version>.pkg` en open je die; hij vervangt de
-plug-in zonder herstart. Een installatie van vóór 1.1.0 gaat op dezelfde manier
-over, met de instellingen en de nog niet verstuurde sessies. Meer hulp:
-[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (in het Engels).
+Geen FTP en geen configuratiebestand om te schrijven. Om bij te werken, open je
+**gowithme.club** en kies je **Bijwerken** zodra er een nieuwe versie wordt
+aangeboden; een herstart is niet nodig. Een versie van vóór 1.3.0 werk je
+handmatig bij: installeer de nieuwe `gowithme.club_v<version>.pkg` over de oude
+heen en open die. De instellingen en de nog niet verstuurde sessies blijven
+bewaard. Meer hulp: [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (in het
+Engels).
 
 ## Veelgestelde vragen
 
@@ -117,6 +120,11 @@ ongewijzigd. Op HEN start de plug-in zodra HEN is ingeschakeld.
 Open **gowithme.club** opnieuw in de kolom Netwerk: daar zie je of de plug-in
 draait en of de console gekoppeld is.
 
+**Meerdere mensen delen één PS3. Is dat een probleem?**
+Nee. Elk consoleprofiel wordt apart gekoppeld en krijgt zijn eigen statistieken:
+open **gowithme.club** onder dat profiel en voer de code ervan in op
+[gowithme.club/ps3](https://gowithme.club/ps3).
+
 **Werkt het offline?**
 Ja. De gegevens wachten op de HDD en worden verstuurd zodra de console online
 is.
@@ -134,9 +142,10 @@ PSID. De PSID zelf wordt nooit verstuurd en de IDPS wordt niet gelezen. Zolang
 de console niet gekoppeld is, wordt alleen het verzoek om een code verstuurd.
 
 **Hoe verwijder ik hem?**
-Open **gowithme.club**, druk op R1 voor Settings en kies daarna **Remove the tracker**.
-De regel van de plug-in verdwijnt uit `autoexec.bat`; de rest van het bestand
-blijft staan. Als de XMB na een herstart niet opstart, zie dan
+Open **gowithme.club**, druk op R1 voor Instellingen en kies daarna
+**Tracker verwijderen**. De regel van de plug-in verdwijnt uit `autoexec.bat`;
+de rest van het bestand blijft staan. De console ontkoppel je in je instellingen
+op gowithme.club. Als de XMB na een herstart niet opstart, zie dan
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (in het Engels).
 
 ## Bouwen vanaf de broncode

@@ -73,21 +73,23 @@ liên kết máy bằng mã QR.
    [bản phát hành mới nhất](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    rồi cài bằng **Package Manager** trong cột Game, từ thư mục gốc của USB hoặc
    từ `/dev_hdd0/packages`.
-2. Mở **gowithme.club** trong cột Network. Ứng dụng sẽ cài plugin, chạy plugin mà
-   không cần khởi động lại, rồi hiện mã gồm sáu chữ số kèm mã QR.
+2. Mở **gowithme.club** trong cột Network và chọn **Link this PS3**. Trình cài
+   đặt sẽ cài plugin rồi hiện mã gồm sáu chữ số kèm mã QR.
 3. Quét mã QR bằng điện thoại, hoặc nhập mã tại
    [gowithme.club/ps3](https://gowithme.club/ps3). Đăng nhập bằng Google,
    Telegram hoặc Discord; tài khoản mới được tạo ở lần đăng nhập đầu tiên.
+   Plugin sẽ chạy ngay, không cần khởi động lại.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Trình cài đặt trên máy: “Link this console”, mã gồm sáu chữ số và mã QR" width="49%">
   <img src="../../.github/assets/installer-linked.png" alt="Trình cài đặt sau khi liên kết: “Console linked” và mã QR của hồ sơ" width="49%">
 </p>
 
-Không cần FTP, không cần viết tệp cấu hình. Để cập nhật, hãy cài
-`gowithme.club_v<version>.pkg` mới hơn rồi mở nó; plugin được thay thế mà không cần khởi
-động lại. Bản cài từ trước 1.1.0 cũng được chuyển sang theo cách đó, giữ nguyên
-thiết lập và các phiên chơi chưa gửi. Trợ giúp thêm:
+Không cần FTP, không cần viết tệp cấu hình. Để cập nhật, hãy mở
+**gowithme.club** và chọn **Update** khi ứng dụng báo có phiên bản mới; không cần
+khởi động lại. Phiên bản trước 1.3.0 cần cập nhật thủ công: cài
+`gowithme.club_v<version>.pkg` mới đè lên bản cũ rồi mở nó. Thiết lập và các
+phiên chơi chưa gửi được giữ nguyên. Trợ giúp thêm:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (tiếng Anh).
 
 ## Câu hỏi thường gặp
@@ -115,6 +117,11 @@ plugin khởi động ngay khi HEN được bật.
 Mở lại **gowithme.club** trong cột Network: ứng dụng sẽ cho biết plugin có đang
 chạy không và máy đã được liên kết chưa.
 
+**Nhiều người dùng chung một máy PS3. Có sao không?**
+Không. Mỗi hồ sơ trên máy được liên kết riêng và có thống kê riêng: mở
+**gowithme.club** trong hồ sơ cần liên kết và nhập mã của hồ sơ đó tại
+[gowithme.club/ps3](https://gowithme.club/ps3).
+
 **Có hoạt động khi không có mạng không?**
 Có. Dữ liệu nằm chờ trên HDD và được gửi đi khi máy có mạng.
 
@@ -133,7 +140,8 @@ mã.
 **Gỡ bỏ thế nào?**
 Mở **gowithme.club**, nhấn R1 để vào Settings, rồi chọn **Remove the tracker**. Dòng
 của plugin bị xóa khỏi `autoexec.bat`; phần còn lại của tệp được giữ nguyên.
-Nếu XMB không khởi động sau khi khởi động lại máy, hãy xem
+Để hủy liên kết máy, hãy ngắt kết nối máy trong phần cài đặt gowithme.club của
+bạn. Nếu XMB không khởi động sau khi khởi động lại máy, hãy xem
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (tiếng Anh).
 
 ## Biên dịch từ mã nguồn

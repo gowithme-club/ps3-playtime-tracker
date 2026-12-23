@@ -66,15 +66,15 @@
 ## 安装
 
 1. 从[最新版本](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)下载`gowithme.club_v<version>.pkg`，放在U盘根目录或`/dev_hdd0/packages`中，然后用“游戏”栏中的**Package Manager**安装。
-2. 在“网络”栏中打开**gowithme.club**。它会安装插件，无需重启即可启动插件，并显示六位验证码和二维码。
-3. 用手机扫描二维码，或在[gowithme.club/ps3](https://gowithme.club/ps3)输入验证码。使用Google、Telegram或Discord登录；首次登录时会自动创建新账号。
+2. 在“网络”栏中打开**gowithme.club**，选择**关联这台PS3**。安装程序会安装插件，并显示六位验证码和二维码。
+3. 用手机扫描二维码，或在[gowithme.club/ps3](https://gowithme.club/ps3)输入验证码。使用Google、Telegram或Discord登录；首次登录时会自动创建新账号。插件会立即启动，无需重启。
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="主机上的安装程序：“Link this console”、六位验证码和二维码" width="49%">
   <img src="../../.github/assets/installer-linked.png" alt="关联后的安装程序：“Console linked”和个人资料的二维码" width="49%">
 </p>
 
-无需FTP，也无需编写配置文件。更新时，安装新版`gowithme.club_v<version>.pkg`并打开即可，无需重启就会替换插件。1.1.0之前的版本也以同样方式升级，设置和未发送的游玩记录都会保留。更多帮助：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
+无需FTP，也无需编写配置文件。更新时，打开**gowithme.club**，在它提示有新版本时选择**更新**即可，无需重启。1.3.0之前的版本需要手动更新：将新版`gowithme.club_v<version>.pkg`覆盖安装在旧版上并打开。设置和未发送的游玩记录都会保留。更多帮助：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
 
 ## 常见问题
 
@@ -96,6 +96,9 @@
 **安装成功了吗？正在运行吗？**
 在“网络”栏中再次打开**gowithme.club**：它会显示插件是否在运行，以及主机是否已关联。
 
+**几个人共用一台PS3，会有问题吗？**
+不会。主机上的每个用户分别关联，各自拥有独立的统计数据：以该用户身份打开**gowithme.club**，然后在[gowithme.club/ps3](https://gowithme.club/ps3)输入其验证码。
+
 **离线时能用吗？**
 能。记录会保存在硬盘上等待发送，主机联网后再发出。
 
@@ -106,7 +109,7 @@
 游戏的Title ID和名称、每次游玩的开始时间、结束时间和时长、已解锁的奖杯及其解锁时间、主机用户名、固件版本、HEN或Cobra版本、插件版本、主机名称，以及匿名的主机标识符（PSID的哈希值）。PSID本身绝不会被发送，IDPS也不会被读取。主机关联之前，除了获取验证码的请求，不会发送任何数据。
 
 **如何卸载？**
-打开**gowithme.club**，按R1进入Settings，再选择**Remove the tracker**。插件对应的行会从`autoexec.bat`中删除，文件其余内容保持不变。如果重启后XMB无法启动，请参阅[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
+打开**gowithme.club**，按R1进入“设置”，再选择**卸载追踪器**。插件对应的行会从`autoexec.bat`中删除，文件其余内容保持不变。如需解除主机关联，请前往gowithme.club的设置，断开这台主机的连接。如果重启后XMB无法启动，请参阅[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
 
 ## 从源码构建
 

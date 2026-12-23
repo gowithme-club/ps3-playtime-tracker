@@ -74,20 +74,23 @@ konzoli přes QR kód.
    z [nejnovějšího vydání](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    a nainstaluj ho přes **Package Manager** ve sloupci Hra (Game), z kořenové
    složky USB flash disku nebo z `/dev_hdd0/packages`.
-2. Ve sloupci Síť (Network) otevři **gowithme.club**. Nainstaluje plugin, spustí
-   ho bez restartu a ukáže šestimístný kód s QR kódem.
+2. Ve sloupci Síť (Network) otevři **gowithme.club** a zvol **Link this PS3**.
+   Instalátor nainstaluje plugin a ukáže šestimístný kód s QR kódem.
 3. Naskenuj QR kód telefonem, nebo zadej kód na
    [gowithme.club/ps3](https://gowithme.club/ps3). Přihlas se přes Google,
-   Telegram nebo Discord; při prvním přihlášení se vytvoří nový účet.
+   Telegram nebo Discord; při prvním přihlášení se vytvoří nový účet. Plugin
+   se spustí hned, bez restartu.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Instalátor na konzoli: „Link this console“, šestimístný kód a QR kód" width="49%">
   <img src="../../.github/assets/installer-linked.png" alt="Instalátor po propojení: „Console linked“ a QR kód profilu" width="49%">
 </p>
 
-Žádné FTP ani ruční psaní konfiguračního souboru. Pro aktualizaci nainstaluj
-novější `gowithme.club_v<version>.pkg` a otevři ho; plugin nahradí bez restartu. Instalace
-starší než 1.1.0 se převede stejně, i s nastavením a neodeslanými relacemi.
+Žádné FTP ani ruční psaní konfiguračního souboru. Pro aktualizaci otevři
+**gowithme.club** a zvol **Update**, až nabídne novou verzi; restart není
+potřeba. Verze starší než 1.3.0 se aktualizují ručně: nainstaluj nový
+`gowithme.club_v<version>.pkg` přes starý a otevři ho. Nastavení a neodeslané
+relace zůstanou zachované.
 Další pomoc: [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (anglicky).
 
 ## Časté dotazy
@@ -114,6 +117,11 @@ se plugin spustí, jakmile HEN zapneš.
 Znovu otevři **gowithme.club** ve sloupci Síť (Network): ukáže, jestli plugin běží
 a jestli je konzole propojená.
 
+**Jednu PS3 používá víc lidí. Vadí to?**
+Ne. Každý profil na konzoli se propojuje zvlášť a má vlastní statistiky: otevři
+**gowithme.club** pod daným profilem a zadej jeho kód na
+[gowithme.club/ps3](https://gowithme.club/ps3).
+
 **Funguje offline?**
 Ano. Záznamy čekají na HDD a odešlou se, jakmile bude konzole online.
 
@@ -131,7 +139,8 @@ konzole není propojená, odesílá se jen žádost o kód.
 **Jak ho odstranit?**
 Otevři **gowithme.club**, tlačítkem R1 přejdi do Settings a pak zvol
 **Remove the tracker**. Jeho řádek z `autoexec.bat` zmizí; zbytek souboru
-zůstane. Pokud se po restartu nespustí XMB, podívej se do
+zůstane. Konzoli odpojíš v nastavení svého účtu na gowithme.club. Pokud se po
+restartu nespustí XMB, podívej se do
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (anglicky).
 
 ## Sestavení ze zdrojového kódu

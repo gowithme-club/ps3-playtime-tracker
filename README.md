@@ -73,21 +73,22 @@ code.
    [latest release](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    and install it with **Package Manager** in the Game column, from the root of
    a USB stick or from `/dev_hdd0/packages`.
-2. Open **gowithme.club** in the Network column. It installs the plugin, starts it
-   without a reboot and shows a six-digit code with a QR code.
+2. Open **gowithme.club** in the Network column and choose **Link this PS3**. The
+   installer sets up the plugin and shows a six-digit code with a QR code.
 3. Scan the QR code with your phone, or enter the code at
    [gowithme.club/ps3](https://gowithme.club/ps3). Sign in with Google,
-   Telegram or Discord; a new account is created on first sign-in.
+   Telegram or Discord; a new account is created on first sign-in. The plugin
+   starts right away, without a reboot.
 
 <p align="center">
   <img src=".github/assets/installer-pairing.png" alt="The installer on the console: Link this console, a six-digit code and a QR code" width="49%">
   <img src=".github/assets/installer-linked.png" alt="The installer after linking: Console linked and a QR code of the profile" width="49%">
 </p>
 
-No FTP and no config file to write. To update, install a newer
-`gowithme.club_v<version>.pkg` and open it; it replaces the plugin without a reboot. An
-install from before 1.1.0 moves over the same way, with its settings and
-unsent sessions. More help:
+No FTP and no config file to write. To update, open **gowithme.club** and choose
+**Update** when it offers a new version; no reboot is needed. A version before
+1.3.0 is updated by hand: install the new `gowithme.club_v<version>.pkg` over
+the old one and open it. Settings and unsent sessions are kept. More help:
 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## FAQ
@@ -115,6 +116,11 @@ HEN is enabled.
 Open **gowithme.club** in the Network column again: it says whether the plugin
 runs and whether the console is linked.
 
+**Several people share one PS3. Is that a problem?**
+No. Each console profile is linked separately and gets its own stats: open
+**gowithme.club** on that profile and enter its code at
+[gowithme.club/ps3](https://gowithme.club/ps3).
+
 **Does it work offline?**
 Yes. Reports wait on the HDD and go out once the console is online.
 
@@ -131,9 +137,11 @@ sent, and the IDPS is not read. Until the console is linked, nothing but the
 request for a code is sent.
 
 **How do I remove it?**
-Open **gowithme.club**, press R1 for Settings, then choose **Remove the tracker**. Its
-line leaves `autoexec.bat`; the rest of the file stays. If the XMB does not
-start after a reboot, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+Open **gowithme.club**, press R1 for Settings, then choose
+**Remove the tracker**. Its line leaves `autoexec.bat`; the rest of the file
+stays. To unlink the console, disconnect it in your gowithme.club settings. If
+the XMB does not start after a reboot, see
+[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## Build from source
 

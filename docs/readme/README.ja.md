@@ -66,15 +66,15 @@ PS3HENまたはカスタムファームウェア（CFW）を導入したPS3向�
 ## インストール
 
 1. [最新リリース](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)から`gowithme.club_v<version>.pkg`をダウンロードし、USBメモリーのルートまたは`/dev_hdd0/packages`から、XMBの「ゲーム」にある**Package Manager**でインストールします。
-2. 「ネットワーク」にある**gowithme.club**を開きます。プラグインがインストールされ、再起動なしで起動し、6桁のコードとQRコードが表示されます。
-3. スマートフォンでQRコードを読み取るか、[gowithme.club/ps3](https://gowithme.club/ps3)でコードを入力します。Google、Telegram、Discordのいずれかでサインインしてください。初回のサインイン時に新しいアカウントが作成されます。
+2. 「ネットワーク」にある**gowithme.club**を開き、**このPS3をリンクする**を選びます。インストーラーがプラグインをインストールし、6桁のコードとQRコードを表示します。
+3. スマートフォンでQRコードを読み取るか、[gowithme.club/ps3](https://gowithme.club/ps3)でコードを入力します。Google、Telegram、Discordのいずれかでサインインしてください。初回のサインイン時に新しいアカウントが作成されます。プラグインは再起動なしですぐに起動します。
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="本体上のインストーラー：「Link this console」、6桁のコード、QRコード" width="49%">
   <img src="../../.github/assets/installer-linked.png" alt="リンク後のインストーラー：「Console linked」とプロフィールのQRコード" width="49%">
 </p>
 
-FTPも設定ファイルの作成も不要です。アップデートするには、新しい`gowithme.club_v<version>.pkg`をインストールして開きます。再起動なしでプラグインが置き換わります。1.1.0より前のバージョンからも同じ方法で移行でき、設定と未送信のプレイ履歴も引き継がれます。その他のヘルプ：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英語）。
+FTPも設定ファイルの作成も不要です。アップデートするには、**gowithme.club**を開き、新しいバージョンが案内されたら**アップデート**を選びます。再起動は不要です。1.3.0より前のバージョンは手動でアップデートします。新しい`gowithme.club_v<version>.pkg`を古いものに上書きインストールして開いてください。設定と未送信のプレイ履歴は引き継がれます。その他のヘルプ：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英語）。
 
 ## よくある質問
 
@@ -96,6 +96,9 @@ FTPも設定ファイルの作成も不要です。アップデートするに�
 **正しくセットアップされたか、動作中かを確認するには？**
 「ネットワーク」にある**gowithme.club**をもう一度開いてください。プラグインが動作しているか、本体がリンクされているかが表示されます。
 
+**1台のPS3を複数人で使っています。問題はありますか？**
+いいえ。本体のユーザーごとに個別にリンクされ、それぞれの統計が記録されます。そのユーザーで**gowithme.club**を開き、表示されたコードを[gowithme.club/ps3](https://gowithme.club/ps3)で入力してください。
+
 **オフラインでも使えますか？**
 はい。記録はHDDで送信を待ち、本体がオンラインになると送信されます。
 
@@ -106,7 +109,7 @@ FTPも設定ファイルの作成も不要です。アップデートするに�
 ゲームのタイトルIDと名前、各プレイの開始・終了時刻と長さ、獲得したトロフィーとその日時、本体のユーザー名、ファームウェアのバージョン、HENまたはCobraのバージョン、プラグインのバージョン、本体名、そしてPSIDのハッシュである匿名の本体識別子です。PSIDそのものは送信されず、IDPSは読み取りません。本体をリンクするまでは、コードの要求以外は何も送信しません。
 
 **アンインストールするには？**
-**gowithme.club**を開き、R1でSettingsを開いてから、**Remove the tracker**を選びます。`autoexec.bat`からプラグインの行が削除され、ファイルのほかの部分はそのまま残ります。再起動後にXMBが起動しない場合は、[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英語）をご覧ください。
+**gowithme.club**を開き、R1で「設定」を開いてから、**トラッカーを削除**を選びます。`autoexec.bat`からプラグインの行が削除され、ファイルのほかの部分はそのまま残ります。本体のリンクを解除するには、gowithme.clubの設定で本体の連携を解除してください。再起動後にXMBが起動しない場合は、[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英語）をご覧ください。
 
 ## ソースからビルド
 

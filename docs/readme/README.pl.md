@@ -73,21 +73,23 @@ kod QR.
    [najnowszego wydania](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    i zainstaluj go przez **Package Manager** w kolumnie Gra, z katalogu głównego
    pendrive'a albo z `/dev_hdd0/packages`.
-2. Otwórz **gowithme.club** w kolumnie Sieć. Instalator zainstaluje wtyczkę,
-   uruchomi ją bez restartu i pokaże sześciocyfrowy kod z kodem QR.
+2. Otwórz **gowithme.club** w kolumnie Sieć i wybierz **Połącz konsolę PS3**.
+   Instalator zainstaluje wtyczkę i pokaże sześciocyfrowy kod z kodem QR.
 3. Zeskanuj kod QR telefonem albo wpisz kod na
    [gowithme.club/ps3](https://gowithme.club/ps3). Zaloguj się przez Google,
-   Telegram lub Discord; przy pierwszym logowaniu powstanie nowe konto.
+   Telegram lub Discord; przy pierwszym logowaniu powstanie nowe konto. Wtyczka
+   uruchomi się od razu, bez restartu.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Instalator na konsoli: Link this console, sześciocyfrowy kod i kod QR" width="49%">
   <img src="../../.github/assets/installer-linked.png" alt="Instalator po połączeniu: Console linked i kod QR profilu" width="49%">
 </p>
 
-Bez FTP i bez pisania pliku konfiguracyjnego. Aby zaktualizować, zainstaluj
-nowszy `gowithme.club_v<version>.pkg` i otwórz go; zastąpi wtyczkę bez restartu. Instalacja
-sprzed wersji 1.1.0 przenosi się w ten sam sposób, razem z ustawieniami
-i niewysłanymi sesjami. Więcej pomocy:
+Bez FTP i bez pisania pliku konfiguracyjnego. Aby zaktualizować, otwórz
+**gowithme.club** i wybierz **Zaktualizuj**, gdy zaproponuje nową wersję;
+restart nie jest potrzebny. Wersje starsze niż 1.3.0 aktualizuje się ręcznie:
+zainstaluj nowy `gowithme.club_v<version>.pkg` na starym i otwórz go. Ustawienia
+i niewysłane sesje zostaną zachowane. Więcej pomocy:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (po angielsku).
 
 ## Najczęstsze pytania
@@ -116,6 +118,11 @@ Na HEN wtyczka uruchamia się po włączeniu HEN.
 Otwórz ponownie **gowithme.club** w kolumnie Sieć: pokaże, czy wtyczka działa
 i czy konsola jest połączona.
 
+**Kilka osób korzysta z jednej konsoli PS3. Czy to problem?**
+Nie. Każdy profil konsoli łączy się osobno i ma własne statystyki: otwórz
+**gowithme.club** na danym profilu i wpisz jego kod na
+[gowithme.club/ps3](https://gowithme.club/ps3).
+
 **Czy działa offline?**
 Tak. Raporty czekają na HDD i zostają wysłane, gdy konsola połączy się
 z internetem.
@@ -133,10 +140,10 @@ wysyłany, a IDPS nie jest odczytywany. Dopóki konsola nie jest połączona,
 wysyłana jest tylko prośba o kod.
 
 **Jak go usunąć?**
-Otwórz **gowithme.club**, naciśnij R1, aby otworzyć Settings, a potem wybierz
-**Remove the tracker**. Wiersz wtyczki znika z `autoexec.bat`; reszta pliku
-zostaje bez zmian.
-Jeśli po restarcie XMB się nie uruchamia, zajrzyj do
+Otwórz **gowithme.club**, naciśnij R1, aby otworzyć Ustawienia, a potem wybierz
+**Usuń tracker**. Wiersz wtyczki znika z `autoexec.bat`; reszta pliku zostaje
+bez zmian. Konsolę odłączysz w ustawieniach konta na gowithme.club. Jeśli po
+restarcie XMB się nie uruchamia, zajrzyj do
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (po angielsku).
 
 ## Kompilacja ze źródeł

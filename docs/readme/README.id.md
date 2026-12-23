@@ -73,12 +73,12 @@ installer memasang semuanya dan menautkan konsol lewat kode QR.
    [rilis terbaru](https://github.com/gowithme-club/ps3-playtime-tracker/releases/latest)
    lalu instal dengan **Package Manager** di kolom Game, dari root flashdisk USB
    atau dari `/dev_hdd0/packages`.
-2. Buka **gowithme.club** di kolom Network. Aplikasi ini memasang plugin,
-   menjalankannya tanpa restart, dan menampilkan kode enam digit beserta kode
-   QR.
+2. Buka **gowithme.club** di kolom Network, lalu pilih **Link this PS3**.
+   Installer memasang plugin dan menampilkan kode enam digit beserta kode QR.
 3. Pindai kode QR dengan ponsel atau masukkan kode di
    [gowithme.club/ps3](https://gowithme.club/ps3). Masuk dengan Google,
-   Telegram, atau Discord; akun baru dibuat saat pertama kali masuk.
+   Telegram, atau Discord; akun baru dibuat saat pertama kali masuk. Plugin
+   langsung berjalan tanpa restart.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Installer di konsol: “Link this console”, kode enam digit, dan kode QR" width="49%">
@@ -86,9 +86,10 @@ installer memasang semuanya dan menautkan konsol lewat kode QR.
 </p>
 
 Tidak perlu FTP dan tidak perlu menulis file konfigurasi. Untuk memperbarui,
-instal `gowithme.club_v<version>.pkg` yang lebih baru lalu buka; plugin akan diganti tanpa
-restart. Instalasi dari versi sebelum 1.1.0 dipindahkan dengan cara yang sama,
-beserta pengaturan dan sesi yang belum terkirim. Bantuan lainnya:
+buka **gowithme.club** dan pilih **Update** saat versi baru ditawarkan; tidak
+perlu restart. Versi sebelum 1.3.0 diperbarui secara manual: instal
+`gowithme.club_v<version>.pkg` yang baru di atas yang lama, lalu buka. Pengaturan
+dan sesi yang belum terkirim tetap tersimpan. Bantuan lainnya:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (dalam bahasa Inggris).
 
 ## Pertanyaan umum
@@ -118,6 +119,11 @@ plugin berjalan setelah HEN diaktifkan.
 Buka lagi **gowithme.club** di kolom Network: di sana terlihat apakah plugin
 berjalan dan apakah konsol sudah tertaut.
 
+**Beberapa orang memakai satu PS3. Apakah itu masalah?**
+Tidak. Setiap profil konsol ditautkan secara terpisah dan mendapatkan
+statistiknya sendiri: buka **gowithme.club** di profil tersebut dan masukkan
+kodenya di [gowithme.club/ps3](https://gowithme.club/ps3).
+
 **Apakah bisa bekerja offline?**
 Bisa. Laporan menunggu di HDD dan dikirim saat konsol online.
 
@@ -135,8 +141,9 @@ permintaan kode.
 
 **Bagaimana cara menghapusnya?**
 Buka **gowithme.club**, tekan R1 untuk Settings, lalu pilih **Remove the tracker**. Baris
-plugin dihapus dari `autoexec.bat`; bagian lain file tetap utuh. Jika XMB tidak
-muncul setelah restart, lihat
+plugin dihapus dari `autoexec.bat`; bagian lain file tetap utuh. Untuk
+menghapus tautan konsol, putuskan koneksinya di pengaturan akun Anda di
+gowithme.club. Jika XMB tidak muncul setelah restart, lihat
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (dalam bahasa Inggris).
 
 ## Build dari kode sumber
