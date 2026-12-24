@@ -1182,7 +1182,7 @@ static void new_console(void)
 
 	put_text(CONFIG, "token = simulated-token\r\n");
 	put_text("/dev_hdd0/home/00000001/localusername", "skyrunner");
-	put_text("/dev_hdd0/autoexec.bat", "wait xmb\r\nwait 5\r\nloadprx /dev_hdd0/plugins/gowithme.club.sprx\r\n");
+	put_text(GOWITHME_AUTOEXEC_FILE, GOWITHME_AUTOSTART_WAIT GOWITHME_LOAD_LINE "\r\n");
 }
 
 /* sets sets with five trophies each, earned long before the tracker came. */
@@ -2364,6 +2364,37 @@ static void a_config_that_comes_back(void)
 	check("and it is the right one", count("TROPHIES NPWR00002_00"), 1);
 }
 
+static int file_is(const char *path, const char *text)
+{
+	const file_t *f = file_find(path);
+	return f && f->size == strlen(text) && memcmp(f->data, text, f->size) == 0;
+}
+
+static void the_line_in_the_autostart(void)
+{
+	const event_t run[] = { { 300, OFF, 0, 0, 0 } };
+	int64_t written;
+
+	story("autoexec.bat has the wait of an earlier version");
+	new_console();
+	put_text(GOWITHME_AUTOEXEC_FILE, "wait xmb\r\nwait 5\r\n" GOWITHME_LOAD_LINE "\r\n");
+	boot(run);
+	check("the line gets the present one", file_is(GOWITHME_AUTOEXEC_FILE, GOWITHME_AUTOSTART_WAIT GOWITHME_LOAD_LINE "\r\n"), 1);
+	check("without a word about it", count("TOAST gowithme.club|Starts"), 0);
+
+	written = file_find(GOWITHME_AUTOEXEC_FILE)->mtime;
+	night_passes();
+	boot(run);
+	check("the next start leaves the file alone", file_find(GOWITHME_AUTOEXEC_FILE)->mtime == written, 1);
+
+	story("autoexec.bat has no line of ours");
+	file_find(GOWITHME_AUTOEXEC_FILE)->used = 0;
+	forget_the_log();
+	boot(run);
+	check("it is put in", file_is(GOWITHME_AUTOEXEC_FILE, GOWITHME_AUTOSTART_WAIT GOWITHME_LOAD_LINE "\r\n"), 1);
+	check("and the player hears of it once", count("TOAST gowithme.club|Starts"), 1);
+}
+
 static void notifications_off(void)
 {
 	story("notifications are switched off in Settings");
@@ -3020,6 +3051,7 @@ int main(void)
 	a_file_the_plugin_does_not_know();
 	a_clock_reset_after_its_trophies();
 	a_config_that_comes_back();
+	the_line_in_the_autostart();
 	notifications_off();
 	the_plugin_is_unloaded();
 	an_answer_that_is_lost();

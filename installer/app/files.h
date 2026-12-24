@@ -36,8 +36,9 @@ int token_write(const char *token);
   * stays. 0 or an error code. */
 int popups_write(int on);
 
-/* The plugin's load line in webMAN's autoexec.bat: add it if missing;
-  * remove it along with the file if nothing else is left in it. */
+/* The plugin's load line in webMAN's autoexec.bat: add it if missing, or give it
+  * the wait this version puts before it; remove it along with the file if nothing
+  * else is left in it. */
 int autostart_add(void);
 void autostart_drop(void);
 

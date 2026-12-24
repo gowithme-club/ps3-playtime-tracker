@@ -27,8 +27,8 @@ we will see what the console sees without asking you for files.
 ## The console is linked, but the plugin is not running
 
 The installer says in red: "The tracker isn't running." Restart the console,
-and on HEN enable HEN too: the plugin starts by itself a few seconds after the
-XMB appears.
+and on HEN enable HEN too: the plugin starts by itself about half a minute after
+the XMB appears.
 
 ## The XMB does not come up after a restart
 

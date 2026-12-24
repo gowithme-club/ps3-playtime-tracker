@@ -17,6 +17,10 @@
 
 #include "autostart.h"
 
+#define OURS   "/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n"
+#define OTHER  "/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"
+#define WAIT   "wait xmb\r\nwait 20\r\nwait xmb\r\n"
+
 static int failures = 0;
 
 static void check(const char *what, const char *got, const char *want)
@@ -41,56 +45,77 @@ static const char *strip(char *out, const char *existing)
 	return out;
 }
 
+/* Nothing to write: the file is as it should be. */
+static void leave_alone(const char *what, const char *existing)
+{
+	static char buf[GOWITHME_AUTOEXEC_MAX];
+	const size_t n = gowithme_autostart_build(buf, sizeof(buf), existing, strlen(existing));
+
+	if(!n) { printf("  ok   %s\n", what); return; }
+
+	printf("  FAIL %s\n    rewritten to: «%.*s»\n", what, (int)n, buf);
+	failures++;
+}
+
 int main(void)
 {
 	char buf[GOWITHME_AUTOEXEC_MAX];
 
 	printf("no file:\n");
 
-	check("write the full block with the XMB wait",
-	      build(buf, sizeof(buf), ""),
-	      "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
+	check("write our line with the wait before it",
+	      build(buf, sizeof(buf), ""), WAIT OURS);
 
 	printf("file with other plugins:\n");
 
 	check("append at the end, others stay in place",
-	      build(buf, sizeof(buf),
-	            "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"),
-	      "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"
-	      "wait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
+	      build(buf, sizeof(buf), "wait xmb\r\nwait 5\r\n" OTHER),
+	      "wait xmb\r\nwait 5\r\n" OTHER WAIT OURS);
 
 	check("no final newline: add our own",
-	      build(buf, sizeof(buf),
-	            "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx"),
-	      "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"
-	      "wait 3\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
+	      build(buf, sizeof(buf), "wait xmb\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx"),
+	      "wait xmb\r\n" OTHER WAIT OURS);
 
 	/* Without the XMB wait the command may run before the system is ready,
 	 * and loading a plugin too early crashes the console. */
-	check("no wait xmb in a foreign file: add our own wait",
-	      build(buf, sizeof(buf), "/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"),
-	      "/loadprx.ps3?prx=/dev_hdd0/plugins/playtime_mk.sprx\r\n"
-	      "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n");
+	check("no wait xmb in a foreign file: ours has its own",
+	      build(buf, sizeof(buf), OTHER), OTHER WAIT OURS);
 
 	printf("line already present:\n");
 
+	leave_alone("not appended a second time", WAIT OURS);
+
+	/* A commented-out line counts too: the person turned it off
+	 * on purpose, and it must not be brought back without asking. */
+	leave_alone("a disabled line is not resurrected", "# " OURS);
+	leave_alone("a disabled line keeps its old wait", "wait xmb\r\nwait 5\r\n# " OURS);
+
+	/* A wait we never wrote is the person's own. */
+	leave_alone("a wait set by hand stays", "wait xmb\r\nwait 10\r\n" OURS);
+	leave_alone("a line with no wait before it stays", OURS);
+
+	printf("the wait of an earlier version:\n");
+
+	check("our own file gets the present one",
+	      build(buf, sizeof(buf), "wait xmb\r\nwait 5\r\n" OURS), WAIT OURS);
+
+	check("after another plugin too, and that one stays as it was",
+	      build(buf, sizeof(buf), "wait xmb\r\nwait 5\r\n" OTHER "wait 3\r\n" OURS),
+	      "wait xmb\r\nwait 5\r\n" OTHER WAIT OURS);
+
+	check("a plugin after ours keeps its place",
+	      build(buf, sizeof(buf), "wait xmb\r\nwait 5\r\n" OURS "wait 3\r\n" OTHER),
+	      WAIT OURS "wait 3\r\n" OTHER);
+
+	check("line breaks an editor has changed are no obstacle",
+	      build(buf, sizeof(buf), "wait xmb\nwait 5\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\n"),
+	      WAIT "/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\n");
+
 	{
-		const char *same =
-			"wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n";
+		static char once[GOWITHME_AUTOEXEC_MAX];
 
-		if(gowithme_autostart_build(buf, sizeof(buf), same, strlen(same)) == 0)
-			printf("  ok   not appended a second time\n");
-		else { printf("  FAIL duplicated the line\n"); failures++; }
-	}
-
-	{
-		/* A commented-out line counts too: the person turned it off
-		 * on purpose, and it must not be brought back without asking. */
-		const char *off = "# /loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n";
-
-		if(gowithme_autostart_build(buf, sizeof(buf), off, strlen(off)) == 0)
-			printf("  ok   a disabled line is not resurrected\n");
-		else { printf("  FAIL rewrote a disabled line\n"); failures++; }
+		strcpy(once, build(buf, sizeof(buf), "wait xmb\r\nwait 5\r\n" OURS));
+		leave_alone("done once", once);
 	}
 
 	printf("migration from gwm.sprx:\n");
@@ -140,13 +165,19 @@ int main(void)
 		}
 	}
 
-	check("our own file is empty",
-	      strip(buf, "wait xmb\r\nwait 5\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n"),
-	      "");
+	check("our own file is empty", strip(buf, WAIT OURS), "");
+	check("an earlier version's file too", strip(buf, "wait xmb\r\nwait 5\r\n" OURS), "");
+	check("and its line after another plugin",
+	      strip(buf, "wait xmb\r\nwait 5\r\n" OTHER "wait 3\r\n" OURS),
+	      "wait xmb\r\nwait 5\r\n" OTHER);
 
-	check("a foreign wait before our line stays",
-	      strip(buf, "wait 4\r\n/loadprx.ps3?prx=/dev_hdd0/plugins/gowithme.club.sprx\r\n"),
-	      "wait 4\r\n");
+	check("a foreign wait before our line stays", strip(buf, "wait 4\r\n" OURS), "wait 4\r\n");
+
+	/* A plugin added after ours counts on our wait for the XMB. */
+	check("what comes after our line keeps the wait",
+	      strip(buf, WAIT OURS "wait 3\r\n" OTHER), WAIT "wait 3\r\n" OTHER);
+	check("unless it waits for the XMB itself",
+	      strip(buf, WAIT OURS "wait xmb\r\n" OTHER), "wait xmb\r\n" OTHER);
 
 	printf("limits:\n");
 

@@ -769,6 +769,8 @@ static void finalize_module(void)
 	system_call_3(482, prx, 0, (uint64_t)(uint32_t)meminfo);
 }
 
+/* PS3HEN runs this in a thread with 4 KB of stack: it makes the plugin's own
+ * thread and does nothing else. */
 int gowithme_start(uint64_t arg)
 {
 	gowithme_running = 1;
