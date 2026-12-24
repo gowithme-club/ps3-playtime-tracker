@@ -253,7 +253,7 @@ static const char *const installer_strings[S_COUNT][GOWITHME_LANG_COUNT]
 	},
 	[S_STARTS_HEN] = {
 		[GOWITHME_LANG_EN] = "Restart the console and enable HEN. The tracker starts by itself.",
-		[GOWITHME_LANG_RU] = "Перезагрузите консоль и включите HEN — трекер запустится сам.",
+		[GOWITHME_LANG_RU] = "Перезагрузите консоль и включите HEN. Трекер запустится сам.",
 		[GOWITHME_LANG_JA] = "本体を\xE2\x80\x8B" "再起動して\xE2\x80\x8B" "HENを\xE2\x80\x8B" "有効にすると、\xE2\x80\x8B" "トラッカーが\xE2\x80\x8B" "自動で\xE2\x80\x8B" "起動します。",
 		[GOWITHME_LANG_FR] = "Redémarrez la console et activez HEN : le suivi se lancera tout seul.",
 		[GOWITHME_LANG_ES] = "Reinicia la consola y activa HEN: el tracker se iniciará solo.",
@@ -274,7 +274,7 @@ static const char *const installer_strings[S_COUNT][GOWITHME_LANG_COUNT]
 	},
 	[S_STARTS] = {
 		[GOWITHME_LANG_EN] = "Restart the console. The tracker starts by itself.",
-		[GOWITHME_LANG_RU] = "Перезагрузите консоль — трекер запустится сам.",
+		[GOWITHME_LANG_RU] = "Перезагрузите консоль. Трекер запустится сам.",
 		[GOWITHME_LANG_JA] = "本体を\xE2\x80\x8B" "再起動すると、\xE2\x80\x8B" "トラッカーが\xE2\x80\x8B" "自動で\xE2\x80\x8B" "起動します。",
 		[GOWITHME_LANG_FR] = "Redémarrez la console : le suivi se lancera tout seul.",
 		[GOWITHME_LANG_ES] = "Reinicia la consola: el tracker se iniciará solo.",
@@ -694,7 +694,7 @@ static const char *const installer_strings[S_COUNT][GOWITHME_LANG_COUNT]
 	},
 	[S_WELCOME_LEAD] = {
 		[GOWITHME_LANG_EN] = "gowithme.club tracker records what you play, for how long, and your trophies, and shows it in your profile on the site.",
-		[GOWITHME_LANG_RU] = "Трекер gowithme.club записывает, во что и сколько вы играете, и ваши трофеи — и показывает это в вашем профиле на сайте.",
+		[GOWITHME_LANG_RU] = "Трекер gowithme.club записывает ваши игры, часы и трофеи и показывает их в вашем профиле на сайте.",
 		[GOWITHME_LANG_JA] = "gowithme.club\xE2\x80\x8B" "トラッカーは、\xE2\x80\x8B" "プレイした\xE2\x80\x8B" "ゲームと\xE2\x80\x8B" "プレイ時間、\xE2\x80\x8B" "トロフィーを\xE2\x80\x8B" "記録し、\xE2\x80\x8B" "サイトの\xE2\x80\x8B" "プロフィールに\xE2\x80\x8B" "表示します。",
 		[GOWITHME_LANG_FR] = "Le tracker gowithme.club enregistre vos jeux, votre temps de jeu et vos trophées, et les affiche dans votre profil sur le site.",
 		[GOWITHME_LANG_ES] = "El tracker de gowithme.club registra a qué juegas, cuánto tiempo y tus trofeos, y lo muestra en tu perfil en la web.",
@@ -715,7 +715,7 @@ static const char *const installer_strings[S_COUNT][GOWITHME_LANG_COUNT]
 	},
 	[S_POINT_BACKGROUND] = {
 		[GOWITHME_LANG_EN] = "Runs by itself in the background, on CFW and HEN",
-		[GOWITHME_LANG_RU] = "Работает сам, в фоне — на CFW и на HEN",
+		[GOWITHME_LANG_RU] = "Работает сам, в фоне, на CFW и HEN",
 		[GOWITHME_LANG_JA] = "バックグラウンドで\xE2\x80\x8B" "自動的に\xE2\x80\x8B" "動作（CFW・HEN対応）",
 		[GOWITHME_LANG_FR] = "Fonctionne tout seul en arrière-plan, sur CFW et HEN",
 		[GOWITHME_LANG_ES] = "Funciona solo en segundo plano, en CFW y HEN",
@@ -1639,7 +1639,7 @@ static const char *const installer_strings[S_COUNT][GOWITHME_LANG_COUNT]
 	},
 	[S_RUNS_BACKGROUND] = {
 		[GOWITHME_LANG_EN] = "Runs in the background. You can close this app",
-		[GOWITHME_LANG_RU] = "Работает в фоне — приложение можно закрыть",
+		[GOWITHME_LANG_RU] = "Работает в фоне. Приложение можно закрыть",
 		[GOWITHME_LANG_JA] = "バックグラウンドで\xE2\x80\x8B" "動作中。\xE2\x80\x8B" "アプリは\xE2\x80\x8B" "終了できます",
 		[GOWITHME_LANG_FR] = "Actif en arrière-plan : vous pouvez fermer l’application",
 		[GOWITHME_LANG_ES] = "Funciona en segundo plano: puedes cerrar la aplicación",
