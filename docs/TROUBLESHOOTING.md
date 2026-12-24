@@ -53,6 +53,15 @@ console and start the game again. The `memory` line of `status.txt`
 ([below](#the-plugin-does-not-see-the-game-or-does-not-send-data)) shows what is
 left on the XMB: the heaviest games need a little over 1100 KB.
 
+On HEN two other things freeze or restart a console, with our plugin or without
+it:
+
+- webMAN's dynamic fan control. Its author
+  [advises the manual mode](https://github.com/aldostools/webMAN-MOD/issues/466)
+  on HEN: in webMAN's setup choose "Manual" instead of "Auto at".
+- HEN itself, which [sometimes hangs](https://github.com/PS3Xploit/PS3HEN/issues/81)
+  as it opens homebrew. Restart the console and try again.
+
 If a game still loads only without our plugin, [send a report](#send-a-report) and
 write to us which game it is.
 
