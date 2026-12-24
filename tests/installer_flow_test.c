@@ -40,6 +40,7 @@ static struct
 
 	int server;                  /* what it answers a request for a code: 200, another status or an error */
 	int entered;                 /* the code has been entered on the site */
+	int reports;                 /* how many reports reached the server or tried to */
 	int64_t clock;
 } console;
 
@@ -141,7 +142,13 @@ int console_heartbeat(const settings_t *server, const char *account, const char 
 
 int update_check(const settings_t *server, const char *from, update_t *out) { (void)server; (void)from; (void)out; return 404; }
 int update_fetch(const settings_t *server, const update_t *u, unsigned char **data) { (void)server; (void)u; (void)data; return 404; }
-int report_send(const settings_t *server, const char *json, char *code, size_t size) { (void)server; (void)json; (void)code; (void)size; return 404; }
+int report_send(const settings_t *server, const char *json, char *code, size_t size)
+{
+	(void)server; (void)json;
+	console.reports++;
+	if(console.server == 200) snprintf(code, size, "K7Q2M");
+	return console.server;
+}
 
 void draw_screen(canvas_t *c, const assets_t *assets, const screen_state_t *s) { (void)c; (void)assets; (void)s; }
 void canvas_fit(canvas_t *c, uint32_t *pixels, int w, int h, int stride) { (void)c; (void)pixels; (void)w; (void)h; (void)stride; }
@@ -279,6 +286,21 @@ int main(void)
 	wait_for(4);
 	check("linked with the new key", state.screen == SCREEN_LINKED && !strcmp(console.key, "second key"), 1);
 	check("the plugin was left alone", console.loads + console.unloads, 0);
+
+	printf("a report that does not go at once\n");
+	linked_console(PACKAGE, PACKAGE);
+	open_installer();
+	console.server = -3;
+	press(KEY_TRIANGLE);
+	press(KEY_R1);
+	check("it says the server is out of reach", state.screen == SCREEN_REPORT && state.report == REPORT_OFFLINE, 1);
+	console.server = 200;
+	press(KEY_CONFIRM);
+	check("trying again sends it", state.report == REPORT_SENT && !strcmp(state.report_code, "K7Q2M"), 1);
+	press(KEY_CONFIRM);
+	check("a report that went is not sent again", console.reports, 2);
+	press(KEY_BACK);
+	check("back to Help", state.screen, SCREEN_HELP);
 
 	printf("remove the tracker\n");
 	linked_console(PACKAGE, PACKAGE);

@@ -685,8 +685,10 @@ static void draw_report(canvas_t *c, const assets_t *a, const screen_state_t *s)
 			}
 			break;
 	}
-	hint_t hints[] = { { back_button(s), say(s, S_BACK), 1 } };
-	draw_footer(c, a, hints, 1);
+	const int sent = s->report == REPORT_SENT;
+	hint_t hints[] = { { back_button(s), say(s, S_BACK), sent },
+	                   { confirm_button(s), say(s, S_TRY_AGAIN), 1 } };
+	draw_footer(c, a, hints, sent ? 1 : 2);
 }
 
 static void draw_failed(canvas_t *c, const assets_t *a, const screen_state_t *s)

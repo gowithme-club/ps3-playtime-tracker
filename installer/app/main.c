@@ -623,7 +623,8 @@ static void step(int keys)
 			break;
 
 		case SCREEN_REPORT:
-			if((keys & KEY_BACK) && state.report != REPORT_SENDING) { state.screen = SCREEN_HELP; dirty = 1; }
+			if((keys & KEY_CONFIRM) && state.report != REPORT_SENT) { send_report(); dirty = 1; }
+			else if(keys & KEY_BACK) { state.screen = SCREEN_HELP; dirty = 1; }
 			break;
 
 		case SCREEN_FAILED:
