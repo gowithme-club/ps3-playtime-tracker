@@ -17,9 +17,9 @@
  *    there, only the wait an earlier version put before it is brought up to date
  *    (GOWITHME_AUTOSTART_WAIT), however many times we restart.
  *
- * 3. **If we do not understand, we do not touch.** A file larger than the buffer is not rewritten
- *    at all: better not to register and leave it to the person than to cut off
- *    someone else's autostart at the buffer boundary.
+ * 3. **If we do not understand, we do not touch.** A file larger than the buffer, or one that
+ *    does not open or read, is not rewritten at all: better not to register and leave it to the
+ *    person than to cut off someone else's autostart.
  *
  * Line breaks are CRLF: that is how a working file looks on the console.
  * The write goes through a temporary file with a rename, as in queue.h:
@@ -274,17 +274,19 @@ static int gowithme_autostart_ensure(void)
 {
 	int fd;
 	uint64_t got = 0, put = 0;
+	CellFsStat st;
 
 	if(cellFsOpen(GOWITHME_AUTOEXEC_FILE, CELL_FS_O_RDONLY, &fd, NULL, 0) == CELL_FS_SUCCEEDED)
 	{
-		if(cellFsRead(fd, gowithme_autoexec_buf, sizeof(gowithme_autoexec_buf), &got)
-		   != CELL_FS_SUCCEEDED) got = 0;
+		const int code = cellFsRead(fd, gowithme_autoexec_buf, sizeof(gowithme_autoexec_buf), &got);
 
 		cellFsClose(fd);
 
-		/* The file did not fit whole: it must not be rewritten. */
-		if(got >= sizeof(gowithme_autoexec_buf)) return 0;
+		/* It did not read, or did not fit whole: it must not be rewritten. */
+		if(code != CELL_FS_SUCCEEDED || got >= sizeof(gowithme_autoexec_buf)) return 0;
 	}
+	/* Only a file that is not there is an empty one: this one would not open. */
+	else if(cellFsStat(GOWITHME_AUTOEXEC_FILE, &st) == CELL_FS_SUCCEEDED) return 0;
 
 	const int had = gowithme_has_substr(gowithme_autoexec_buf, (size_t)got, GOWITHME_PLUGIN_PATH);
 

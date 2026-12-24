@@ -94,6 +94,7 @@ typedef struct
 	/* A bad place on the disk: reads of this set's file from here on fail. */
 	char     bad_set[20];
 	uint32_t bad_from;
+	char     shut[64];           /* a file that is there and does not open for reading */
 
 	/* The server. */
 	int  server;
@@ -359,6 +360,7 @@ int cellFsOpen(const char *path, int flags, int *fd, const void *arg, uint64_t s
 		if(flags & CELL_FS_O_TRUNC) { f->size = 0; f->mtime = console_now(); }
 	}
 	else if(!f) return (int)NO_ENTRY;
+	else if(strcmp(path, W->shut) == 0) return (int)IO_ERROR;
 	else if(set_of(path)) note("READ %s at=%s", set_of(path), where());
 
 	int h = handle_new();
@@ -2393,6 +2395,27 @@ static void the_line_in_the_autostart(void)
 	boot(run);
 	check("it is put in", file_is(GOWITHME_AUTOEXEC_FILE, GOWITHME_AUTOSTART_WAIT GOWITHME_LOAD_LINE "\r\n"), 1);
 	check("and the player hears of it once", count("TOAST gowithme.club|Starts"), 1);
+
+	#define ANOTHER_PLUGIN "/loadprx.ps3?prx=/dev_hdd0/plugins/another.sprx\r\n"
+	#define WITH_ANOTHER   ANOTHER_PLUGIN "wait xmb\r\nwait 5\r\n" GOWITHME_LOAD_LINE "\r\n"
+	story("autoexec.bat is there and does not open, or does not read");
+	put_text(GOWITHME_AUTOEXEC_FILE, WITH_ANOTHER);
+	snprintf(W->shut, sizeof(W->shut), "%s", GOWITHME_AUTOEXEC_FILE);
+	boot(run);
+	check("one that does not open is left as it is", file_is(GOWITHME_AUTOEXEC_FILE, WITH_ANOTHER), 1);
+
+	W->shut[0] = 0;
+	W->bad_from = 0;
+	snprintf(W->bad_set, sizeof(W->bad_set), "autoexec.bat");
+	night_passes();
+	boot(run);
+	check("one that does not read, too", file_is(GOWITHME_AUTOEXEC_FILE, WITH_ANOTHER), 1);
+
+	W->bad_set[0] = 0;
+	night_passes();
+	boot(run);
+	check("when it reads, only our wait changes",
+	      file_is(GOWITHME_AUTOEXEC_FILE, ANOTHER_PLUGIN GOWITHME_AUTOSTART_WAIT GOWITHME_LOAD_LINE "\r\n"), 1);
 }
 
 static void notifications_off(void)
