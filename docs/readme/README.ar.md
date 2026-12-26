@@ -81,14 +81,13 @@
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="برنامج التثبيت على الجهاز: «Link this console»، ورمز من ستة أرقام ورمز QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="برنامج التثبيت بعد الربط: «Console linked» ورمز QR لملف التعريف" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="برنامج التثبيت بعد الربط: «skyrunner» ورمز QR لملف التعريف" width="49%">
 </p>
 
-لا حاجة إلى FTP ولا إلى كتابة ملف إعدادات. للتحديث، افتح
-**gowithme.club** واختر **Update** عندما يعرض إصدارًا جديدًا؛ لا حاجة إلى إعادة
-التشغيل. أما الإصدارات الأقدم من 1.3.0 فتُحدَّث يدويًا: ثبّت
-`gowithme.club_v<version>.pkg` الجديد فوق القديم وافتحه. تبقى الإعدادات والجلسات
-غير المرسلة محفوظة. لمزيد من المساعدة:
+لا حاجة إلى FTP ولا إلى كتابة ملف إعدادات. للتحديث، افتح **gowithme.club** واختر
+**Update** عندما يعرض إصدارًا جديدًا، ثم أعد تشغيل الجهاز. أما الإصدارات الأقدم
+من 1.3.0 فتُحدَّث يدويًا: ثبّت `gowithme.club_v<version>.pkg` الجديد فوق القديم
+وافتحه. تبقى الإعدادات والجلسات غير المرسلة محفوظة. لمزيد من المساعدة:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (بالإنجليزية).
 
 ## الأسئلة الشائعة

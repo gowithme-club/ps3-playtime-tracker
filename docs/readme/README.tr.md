@@ -83,16 +83,15 @@ ilişkilendirir.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Konsoldaki yükleyici: “Link this console”, altı haneli kod ve QR kodu" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="İlişkilendirmeden sonra yükleyici: “Console linked” ve profilin QR kodu" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="İlişkilendirmeden sonra yükleyici: “skyrunner” ve profilin QR kodu" width="49%">
 </p>
 
 FTP gerekmez, yapılandırma dosyası yazmanız da gerekmez. Güncellemek için
 **gowithme.club** öğesini açın ve yeni bir sürüm önerdiğinde **Güncelle**
-seçeneğini seçin; konsolu yeniden başlatmanız gerekmez. 1.3.0'dan önceki
-sürümler elle güncellenir: yeni `gowithme.club_v<version>.pkg` dosyasını
-eskisinin üzerine kurup açın. Ayarlar ve gönderilmemiş oturumlar korunur. Daha
-fazla yardım:
-[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (İngilizce).
+seçeneğini seçin, ardından konsolu yeniden başlatın. 1.3.0'dan önceki sürümler
+elle güncellenir: yeni `gowithme.club_v<version>.pkg` dosyasını eskisinin
+üzerine kurup açın. Ayarlar ve gönderilmemiş oturumlar korunur. Daha fazla
+yardım: [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (İngilizce).
 
 ## Sık sorulan sorular
 

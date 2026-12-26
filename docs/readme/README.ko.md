@@ -71,10 +71,10 @@ PS3HEN 또는 커스텀 펌웨어(CFW)를 쓰는 PS3용 오픈 소스 홈브류 
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="콘솔의 설치 프로그램: “Link this console”, 6자리 코드, QR 코드" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="연결 후의 설치 프로그램: “Console linked”와 프로필 QR 코드" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="연결 후의 설치 프로그램: “skyrunner”와 프로필 QR 코드" width="49%">
 </p>
 
-FTP도, 직접 작성할 설정 파일도 필요 없습니다. 업데이트하려면 **gowithme.club**을 열고 새 버전이 있다고 표시되면 **업데이트**를 선택하세요. 재부팅할 필요는 없습니다. 1.3.0 이전 버전은 수동으로 업데이트해야 합니다. 새 `gowithme.club_v<version>.pkg`를 기존 버전 위에 설치하고 여세요. 설정과 아직 보내지 않은 플레이 기록은 그대로 유지됩니다. 더 많은 도움말: [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)(영어).
+FTP도, 직접 작성할 설정 파일도 필요 없습니다. 업데이트하려면 **gowithme.club**을 열고 새 버전이 있다고 표시되면 **업데이트**를 선택한 다음 콘솔을 다시 시작하세요. 1.3.0 이전 버전은 수동으로 업데이트해야 합니다. 새 `gowithme.club_v<version>.pkg`를 기존 버전 위에 설치하고 여세요. 설정과 아직 보내지 않은 플레이 기록은 그대로 유지됩니다. 더 많은 도움말: [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)(영어).
 
 ## 자주 묻는 질문
 

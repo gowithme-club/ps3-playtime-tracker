@@ -82,12 +82,12 @@ pachet de instalare îl configurează și leagă consola printr-un cod QR.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Programul de instalare pe consolă: „Link this console”, un cod din șase cifre și un cod QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Programul de instalare după legare: „Console linked” și codul QR al profilului" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Programul de instalare după legare: „skyrunner” și codul QR al profilului" width="49%">
 </p>
 
 Nu ai nevoie de FTP și nici de fișier de configurare. Pentru actualizare,
-deschide **gowithme.club** și alege **Update** când îți oferă o versiune nouă;
-nu e nevoie de repornire. O versiune mai veche de 1.3.0 se actualizează manual:
+deschide **gowithme.club** și alege **Update** când îți oferă o versiune nouă,
+apoi repornește consola. O versiune mai veche de 1.3.0 se actualizează manual:
 instalează noul `gowithme.club_v<version>.pkg` peste cel vechi și deschide-l.
 Setările și sesiunile netrimise se păstrează. Mai mult ajutor:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (în engleză).

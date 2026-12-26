@@ -82,14 +82,14 @@ installer memasang semuanya dan menautkan konsol lewat kode QR.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Installer di konsol: “Link this console”, kode enam digit, dan kode QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Installer setelah konsol tertaut: “Console linked” dan kode QR profil" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Installer setelah konsol tertaut: “skyrunner” dan kode QR profil" width="49%">
 </p>
 
 Tidak perlu FTP dan tidak perlu menulis file konfigurasi. Untuk memperbarui,
-buka **gowithme.club** dan pilih **Update** saat versi baru ditawarkan; tidak
-perlu restart. Versi sebelum 1.3.0 diperbarui secara manual: instal
-`gowithme.club_v<version>.pkg` yang baru di atas yang lama, lalu buka. Pengaturan
-dan sesi yang belum terkirim tetap tersimpan. Bantuan lainnya:
+buka **gowithme.club** dan pilih **Update** saat versi baru ditawarkan, lalu
+restart konsol. Versi sebelum 1.3.0 diperbarui secara manual: instal
+`gowithme.club_v<version>.pkg` yang baru di atas yang lama, lalu buka.
+Pengaturan dan sesi yang belum terkirim tetap tersimpan. Bantuan lainnya:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (dalam bahasa Inggris).
 
 ## Pertanyaan umum

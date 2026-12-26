@@ -83,16 +83,16 @@ profiloddal. Nem kell hozzá PSN-fiók. Egyetlen telepítőcsomag beállít mind
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="A telepítő a konzolon: „Link this console”, hatjegyű kód és QR-kód" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="A telepítő csatolás után: „Console linked” és a profil QR-kódja" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="A telepítő csatolás után: „skyrunner” és a profil QR-kódja" width="49%">
 </p>
 
 Nincs szükség FTP-re, és konfigurációs fájlt sem kell írni. Frissítéshez nyisd
 meg a **gowithme.club** elemet, és válaszd az **Update** lehetőséget, amikor új
-verziót kínál; újraindításra nincs szükség. Az 1.3.0 előtti verziókat kézzel
+verziót kínál, majd indítsd újra a konzolt. Az 1.3.0 előtti verziókat kézzel
 kell frissíteni: telepítsd az új `gowithme.club_v<version>.pkg` csomagot a
 régire, és nyisd meg. A beállítások és az el nem küldött játékmenetek
-megmaradnak. További segítség:
-[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (angolul).
+megmaradnak. További segítség: [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)
+(angolul).
 
 ## GYIK
 

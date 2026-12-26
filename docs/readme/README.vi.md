@@ -82,12 +82,12 @@ liên kết máy bằng mã QR.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Trình cài đặt trên máy: “Link this console”, mã gồm sáu chữ số và mã QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Trình cài đặt sau khi liên kết: “Console linked” và mã QR của hồ sơ" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Trình cài đặt sau khi liên kết: “skyrunner” và mã QR của hồ sơ" width="49%">
 </p>
 
 Không cần FTP, không cần viết tệp cấu hình. Để cập nhật, hãy mở
-**gowithme.club** và chọn **Update** khi ứng dụng báo có phiên bản mới; không cần
-khởi động lại. Phiên bản trước 1.3.0 cần cập nhật thủ công: cài
+**gowithme.club** và chọn **Update** khi ứng dụng báo có phiên bản mới, sau đó
+khởi động lại máy. Phiên bản trước 1.3.0 cần cập nhật thủ công: cài
 `gowithme.club_v<version>.pkg` mới đè lên bản cũ rồi mở nó. Thiết lập và các
 phiên chơi chưa gửi được giữ nguyên. Trợ giúp thêm:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (tiếng Anh).

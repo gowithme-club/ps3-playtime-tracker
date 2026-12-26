@@ -71,10 +71,10 @@ PS3HENまたはカスタムファームウェア（CFW）を導入したPS3向�
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="本体上のインストーラー：「Link this console」、6桁のコード、QRコード" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="リンク後のインストーラー：「Console linked」とプロフィールのQRコード" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="リンク後のインストーラー：「skyrunner」とプロフィールのQRコード" width="49%">
 </p>
 
-FTPも設定ファイルの作成も不要です。アップデートするには、**gowithme.club**を開き、新しいバージョンが案内されたら**アップデート**を選びます。再起動は不要です。1.3.0より前のバージョンは手動でアップデートします。新しい`gowithme.club_v<version>.pkg`を古いものに上書きインストールして開いてください。設定と未送信のプレイ履歴は引き継がれます。その他のヘルプ：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英語）。
+FTPも設定ファイルの作成も不要です。アップデートするには、**gowithme.club**を開き、新しいバージョンが案内されたら**アップデート**を選び、その後本体を再起動します。1.3.0より前のバージョンは手動でアップデートします。新しい`gowithme.club_v<version>.pkg`を古いものに上書きインストールして開いてください。設定と未送信のプレイ履歴は引き継がれます。その他のヘルプ：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英語）。
 
 ## よくある質問
 

@@ -96,6 +96,7 @@ int main(int argc, char **argv)
 		{ SCREEN_WELCOME, "steps", 1, 0, 0, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
 		{ SCREEN_PAIRING, "pairing", 0, 0, 0, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
 		{ SCREEN_PAIRING, "unlinked", 0, 1, 0, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
+		{ SCREEN_LINKED, "updated", 0, 1, 1, 1, 0, 0, SCREEN_LINKED, FAILURE_NONE },
 		{ SCREEN_LINKED, "linked", 0, 1, 1, 1, 1, 1, SCREEN_LINKED, FAILURE_NONE },
 		{ SCREEN_LINKED, "down", 0, 0, 1, 0, 0, 0, SCREEN_LINKED, FAILURE_NONE },
 		{ SCREEN_UPDATE, "update", 0, 1, 1, 0, 1, 0, SCREEN_LINKED, FAILURE_NONE },
@@ -157,6 +158,7 @@ int main(int argc, char **argv)
 			if(shots[i].nick) strcpy(s.profile_url, "https://gowithme.club/skyrunner");
 			if(s.failure == FAILURE_OFFLINE) strcpy(s.failure_detail, "-3");
 			s.has_key = strcmp(shots[i].name, "unlinked") == 0;
+			s.new_version_waits = strcmp(shots[i].name, "updated") == 0;
 			s.just_linked = strcmp(shots[i].name, "just-linked") == 0;
 			strcpy(s.report_code, "K7MRX");
 			s.report = strcmp(shots[i].name, "report-failed") == 0 ? REPORT_OFFLINE : REPORT_SENT;

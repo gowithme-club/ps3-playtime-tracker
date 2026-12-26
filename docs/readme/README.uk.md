@@ -85,12 +85,12 @@ Homebrew-трекер часу гри з відкритим вихідним к�
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Інсталятор на консолі: «Link this console», шестизначний код і QR-код" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Інсталятор після прив’язки: «Console linked» і QR-код профілю" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Інсталятор після прив’язки: «skyrunner» і QR-код профілю" width="49%">
 </p>
 
 Ні FTP, ні файлу конфігурації не потрібно. Щоб оновити, відкрийте
-**gowithme.club** і виберіть **Update**, коли він запропонує нову версію;
-перезавантаження не потрібне. Версії до 1.3.0 оновлюються вручну: встановіть
+**gowithme.club** і виберіть **Update**, коли він запропонує нову версію, а
+потім перезавантажте консоль. Версії до 1.3.0 оновлюються вручну: встановіть
 новий `gowithme.club_v<version>.pkg` поверх старого й відкрийте його.
 Налаштування та ненадіслані сесії збережуться. Додаткова допомога:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (англійською).

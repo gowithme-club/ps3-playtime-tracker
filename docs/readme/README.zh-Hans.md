@@ -71,10 +71,10 @@
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="主机上的安装程序：“Link this console”、六位验证码和二维码" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="关联后的安装程序：“Console linked”和个人资料的二维码" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="关联后的安装程序：“skyrunner”和个人资料的二维码" width="49%">
 </p>
 
-无需FTP，也无需编写配置文件。更新时，打开**gowithme.club**，在它提示有新版本时选择**更新**即可，无需重启。1.3.0之前的版本需要手动更新：将新版`gowithme.club_v<version>.pkg`覆盖安装在旧版上并打开。设置和未发送的游玩记录都会保留。更多帮助：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
+无需FTP，也无需编写配置文件。更新时，打开**gowithme.club**，在它提示有新版本时选择**更新**，然后重启主机。1.3.0之前的版本需要手动更新：将新版`gowithme.club_v<version>.pkg`覆盖安装在旧版上并打开。设置和未发送的游玩记录都会保留。更多帮助：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
 
 ## 常见问题
 

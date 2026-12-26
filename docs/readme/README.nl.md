@@ -83,16 +83,16 @@ console via een QR-code.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Het installatieprogramma op de console: “Link this console”, een zescijferige code en een QR-code" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Het installatieprogramma na het koppelen: “Console linked” en een QR-code van het profiel" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Het installatieprogramma na het koppelen: “skyrunner” en een QR-code van het profiel" width="49%">
 </p>
 
 Geen FTP en geen configuratiebestand om te schrijven. Om bij te werken, open je
 **gowithme.club** en kies je **Bijwerken** zodra er een nieuwe versie wordt
-aangeboden; een herstart is niet nodig. Een versie van vóór 1.3.0 werk je
-handmatig bij: installeer de nieuwe `gowithme.club_v<version>.pkg` over de oude
-heen en open die. De instellingen en de nog niet verstuurde sessies blijven
-bewaard. Meer hulp: [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (in het
-Engels).
+aangeboden en start je daarna de console opnieuw op. Een versie van vóór 1.3.0
+werk je handmatig bij: installeer de nieuwe `gowithme.club_v<version>.pkg` over
+de oude heen en open die. De instellingen en de nog niet verstuurde sessies
+blijven bewaard. Meer hulp: [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (in
+het Engels).
 
 ## Veelgestelde vragen
 

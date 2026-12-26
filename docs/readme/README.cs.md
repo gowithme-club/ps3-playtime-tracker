@@ -83,15 +83,15 @@ konzoli přes QR kód.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Instalátor na konzoli: „Link this console“, šestimístný kód a QR kód" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Instalátor po propojení: „Console linked“ a QR kód profilu" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Instalátor po propojení: „skyrunner“ a QR kód profilu" width="49%">
 </p>
 
 Žádné FTP ani ruční psaní konfiguračního souboru. Pro aktualizaci otevři
-**gowithme.club** a zvol **Update**, až nabídne novou verzi; restart není
-potřeba. Verze starší než 1.3.0 se aktualizují ručně: nainstaluj nový
+**gowithme.club** a zvol **Update**, až nabídne novou verzi, a pak konzoli
+restartuj. Verze starší než 1.3.0 se aktualizují ručně: nainstaluj nový
 `gowithme.club_v<version>.pkg` přes starý a otevři ho. Nastavení a neodeslané
-relace zůstanou zachované.
-Další pomoc: [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (anglicky).
+relace zůstanou zachované. Další pomoc:
+[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (anglicky).
 
 ## Časté dotazy
 

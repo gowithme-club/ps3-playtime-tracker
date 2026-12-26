@@ -71,10 +71,10 @@
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="主機上的安裝程式：「Link this console」、6位數驗證碼和QR碼" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="連結後的安裝程式：「Console linked」和個人檔案的QR碼" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="連結後的安裝程式：「skyrunner」和個人檔案的QR碼" width="49%">
 </p>
 
-不需要FTP，也不用編寫設定檔。若要更新，開啟**gowithme.club**，在它提示有新版本時選擇**更新**即可，不需重新開機。1.3.0之前的版本需要手動更新：將新的`gowithme.club_v<version>.pkg`覆蓋安裝在舊版上並開啟。設定和尚未傳送的遊玩紀錄都會保留。更多說明：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
+不需要FTP，也不用編寫設定檔。若要更新，開啟**gowithme.club**，在它提示有新版本時選擇**更新**，然後重新啟動主機。1.3.0之前的版本需要手動更新：將新的`gowithme.club_v<version>.pkg`覆蓋安裝在舊版上並開啟。設定和尚未傳送的遊玩紀錄都會保留。更多說明：[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md)（英文）。
 
 ## 常見問題
 

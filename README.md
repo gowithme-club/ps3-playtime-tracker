@@ -82,13 +82,13 @@ code.
 
 <p align="center">
   <img src=".github/assets/installer-pairing.png" alt="The installer on the console: Link this console, a six-digit code and a QR code" width="49%">
-  <img src=".github/assets/installer-linked.png" alt="The installer after linking: Console linked and a QR code of the profile" width="49%">
+  <img src=".github/assets/installer-linked.png" alt="The installer after linking: skyrunner and a QR code of the profile" width="49%">
 </p>
 
 No FTP and no config file to write. To update, open **gowithme.club** and choose
-**Update** when it offers a new version; no reboot is needed. A version before
-1.3.0 is updated by hand: install the new `gowithme.club_v<version>.pkg` over
-the old one and open it. Settings and unsent sessions are kept. More help:
+**Update** when it offers a new version, then restart the console. A version
+before 1.3.0 is updated by hand: install the new `gowithme.club_v<version>.pkg`
+over the old one and open it. Settings and unsent sessions are kept. More help:
 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## FAQ

@@ -83,12 +83,12 @@ asennuspaketti asentaa kaiken ja yhdistää konsolin QR-koodilla.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Asennusohjelma konsolilla: Link this console, kuusinumeroinen koodi ja QR-koodi" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Asennusohjelma yhdistämisen jälkeen: Console linked ja profiilin QR-koodi" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Asennusohjelma yhdistämisen jälkeen: skyrunner ja profiilin QR-koodi" width="49%">
 </p>
 
 FTP:tä ei tarvita, eikä asetustiedostoa tarvitse kirjoittaa. Päivitä avaamalla
-**gowithme.club** ja valitsemalla **Päivitä**, kun se tarjoaa uutta versiota;
-uudelleenkäynnistystä ei tarvita. Versiota 1.3.0 vanhempi versio päivitetään
+**gowithme.club** ja valitsemalla **Päivitä**, kun se tarjoaa uutta versiota.
+Käynnistä sitten konsoli uudelleen. Versiota 1.3.0 vanhempi versio päivitetään
 käsin: asenna uusi `gowithme.club_v<version>.pkg` vanhan päälle ja avaa se.
 Asetukset ja lähettämättömät pelikerrat säilyvät. Lisäohjeita:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (englanniksi).

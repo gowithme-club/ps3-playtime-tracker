@@ -82,14 +82,14 @@ installationspakke sætter det hele op og tilknytter konsollen med en QR-kode.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Installationsprogrammet på konsollen: »Link this console«, en sekscifret kode og en QR-kode" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Installationsprogrammet efter tilknytning: »Console linked« og en QR-kode til profilen" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Installationsprogrammet efter tilknytning: »skyrunner« og en QR-kode til profilen" width="49%">
 </p>
 
 Ingen FTP og ingen konfigurationsfil at skrive. Du opdaterer ved at åbne
-**gowithme.club** og vælge **Opdater**, når der tilbydes en ny version; genstart
-er ikke nødvendig. En version fra før 1.3.0 opdateres manuelt: installer den nye
-`gowithme.club_v<version>.pkg` oven på den gamle, og åbn den. Indstillinger og
-sessioner, der endnu ikke er sendt, bevares. Mere hjælp:
+**gowithme.club** og vælge **Opdater**, når der tilbydes en ny version, og
+derefter genstarte konsollen. En version fra før 1.3.0 opdateres manuelt:
+installer den nye `gowithme.club_v<version>.pkg` oven på den gamle, og åbn den.
+Indstillinger og sessioner, der endnu ikke er sendt, bevares. Mere hjælp:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (på engelsk).
 
 ## Ofte stillede spørgsmål

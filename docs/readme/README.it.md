@@ -83,16 +83,15 @@ collega la console tramite un codice QR.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="L’installer sulla console: «Link this console», un codice a sei cifre e un codice QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="L’installer dopo il collegamento: «Console linked» e il codice QR del profilo" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="L’installer dopo il collegamento: «skyrunner» e il codice QR del profilo" width="49%">
 </p>
 
 Niente FTP e nessun file di configurazione da scrivere. Per aggiornare, apri
-**gowithme.club** e scegli **Aggiorna** quando propone una nuova versione; non
-serve riavviare la console. Una versione precedente alla 1.3.0 si aggiorna
-manualmente: installa il nuovo `gowithme.club_v<version>.pkg` sopra il vecchio e
-aprilo. Le impostazioni e le sessioni non ancora inviate vengono conservate.
-Risoluzione dei problemi:
-[docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (in inglese).
+**gowithme.club** e scegli **Aggiorna** quando propone una nuova versione, poi
+riavvia la console. Una versione precedente alla 1.3.0 si aggiorna manualmente:
+installa il nuovo `gowithme.club_v<version>.pkg` sopra il vecchio e aprilo. Le
+impostazioni e le sessioni non ancora inviate vengono conservate. Risoluzione
+dei problemi: [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (in inglese).
 
 ## Domande frequenti
 

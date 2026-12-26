@@ -84,12 +84,12 @@ QR-Code.
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="Der Installer auf der Konsole: „Link this console“, ein sechsstelliger Code und ein QR-Code" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="Der Installer nach dem Verknüpfen: „Console linked“ und ein QR-Code des Profils" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="Der Installer nach dem Verknüpfen: „skyrunner“ und ein QR-Code des Profils" width="49%">
 </p>
 
 Weder FTP noch eine Konfigurationsdatei nötig. Zum Aktualisieren öffnen Sie
 **gowithme.club** und wählen **Aktualisieren**, sobald eine neue Version
-angeboten wird; ein Neustart ist nicht nötig. Eine Version vor 1.3.0
+angeboten wird. Starten Sie danach die Konsole neu. Eine Version vor 1.3.0
 aktualisieren Sie manuell: Installieren Sie das neue
 `gowithme.club_v<version>.pkg` über das alte und öffnen Sie es. Einstellungen
 und noch nicht gesendete Sitzungen bleiben erhalten. Weitere Hilfe:

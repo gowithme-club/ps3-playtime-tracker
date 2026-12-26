@@ -83,12 +83,12 @@ pacote de instalação configura tudo e vincula a consola através de um código
 
 <p align="center">
   <img src="../../.github/assets/installer-pairing.png" alt="O instalador na consola: «Link this console», um código de seis dígitos e um código QR" width="49%">
-  <img src="../../.github/assets/installer-linked.png" alt="O instalador depois da vinculação: «Console linked» e um código QR do perfil" width="49%">
+  <img src="../../.github/assets/installer-linked.png" alt="O instalador depois da vinculação: «skyrunner» e um código QR do perfil" width="49%">
 </p>
 
 Sem FTP nem ficheiro de configuração para escrever. Para atualizar, abre
-**gowithme.club** e escolhe **Atualizar** quando ele propuser uma nova versão;
-não é preciso reiniciar. Uma versão anterior à 1.3.0 atualiza-se manualmente:
+**gowithme.club** e escolhe **Atualizar** quando ele propuser uma nova versão e
+depois reinicia a consola. Uma versão anterior à 1.3.0 atualiza-se manualmente:
 instala o novo `gowithme.club_v<version>.pkg` por cima do antigo e abre-o. As
 definições e as sessões por enviar são mantidas. Mais ajuda:
 [docs/TROUBLESHOOTING.md](../TROUBLESHOOTING.md) (em inglês).

@@ -462,7 +462,8 @@ static void draw_linked(canvas_t *c, const assets_t *a, const screen_state_t *s)
 
 	/* Without a nickname the title already says the console is linked: the lead
 	  * says what happens next instead. */
-	if(nick[0]) y = draw_status(c, a, say(s, S_RUNS_BACKGROUND), y + 8, width, BRAND);
+	if(s->new_version_waits) y = draw_status(c, a, say(s, S_NEW_VERSION_WAITS), y + 8, width, BRAND);
+	else if(nick[0]) y = draw_status(c, a, say(s, S_RUNS_BACKGROUND), y + 8, width, BRAND);
 	else y = draw_lead(c, a, say(s, S_RUNS_YOUR_PROFILE), y, width, MUTED);
 	/* Right after the code is entered, and only then: the PS3 keeps no sessions
 	  * of its own, so the history starts here, and the trophies are what comes

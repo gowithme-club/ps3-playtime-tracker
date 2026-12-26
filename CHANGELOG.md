@@ -18,6 +18,8 @@
 - Added Send a report to Help: support sees what the console sees from a five-character code.
 - Fixed games not being recorded on a profile the console names only in its settings.
 - Changed the plugin to start about half a minute after the XMB appears.
+- Changed an update to start once the console restarts.
+- Changed Link again to keep the console linked until the new code is entered.
 - Fixed a session sometimes being counted twice.
 - Fixed sessions being lost when a router or a provider answered instead of the site.
 - Fixed removing the tracker leaving a plugin after it in `autoexec.bat` without its wait for the XMB.
