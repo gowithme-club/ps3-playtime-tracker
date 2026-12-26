@@ -2,24 +2,24 @@
 
 ## 1.4.0
 
+- Added Settings (R1 on the main screen): turn XMB notifications on or off, link again or remove the tracker.
+- Added the session notification after a console switched off from a game comes back on.
+- Added a note after linking: what the tracker sends when you quit a game, and that old trophies carry over while earlier playtime can't.
+- Added Send a report to Help: support sees what the console sees from a five-character code.
 - Changed the plugin to take less memory and to leave the disk and the network alone while a game starts.
 - Changed notifications to appear only on the XMB, never over a game.
 - Changed trophies to go to the site after you quit a game, not while you play.
-- Added Settings (R1 on the main screen): turn XMB notifications on or off, link again or remove the tracker.
 - Changed trophy notifications to one after a game: how many new trophies reached the site.
-- Added the session notification after a console switched off from a game comes back on.
 - Changed an unlinked console to say so once and then stay quiet; the installer shows a new code at once.
 - Changed the tracker to check the console once a minute instead of every ten seconds.
 - Changed trophies to be sent once per set, not again after every console start.
-- Fixed a new console showing no profile on the site until its first game.
-- Added a note after linking: what the tracker sends when you quit a game, and that old trophies carry over while earlier playtime can't.
-- Reworded the welcome screen to say what the tracker records.
+- Changed the welcome screen to say what the tracker records.
 - Changed the GitHub caption in Help to the repository's name.
-- Added Send a report to Help: support sees what the console sees from a five-character code.
-- Fixed games not being recorded on a profile the console names only in its settings.
 - Changed the plugin to start about half a minute after the XMB appears.
 - Changed an update to start once the console restarts.
 - Changed Link again to keep the console linked until the new code is entered.
+- Fixed a new console showing no profile on the site until its first game.
+- Fixed games not being recorded on a profile the console names only in its settings.
 - Fixed a session sometimes being counted twice.
 - Fixed sessions being lost when a router or a provider answered instead of the site.
 - Fixed removing the tracker leaving a plugin after it in `autoexec.bat` without its wait for the XMB.
