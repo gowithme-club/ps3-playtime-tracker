@@ -387,7 +387,8 @@ static void gowithme_first_heartbeat(void)
 
 	gowithme_autostart_try(code);
 
-	if(code != 200)
+	/* A console that has been unlinked is told so in words of its own, and once. */
+	if(code != 200 && !gowithme_unlinked)
 	{
 		char msg[GOWITHME_MSG_MAX];
 
@@ -436,6 +437,7 @@ static void gowithme_begin(void)
 
 	gowithme_net_ready = gowithme_config_load(&gowithme_cfg);
 	gowithme_popups = gowithme_cfg.popups;
+	gowithme_unlinked_load(gowithme_cfg.token);
 
 	/* What earlier runs already sent for this token (trophy_cache.h). */
 	gowithme_trophy_store_load(gowithme_cfg.token);
@@ -447,6 +449,7 @@ static void gowithme_begin(void)
 	if(gowithme_cfg.account[0]) gowithme_copy_str(account, sizeof(account), gowithme_cfg.account);
 	else gowithme_account_detect(account, sizeof(account));
 
+	if(!gowithme_unlinked)
 	{
 		char msg[GOWITHME_MSG_MAX];
 
@@ -473,7 +476,7 @@ static void gowithme_begin(void)
 		int outcome = GOWITHME_REPLY_UNKNOWN;
 		uint32_t total = 0;
 
-		if(gowithme_net_ready && gowithme_running)
+		if(gowithme_net_ready && gowithme_running && !gowithme_unlinked)
 		{
 			code = gowithme_upload_sessions(&gowithme_cfg, &outcome, &total);
 			if(code == 200 && gowithme_queue_size()) code = 0;
@@ -481,7 +484,7 @@ static void gowithme_begin(void)
 
 		/* The same notification as on quitting a game, only after the console
 		 * comes back on: the player switched it off from the game and saw none. */
-		if(gowithme_recovered.valid)
+		if(gowithme_recovered.valid && !gowithme_unlinked)
 		{
 			if(code == 200 && outcome == GOWITHME_REPLY_REFUSED) code = GOWITHME_MSG_REFUSED;
 
@@ -560,7 +563,7 @@ static void gowithme_cycle(void)
 		int outcome = GOWITHME_REPLY_UNKNOWN;
 		uint32_t total = 0;
 
-		if(gowithme_net_ready && gowithme_running)
+		if(gowithme_net_ready && gowithme_running && !gowithme_unlinked)
 		{
 			/* The heartbeat goes first: the site learns of the change, and the answer
 			 * brings what the session is dated by (upload.h), or the reason why it
@@ -570,7 +573,7 @@ static void gowithme_cycle(void)
 
 			/* The closed session is already in the queue: we send at once. The response
 			 * brings the game total for the notification. */
-			code = gowithme_upload_sessions(&gowithme_cfg, &outcome, &total);
+			if(!gowithme_unlinked) code = gowithme_upload_sessions(&gowithme_cfg, &outcome, &total);
 			if(!code && asked != 200) code = asked;
 
 			/* "Sent" only if the queue is empty after that.
@@ -594,7 +597,7 @@ static void gowithme_cycle(void)
 			 * we see off silently: there is nothing to say about it. */
 			if(code == 200 && outcome == GOWITHME_REPLY_REFUSED) code = GOWITHME_MSG_REFUSED;
 
-			if(!(code == 200 && outcome == GOWITHME_REPLY_NOT_GAME))
+			if(!gowithme_unlinked && !(code == 200 && outcome == GOWITHME_REPLY_NOT_GAME))
 			{
 				gowithme_msg_session(gowithme_notify_msg, sizeof(gowithme_notify_msg),
 				                gowithme_last_closed.title, gowithme_last_closed.seconds,
@@ -607,15 +610,25 @@ static void gowithme_cycle(void)
 	}
 
 	/* The heartbeat once a cycle, unless a game change has just sent one. */
-	if(gowithme_net_ready && gowithme_running && gowithme_heartbeat_due && !heartbeat_sent)
+	if(gowithme_net_ready && gowithme_running && gowithme_heartbeat_due && !heartbeat_sent &&
+	   gowithme_unlinked_may_ask())
 	{
 		gowithme_autostart_try(gowithme_send_heartbeat(&gowithme_cfg, &gowithme_session));
 
 		/* The queue may not have gone earlier because of the network: we try again. */
-		if(gowithme_queue_size()) gowithme_upload_sessions(&gowithme_cfg, NULL, NULL);
+		if(!gowithme_unlinked && gowithme_queue_size()) gowithme_upload_sessions(&gowithme_cfg, NULL, NULL);
 	}
 
-	if(gowithme_net_ready && on_xmb) gowithme_trophies();
+	if(gowithme_net_ready && on_xmb && !gowithme_unlinked) gowithme_trophies();
+
+	/* The one notification of a console that has been unlinked, on an XMB that is
+	 * drawn (below). With notifications off it waits for them to be on. */
+	if(gowithme_unlinked && !gowithme_unlinked_told && gowithme_popups && on_xmb &&
+	   gowithme_xmb_before && gowithme_on_xmb_now())
+	{
+		show_msg(gowithme_msg_unlinked());
+		gowithme_unlinked_tell(gowithme_cfg.token);
+	}
 
 	/* Everything earned has gone: one notification for all of it, and only
 	 * for trophies the site had not seen. On an XMB that has been there for a
@@ -655,6 +668,7 @@ static void gowithme_cycle(void)
 	if(adopted)
 	{
 		gowithme_net_ready = 1;
+		gowithme_unlinked_load(gowithme_cfg.token);
 		show_msg(gowithme_msg_token_found());
 
 		/* With a new token the server may see a different device: trophies

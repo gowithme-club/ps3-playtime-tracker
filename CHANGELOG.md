@@ -8,6 +8,7 @@
 - Added Settings (R1 on the main screen): turn XMB notifications on or off, link again or remove the tracker.
 - Changed trophy notifications to one after a game: how many new trophies reached the site.
 - Added the session notification after a console switched off from a game comes back on.
+- Changed an unlinked console to say so once and then stay quiet; the installer shows a new code at once.
 - Changed the tracker to check the console once a minute instead of every ten seconds.
 - Changed trophies to be sent once per set, not again after every console start.
 - Fixed a new console showing no profile on the site until its first game.

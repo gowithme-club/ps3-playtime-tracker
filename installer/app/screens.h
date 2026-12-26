@@ -103,6 +103,7 @@ typedef struct
 	int update_note_count;
 
 	int popups;                  /* the plugin shows notifications in the XMB */
+	int has_key;                 /* the console had a link before this code: Settings are there */
 	int settings_row;            /* the row under the cursor on SCREEN_SETTINGS (SETTING_*) */
 } screen_state_t;
 

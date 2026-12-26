@@ -259,6 +259,12 @@ static const char *gowithme_msg_autostart(void)
 	return GOWITHME_TR(AUTOSTART);
 }
 
+/* The server no longer knows this console (unlinked.h). */
+static const char *gowithme_msg_unlinked(void)
+{
+	return GOWITHME_TR(UNLINKED);
+}
+
 /* The token appeared in the config after the plugin loaded. */
 static const char *gowithme_msg_token_found(void)
 {

@@ -39,6 +39,7 @@ static struct
 	int loads, unloads;
 
 	int server;                  /* what it answers a request for a code: 200, another status or an error */
+	int refused;                 /* the console was unlinked on the site: 401 to its key */
 	int entered;                 /* the code has been entered on the site */
 	int reports;                 /* how many reports reached the server or tried to */
 	int64_t clock;
@@ -137,7 +138,7 @@ int console_heartbeat(const settings_t *server, const char *account, const char 
 {
 	(void)server; (void)account; (void)account_id; (void)profiles; (void)count; (void)console_id; (void)firmware; (void)cfw;
 	memset(out, 0, sizeof(*out));
-	return console.server;
+	return console.refused ? 401 : console.server;
 }
 
 int update_check(const settings_t *server, const char *from, update_t *out) { (void)server; (void)from; (void)out; return 404; }
@@ -301,6 +302,34 @@ int main(void)
 	check("a report that went is not sent again", console.reports, 2);
 	press(KEY_BACK);
 	check("back to Help", state.screen, SCREEN_HELP);
+
+	printf("the console was unlinked on the site\n");
+	linked_console(PACKAGE, PACKAGE);
+	console.refused = 1;
+	open_installer();
+	check("a code at once", state.screen, SCREEN_PAIRING);
+	press(KEY_R1);
+	check("Settings are within reach", state.screen, SCREEN_SETTINGS);
+	press(KEY_BACK);
+	check("and go back to the code", state.screen, SCREEN_PAIRING);
+	press(KEY_BACK);
+	open_installer();
+	check("a player who left finds a code again", state.screen, SCREEN_PAIRING);
+	console.entered = 1;
+	console.refused = 0;
+	wait_for(4);
+	check("linked with the new key", state.screen == SCREEN_LINKED && !strcmp(console.key, "second key"), 1);
+	check("the plugin was left alone", console.loads + console.unloads, 0);
+
+	printf("unlinked while the installer is open, then removed\n");
+	linked_console(PACKAGE, PACKAGE);
+	open_installer();
+	console.refused = 1;
+	wait_for(LINKED_POLL_SECONDS + 2);
+	check("a code", state.screen, SCREEN_PAIRING);
+	choose(SETTING_REMOVE);
+	press(KEY_CONFIRM);
+	check("removed", state.screen == SCREEN_REMOVED && !console.files && !console.key[0], 1);
 
 	printf("remove the tracker\n");
 	linked_console(PACKAGE, PACKAGE);

@@ -67,8 +67,9 @@ typedef struct
 
 /* SERVER_ROUTER: the internet is down, and the router answers any request with
  * a page of its own, with a clock that has not been set since it came on.
- * SERVER_GATEWAY: what stands in front of the server says it cannot reach it. */
-enum { SERVER_OK, SERVER_DOWN, SERVER_ERROR, SERVER_ROUTER, SERVER_GATEWAY };
+ * SERVER_GATEWAY: what stands in front of the server says it cannot reach it.
+ * SERVER_UNLINKED: the console was taken off on the site; it knows only "another-token". */
+enum { SERVER_OK, SERVER_DOWN, SERVER_ERROR, SERVER_ROUTER, SERVER_GATEWAY, SERVER_UNLINKED };
 
 typedef struct
 {
@@ -721,6 +722,11 @@ static void serve(void)
 	{
 		note("ERROR 500 %.*s", (int)strcspn(request, " \r") + (int)strcspn(request + strcspn(request, " \r") + 1, " \r") + 1, request);
 		respond(500, "{\"error\":\"Internal error\"}");
+	}
+	else if(W->server == SERVER_UNLINKED && !strstr(request, "another-token"))
+	{
+		note("REFUSED %.*s", (int)strcspn(request + 5, " "), request + 5);
+		respond(401, "{\"error\":\"Invalid or missing device token\"}");
 	}
 	else if(strncmp(request, "POST /ingest/v1/heartbeat ", 26) == 0) serve_heartbeat(body);
 	else if(strncmp(request, "POST /ingest/v1/sessions ", 25) == 0) serve_sessions(body);
@@ -1499,6 +1505,104 @@ static void the_token_arrives_later(void)
 
 	check("with another token the sets go again", count("TROPHIES "), 2);
 	check("and nothing is called new", count("TOAST New trophies"), 0);
+}
+
+static void the_console_is_unlinked(void)
+{
+	story("the console is unlinked on the site");
+	settled_console(3);
+
+	int64_t on = W->now;
+	const event_t evening[] = {
+		{ 200, SERVER, 0, 0, SERVER_UNLINKED },
+		{ 400, GAME, "BLUS30001", "Road Game", 0 },
+		{ 700, EARN, "NPWR00001_00", 0, 11 },
+		{ 1000, QUIT, 0, 0, 0 },
+		{ 1300, GAME, "BLUS30002", "Second Game", 0 },
+		{ 1700, QUIT, 0, 0, 0 },
+		{ 11000, OFF, 0, 0, 0 },
+	};
+	boot(evening);
+
+	check("the player is told", count("TOAST Console unlinked"), 1);
+	check_within("within two cycles", when("TOAST Console unlinked", 1) - on, 200, 330);
+	check("and of nothing else after the start", count("TOAST "), 2);
+	check("the key is asked about once an hour", count("REFUSED /ingest/v1/heartbeat"), 3);
+	check("nothing else is asked", count("REFUSED "), 3);
+
+	night_passes();
+	forget_the_log();
+	const event_t next[] = {
+		{ 300, GAME, "BLUS30001", "Road Game", 0 },
+		{ 900, OFF, 0, 0, 0 },
+	};
+	boot(next);
+	check("the next start says nothing", count("TOAST "), 0);
+	check("and asks once", count("REFUSED "), 1);
+
+	night_passes();
+	forget_the_log();
+	const event_t offline[] = { { 0, SERVER, 0, 0, SERVER_DOWN }, { 300, OFF, 0, 0, 0 } };
+	boot(offline);
+	check("nor does one without a network", count("TOAST "), 0);
+
+	night_passes();
+	forget_the_log();
+	const event_t relinked[] = {
+		{ 0, SERVER, 0, 0, SERVER_UNLINKED },
+		{ 200, CONFIG_EDIT, "token = another-token\r\n", 0, 0 },
+		{ 800, OFF, 0, 0, 0 },
+	};
+	boot(relinked);
+	check("linked again, every session goes", count("SESSION BLUS30001") * 10 + count("SESSION BLUS30002"), 21);
+	check("and the trophy", count("TROPHIES NPWR00001_00") > 0, 1);
+	check("and it is not called unlinked", count("TOAST Console unlinked"), 0);
+
+	night_passes();
+	forget_the_log();
+	const event_t again[] = { { 300, OFF, 0, 0, 0 } };
+	boot(again);
+	check("the next start is as any other", count("TOAST gowithme.club started"), 1);
+
+	story("the server refuses a key by mistake");
+	settled_console(3);
+	on = W->now;
+	const event_t mistake[] = {
+		{ 200, SERVER, 0, 0, SERVER_UNLINKED },
+		{ 400, GAME, "BLUS30001", "Road Game", 0 },
+		{ 900, QUIT, 0, 0, 0 },
+		{ 1000, SERVER, 0, 0, SERVER_OK },
+		{ 5000, GAME, "BLUS30002", "Second Game", 0 },
+		{ 5400, QUIT, 0, 0, 0 },
+		{ 5700, OFF, 0, 0, 0 },
+	};
+	boot(mistake);
+	check("the session goes within the hour", count("SESSION BLUS30001"), 1);
+	check_within("when the key is asked about", when("SESSION BLUS30001", 1) - on, 1000, 3960);
+	check("the next one as always", count("TOAST Second Game"), 1);
+
+	story("the console is unlinked while it is off, or with notifications off");
+	settled_console(3);
+	const event_t first[] = {
+		{ 0, SERVER, 0, 0, SERVER_UNLINKED },
+		{ 40, GAME, "BLUS30001", "Road Game", 0 },
+		{ 900, QUIT, 0, 0, 0 },
+		{ 1200, OFF, 0, 0, 0 },
+	};
+	boot(first);
+	check("told once the game is over", when("TOAST Console unlinked", 1) > when("QUIT", 1), 1);
+	check("once", count("TOAST Console unlinked"), 1);
+
+	settled_console(3);
+	const event_t silent[] = {
+		{ 0, SERVER, 0, 0, SERVER_UNLINKED },
+		{ 0, CONFIG_EDIT, "token = simulated-token\r\npopups = false\r\n", 0, 0 },
+		{ 400, CONFIG_EDIT, "token = simulated-token\r\npopups = true\r\n", 0, 0 },
+		{ 700, OFF, 0, 0, 0 },
+	};
+	boot(silent);
+	check("told when they are on again", count("TOAST Console unlinked"), 1);
+	check("not before", when("TOAST Console unlinked", 1) > when("CONFIG", 2), 1);
 }
 
 static void more_sets_than_the_table_holds(void)
@@ -3052,6 +3156,7 @@ int main(void)
 	the_profile_is_renamed();
 	an_update_from_a_build_without_marks();
 	the_token_arrives_later();
+	the_console_is_unlinked();
 	more_sets_than_the_table_holds();
 	the_server_is_away();
 	the_server_asks_again();

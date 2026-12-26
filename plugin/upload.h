@@ -24,6 +24,7 @@
 #include "system.h"
 #include "console_id.h"
 #include "reply.h"
+#include "unlinked.h"
 
 #define GOWITHME_PATH_SESSIONS  "/ingest/v1/sessions"
 #define GOWITHME_PATH_HEARTBEAT "/ingest/v1/heartbeat"
@@ -98,6 +99,7 @@ static int gowithme_upload_sessions(const gowithme_config_t *cfg, int *outcome_o
 	                             &reply_len, NULL);
 
 	gowithme_status_sessions(code);
+	gowithme_unlinked_answer(code);
 
 	if(code == 200 && count == 1)
 		outcome = gowithme_reply_outcome(gowithme_batch_lines, reply_len, &total);
@@ -145,6 +147,7 @@ static int gowithme_send_heartbeat(const gowithme_config_t *cfg, gowithme_sessio
 	                             &reply_len, gowithme_heartbeat_enough);
 
 	gowithme_status_hb(code);
+	gowithme_unlinked_answer(code);
 
 	/* The answer has just measured the clock; above 499 it may be a page from
 	 * somewhere on the way, which has not (http.h). */

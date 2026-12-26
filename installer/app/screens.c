@@ -410,9 +410,12 @@ static void draw_pairing(canvas_t *c, const assets_t *a, const screen_state_t *s
 
 	/* The code's middle on the text's middle. */
 	draw_qr(c, s->pair_url, qr_x, BODY_TOP + (y - BODY_TOP - QR_SIDE) / 2, QR_SIDE);
-	hint_t hints[] = { { BUTTON_TRIANGLE, say(s, S_HELP), 0 },
-	                   { back_button(s), say(s, S_EXIT), 0 } };
-	draw_footer(c, a, hints, 2);
+	hint_t hints[3];
+	int count = 0;
+	hints[count++] = (hint_t){ BUTTON_TRIANGLE, say(s, S_HELP), 0 };
+	if(!claim && s->has_key) hints[count++] = (hint_t){ BUTTON_R1, say(s, S_SETTINGS), 0 };
+	hints[count++] = (hint_t){ back_button(s), say(s, S_EXIT), 0 };
+	draw_footer(c, a, hints, count);
 }
 
 /* The nickname at the end of the owner's page address (".../player/Fire"). */

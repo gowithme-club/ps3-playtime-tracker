@@ -209,6 +209,7 @@ static int linking_again;         /* a linked console is getting another code */
 static update_t update;
 static int update_offered;        /* the update screen has been shown this launch */
 static screen_id_t update_from;   /* where "Later" goes back to */
+static screen_id_t settings_from; /* where Settings go back to: the linked screen or the code */
 
 static uint64_t now_seconds(void)
 {
@@ -266,6 +267,8 @@ static int version_newer(const char *a, const char *b)
 	return 0;
 }
 
+static void begin_pairing(void);
+
 /* What the server says about the profile open on a linked console: whose it is
   * and what it has recorded here, a code when it is nobody's yet, and whether a
   * newer release is out. Moves between the linked screen and the profile's code. */
@@ -284,6 +287,15 @@ static void refresh_console(void)
 	                               gowithme_sys_firmware, gowithme_sys_cfw, &reply);
 	state.retrying = status != 200 && state.screen == SCREEN_CLAIM;
 	next_refresh = now_seconds() + (state.screen == SCREEN_CLAIM ? CLAIM_POLL_SECONDS : LINKED_POLL_SECONDS);
+
+	/* Unlinked on the site: the screen of a linked console would lie, and what is
+	  * left to do is another code. Settings stay within reach, to remove the tracker. */
+	if(status == 401 && shown && !state.just_linked)
+	{
+		linking_again = 1;
+		begin_pairing();
+		return;
+	}
 	if(status != 200) return;
 
 	state.stats_known = reply.recorded;
@@ -371,6 +383,7 @@ static void begin_pairing(void)
 		return;
 	}
 
+	state.has_key = settings.token[0] != 0;
 	code_started = now_seconds();
 	next_poll = code_started + (uint64_t)pairing.interval;
 	state.seconds_left = CODE_LIFETIME;
@@ -466,6 +479,15 @@ static void send_report(void)
 	else                 snprintf(state.failure_detail, sizeof(state.failure_detail), "body");
 }
 
+static void open_settings(void)
+{
+	settings_read(&settings);
+	state.popups = settings.popups;
+	state.settings_row = SETTING_POPUPS;
+	settings_from = state.screen;
+	state.screen = SCREEN_SETTINGS;
+}
+
 /* One pass of the loop for the screen shown. */
 static void step(int keys)
 {
@@ -518,6 +540,7 @@ static void step(int keys)
 			if(left != state.seconds_left) { state.seconds_left = left; dirty = 1; }
 
 			if(keys & KEY_BACK) { quit = 1; break; }
+			if((keys & KEY_R1) && settings.token[0]) { open_settings(); dirty = 1; break; }
 
 			if(left <= 0) { begin_pairing(); dirty = 1; break; }
 			if(now < next_poll) break;
@@ -547,10 +570,7 @@ static void step(int keys)
 			if(keys & KEY_CONFIRM) quit = 1;
 			else if(keys & KEY_R1)
 			{
-				settings_read(&settings);
-				state.popups = settings.popups;
-				state.settings_row = SETTING_POPUPS;
-				state.screen = SCREEN_SETTINGS;
+				open_settings();
 				dirty = 1;
 			}
 			else if((keys & KEY_SQUARE) && state.update_version[0])
@@ -581,7 +601,7 @@ static void step(int keys)
 			break;
 
 		case SCREEN_SETTINGS:
-			if(keys & KEY_BACK) { state.screen = SCREEN_LINKED; dirty = 1; }
+			if(keys & KEY_BACK) { state.screen = settings_from; dirty = 1; }
 			else if((keys & KEY_UP) && state.settings_row > 0) { state.settings_row--; dirty = 1; }
 			else if((keys & KEY_DOWN) && state.settings_row + 1 < SETTING_COUNT) { state.settings_row++; dirty = 1; }
 			else if(keys & KEY_CONFIRM)

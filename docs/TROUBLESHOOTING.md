@@ -74,6 +74,7 @@ The notifications speak the console's system language; here they are in English.
 | "gowithme.club started / 1.1.0 · profile" | the plugin is running, the server answered |
 | "gowithme.club not connected / Reason (code)" | the first request to the server failed, reasons are in the table below |
 | "gowithme.club has no token / Add gowithme.club.cfg" | the console is not linked: open the installer |
+| "Console unlinked / Open gowithme.club to link it again" | the console was disconnected on the site, or the account deleted. It is shown once; after that the plugin is silent and keeps new sessions until the console is linked again. If you deleted only the installer, the plugin is still there: install it again and choose R1 "Settings", "Remove the tracker" |
 | "gowithme.club / Starts with the console" | the plugin added itself to autostart |
 | "Game / 47 min recorded / 12 h total" | the server accepted the session |
 | "Game / 47 min, will send later" | the session is saved on the console and goes out when the connection is back; the queue survives power-off too |
@@ -90,7 +91,6 @@ the session notifications:
 | server not found | the name `gowithme.club` did not resolve: check DNS |
 | no connection, connection lost, no reply | the server could not be reached or did not answer |
 | bad reply | something else answered in place of gowithme.club, usually a router's or a provider's page about the internet; the data stays on the console |
-| token rejected (401) | the link was revoked on the site: open the installer, R1 "Settings", "Link again" |
 | too many requests (429) | the server asks to wait, the plugin will retry by itself |
 | server error (5xx) | a problem on our side, the data stays in the queue |
 
@@ -112,7 +112,7 @@ browser: `http://<console-ip>/dev_hdd0/tmp/gowithme.club/status.txt`.
 | `console` | the console's name from its settings, as the site shows it; `-` if it could not be read |
 | `language` | the console's system language as the setting gives it and the language of the notifications: `7 ru` |
 | `account` | whose profile the plugin considers current; a dash means the console is on the user selection screen |
-| `token` | `set` — the console is linked |
+| `token` | `set` — the console is linked; `refused` — it was unlinked on the site: open the installer for a new code |
 | `game` | the current game, a dash means the XMB |
 | `heartbeat` | the time and code of the server's last reply, `200` means all is well |
 | `queue` | how much unsent data is on disk |

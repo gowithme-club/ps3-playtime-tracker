@@ -35,6 +35,7 @@
 #include "system.h"
 #include "trophy_cache.h"
 #include "memory.h"
+#include "unlinked.h"
 
 #define GOWITHME_STATUS_FILE GOWITHME_QUEUE_DIR "/status.txt"
 
@@ -193,7 +194,7 @@ static void gowithme_status_write(const gowithme_config_t *cfg, const gowithme_s
 
 	/* Not the token itself, only the fact. */
 	p = gowithme_status_key(p, end, "\ntoken");
-	p = gowithme_lit(p, end, net_ready ? "set" : "missing");
+	p = gowithme_lit(p, end, !net_ready ? "missing" : gowithme_unlinked ? "refused" : "set");
 
 	p = gowithme_status_key(p, end, "\nclock");
 	if(gowithme_clock_synced)
